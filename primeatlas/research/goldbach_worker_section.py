@@ -18,6 +18,8 @@ from .goldbach_window import (
     all_decompositions as goldbach_all_decompositions,
     both_base_window_rows as goldbach_both_base_window_rows,
     BOTH_BASE_PMAX_CEILING as GOLDBACH_BOTH_BASE_PMAX_CEILING,
+    DECOMPOSE_N_CEILING as GOLDBACH_DECOMPOSE_N_CEILING,
+    WINDOW_N_CEILING as GOLDBACH_WINDOW_N_CEILING,
     BOTH_BASE_PMIN as GOLDBACH_BOTH_BASE_PMIN,
     largest_prime_le as goldbach_largest_prime_le,
     sieve_is_prime as goldbach_sieve_is_prime,
@@ -73,6 +75,9 @@ class GoldbachWorkerSection:
         n = job["n"]
         portal_folder = self._get_portal_folder()
         try:
+            refusal = self._goldbach_n_refusal(op, n, job.get("mode"))
+            if refusal is not None:
+                return op, False, refusal
             if op == "window":
                 is_prime_n = goldbach_sieve_is_prime(n)
                 pmax = goldbach_largest_prime_le(is_prime_n, n)
@@ -101,10 +106,10 @@ class GoldbachWorkerSection:
                 # both p and q required <= Pmax -- exactly what Lean's
                 # additiveSelfContained_of_hasGoldbachRep proves unconditionally
                 # (see goldbach_window.BOTH_BASE_PMIN's own docstring). Only
-                # ever needs storage read up to n+Pmin, not 2*n. Checked BEFORE
-                # the storage read (not after, unlike a plain ValueError from
-                # both_base_window_rows itself) so an oversized n gets a
-                # translated, dedicated error instead of a raw exception string.
+                # ever needs storage read up to n+Pmin, not 2*n. n above the
+                # ceiling is refused before the read (_goldbach_n_refusal); the
+                # Pmax check below gives a translated error instead of a raw
+                # exception string from both_base_window_rows itself.
                 limit = n + GOLDBACH_BOTH_BASE_PMIN
                 try:
                     is_prime = read_is_prime_from_storage(portal_folder, limit)
@@ -135,6 +140,24 @@ class GoldbachWorkerSection:
                                  # to the GUI as an error dialog instead of
                                  # silently killing this worker thread
             return op, False, str(e)
+
+    def _goldbach_n_refusal(self, op, n, mode):
+        """The translated refusal of an n above the op's ceiling, or None: Check window
+        per mode (goldbach_window.WINDOW_N_CEILING), Visualize at BOTH_BASE_PMAX_CEILING
+        (Pmax <= n, so every n up to it has a verified Pmax), decompose at
+        DECOMPOSE_N_CEILING. Checked before any sieve or storage read."""
+        if op == "window":
+            key, ceiling = ("research_goldbach.error_window_n_too_large",
+                            GOLDBACH_WINDOW_N_CEILING[mode])
+        elif op == "decompose":
+            key, ceiling = ("research_goldbach.error_decompose_n_too_large",
+                            GOLDBACH_DECOMPOSE_N_CEILING)
+        else:
+            key, ceiling = ("research_goldbach.error_viz_n_too_large",
+                            GOLDBACH_BOTH_BASE_PMAX_CEILING)
+        if n <= ceiling:
+            return None
+        return self.T(key, n=number_format.whole(n), ceiling=number_format.whole(ceiling))
 
     def _on_goldbach_worker_progress(self, payload):
         """PersistentWorker's report_progress channel for the "viz" op's

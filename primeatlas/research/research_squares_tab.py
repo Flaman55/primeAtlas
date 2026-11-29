@@ -52,6 +52,7 @@ from .squares_window import (
     check_interval_range, check_interval_range_from_source, MAX_SIEVE_BOUND, PRESETS,
 )
 from .research_squares import read_is_prime_from_storage, MissingStorageRangeError
+from .research_ceiling import CeilingError, ceiling_message
 from ..core.wrap_label import WrapLabel
 
 SQUARES_ROW_CAP = 200
@@ -357,17 +358,13 @@ class ResearchSquaresTab(BaseTab):
                 portal_folder = self._get_portal_folder()
 
                 def source(max_bound, _folder=portal_folder):
-                    if max_bound > MAX_SIEVE_BOUND:
-                        raise ValueError(
-                            f"the requested range needs data up to {number_format.whole(max_bound)}, "
-                            f"above this tool's {number_format.whole(MAX_SIEVE_BOUND)} ceiling -- "
-                            f"reduce n_to")
                     return read_is_prime_from_storage(_folder, max_bound)
 
                 result = check_interval_range_from_source(
                     preset, job["n_from"], job["n_to"], source,
                     required_count=job["required_count"], bounds_fn=bounds_fn,
-                    row_cap=SQUARES_ROW_CAP, row_offset=job["page"] * SQUARES_ROW_CAP)
+                    row_cap=SQUARES_ROW_CAP, row_offset=job["page"] * SQUARES_ROW_CAP,
+                    ceiling=MAX_SIEVE_BOUND)
             else:
                 result = check_interval_range(
                     preset, job["n_from"], job["n_to"],
@@ -378,6 +375,8 @@ class ResearchSquaresTab(BaseTab):
             result["source"] = job["source"]
             result["page"] = job["page"]
             return True, result
+        except CeilingError as e:
+            return False, ceiling_message(self.T, e)
         except MissingStorageRangeError as e:
             T = self.T
             return False, T("research_squares.error_storage_missing",

@@ -36,9 +36,11 @@ conjecture-module boundaries (see research_squares_tab.py's own docstring
 for why each conjecture module in this project stays self-contained).
 """
 from ..core import number_format
+from . import research_const
+from .research_ceiling import CeilingError
 
 MAX_SIEVE_BOUND = 200_000_000
-"""Refuses (ValueError) any check whose largest f(n) value would need a
+"""Refuses (CeilingError "primes") any check whose largest f(n) value would need a
 fresh in-memory sieve bigger than this (~200MB bytearray) -- same safety
 ceiling and same reasoning as squares_window.py's own constant."""
 
@@ -95,18 +97,23 @@ def _resolve_get_value(preset, poly_fn):
     raise ValueError(f"unknown preset: {preset!r}")
 
 
-def _values_for_range(get_value, n_from, n_to):
+def _values_for_range(get_value, n_from, n_to, ceiling):
     """f(n) for every n in the range, plus the largest value reached -- the
     caller needs that max BEFORE it can decide how to obtain an is_prime
     array long enough (fresh sieve vs. reading it from somewhere else).
     Raises ValueError on any negative value -- a negative f(n) has no
     meaningful "is it prime?" answer, and an is_prime array can't be
-    indexed by it either."""
-    values = [get_value(n) for n in range(n_from, n_to + 1)]
-    for n, value in zip(range(n_from, n_to + 1), values):
+    indexed by it either. With a ceiling, stops at the first value above it
+    (CeilingError "primes"), so no f(n) past that one is computed."""
+    values = []
+    for n in range(n_from, n_to + 1):
+        value = get_value(n)
         if value < 0:
             raise ValueError(
                 f"f({n}) = {value} is negative -- cannot check primality")
+        if ceiling is not None and value > ceiling:
+            raise CeilingError("primes", value, ceiling)
+        values.append(value)
     max_value = max(values) if values else 0
     return values, max_value
 
@@ -137,7 +144,8 @@ def _build_result(is_prime, preset, n_from, n_to, max_value, values, row_cap, ro
 
 
 def check_polynomial_range_from_source(preset, n_from, n_to, is_prime_source,
-                                        poly_fn=None, row_cap=None, row_offset=0):
+                                        poly_fn=None, row_cap=None, row_offset=0,
+                                        ceiling=None):
     """Same contract as check_polynomial_range() below, except the is_prime
     array is obtained by calling `is_prime_source(max_value)` -- a plain
     callable int -> is_prime bytearray/array-like, long enough to index up
@@ -149,11 +157,19 @@ def check_polynomial_range_from_source(preset, n_from, n_to, is_prime_source,
 
     Raises ValueError if `is_prime_source(max_value)` returns an array too
     short to index up to max_value -- same "never silently truncate"
-    contract as squares_window.py's own."""
+    contract as squares_window.py's own.
+
+    Refuses (CeilingError) a range of more than research_const.MAX_ROWS values
+    of n before computing any f(n) ("rows"), and, when `ceiling` is given (the
+    largest value the source can answer for), stops at the first f(n) above it
+    ("primes") -- in both cases is_prime_source is never called."""
     if n_from < 0 or n_to < n_from:
         raise ValueError("need 0 <= n_from <= n_to")
+    rows = n_to - n_from + 1
+    if rows > research_const.MAX_ROWS:
+        raise CeilingError("rows", rows, research_const.MAX_ROWS)
     get_value = _resolve_get_value(preset, poly_fn)
-    values, max_value = _values_for_range(get_value, n_from, n_to)
+    values, max_value = _values_for_range(get_value, n_from, n_to, ceiling)
     is_prime = is_prime_source(max_value)
     if len(is_prime) <= max_value:
         raise ValueError(
@@ -174,9 +190,8 @@ def check_polynomial_range(preset, n_from, n_to, poly_fn=None, row_cap=None, row
     this from whatever formula the user typed, see this module's own
     docstring on why the eval itself never happens in here).
 
-    Refuses (ValueError) whenever the largest f(n) value needed would
-    require a fresh sieve above MAX_SIEVE_BOUND -- see that constant's own
-    docstring.
+    Refuses (CeilingError) whenever an f(n) value needed would require a
+    fresh sieve above MAX_SIEVE_BOUND -- see that constant's own docstring.
 
     Returns {"preset":, "n_from":, "n_to":, "max_value":, "prime_count":,
     "segment_size":, "row_offset":, "rows": [...], "rows_truncated": bool}.
@@ -184,15 +199,6 @@ def check_polynomial_range(preset, n_from, n_to, poly_fn=None, row_cap=None, row
     row_cap/row_offset page; prime_count/segment_size are always computed
     over the FULL range regardless of paging (same contract as
     squares_window.check_interval_range's own covered/counterexamples)."""
-    def _source(max_value):
-        if max_value > MAX_SIEVE_BOUND:
-            raise ValueError(
-                f"the requested range needs a sieve up to {number_format.whole(max_value)}, "
-                f"above this tool's {number_format.whole(MAX_SIEVE_BOUND)} ceiling "
-                f"for a fresh in-memory sieve -- "
-                f"reduce n_to")
-        return sieve_is_prime(max_value)
-
     return check_polynomial_range_from_source(
-        preset, n_from, n_to, _source, poly_fn=poly_fn, row_cap=row_cap,
-        row_offset=row_offset)
+        preset, n_from, n_to, sieve_is_prime, poly_fn=poly_fn, row_cap=row_cap,
+        row_offset=row_offset, ceiling=MAX_SIEVE_BOUND)

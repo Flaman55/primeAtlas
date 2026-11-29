@@ -43,6 +43,7 @@ from .polynomials_window import (
     check_polynomial_range, check_polynomial_range_from_source, MAX_SIEVE_BOUND,
 )
 from .research_polynomials import read_is_prime_from_storage, MissingStorageRangeError
+from .research_ceiling import CeilingError, ceiling_message
 from ..core.wrap_label import WrapLabel
 
 POLYNOMIALS_ROW_CAP = 200
@@ -296,16 +297,12 @@ class ResearchPolynomialsTab(BaseTab):
                 portal_folder = self._get_portal_folder()
 
                 def source(max_value, _folder=portal_folder):
-                    if max_value > MAX_SIEVE_BOUND:
-                        raise ValueError(
-                            f"the requested range needs data up to {number_format.whole(max_value)}, "
-                            f"above this tool's {number_format.whole(MAX_SIEVE_BOUND)} ceiling -- "
-                            f"reduce n_to")
                     return read_is_prime_from_storage(_folder, max_value)
 
                 result = check_polynomial_range_from_source(
                     preset, job["n_from"], job["n_to"], source, poly_fn=poly_fn,
-                    row_cap=POLYNOMIALS_ROW_CAP, row_offset=job["page"] * POLYNOMIALS_ROW_CAP)
+                    row_cap=POLYNOMIALS_ROW_CAP, row_offset=job["page"] * POLYNOMIALS_ROW_CAP,
+                    ceiling=MAX_SIEVE_BOUND)
             else:
                 result = check_polynomial_range(
                     preset, job["n_from"], job["n_to"], poly_fn=poly_fn,
@@ -314,6 +311,8 @@ class ResearchPolynomialsTab(BaseTab):
             result["source"] = job["source"]
             result["page"] = job["page"]
             return True, result
+        except CeilingError as e:
+            return False, ceiling_message(self.T, e)
         except MissingStorageRangeError as e:
             T = self.T
             return False, T("research_polynomials.error_storage_missing",

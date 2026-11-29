@@ -264,6 +264,9 @@ def _test_check_interval_range_from_source():
         def __getitem__(self, _i):
             return 0
 
+        def count(self, _value, _start, _end):
+            return 0
+
     huge_calls = []
 
     def huge_source(max_bound):
@@ -298,6 +301,142 @@ def _test_check_interval_range_max_sieve_bound_ceiling():
         squares_window.MAX_SIEVE_BOUND = original_ceiling
 
 
+def _expect_ceiling(fn, kind, message):
+    """fn() raises CeilingError of `kind`; returns the error (None when it did not)."""
+    from primeatlas.research.research_ceiling import CeilingError
+    try:
+        fn()
+    except CeilingError as e:
+        check(e.kind == kind, f"{message} (kind {e.kind!r})")
+        return e
+    except Exception as e:  # noqa: BLE001 -- any other outcome is the failure reported
+        check(False, f"{message} (raised {type(e).__name__}: {e})")
+        return None
+    check(False, f"{message} (nothing raised)")
+    return None
+
+
+def _test_ceiling_stops_at_first_bound():
+    import time
+    from primeatlas.research import research_const
+    from primeatlas.research.squares_window import (
+        check_interval_range, check_interval_range_from_source, sieve_is_prime)
+
+    calls = []
+
+    def counted_legendre(n):
+        calls.append(n)
+        return [(n * n, (n + 1) * (n + 1))]
+
+    t0 = time.perf_counter()
+    e = _expect_ceiling(
+        lambda: check_interval_range("custom", 1, research_const.MAX_ROWS,
+                                     required_count=1, bounds_fn=counted_legendre),
+        "primes", "a range whose b(n) passes 2*10^8 is refused with the primes ceiling")
+    check(time.perf_counter() - t0 < 1.0, "the refusal comes in under 1 s")
+    check(calls and calls[-1] == 14142 and len(calls) == 14142,
+          f"b(n) is computed up to the first bound above the ceiling and no further "
+          f"(last n {calls[-1] if calls else None}, {len(calls)} calls)")
+    if e is not None:
+        check(e.needed == 14143 ** 2 and e.ceiling == 200_000_000,
+              f"the error names that bound and the ceiling (got {e.needed}, {e.ceiling})")
+
+    for preset in ("legendre", "oppermann", "brocard"):
+        t0 = time.perf_counter()
+        _expect_ceiling(lambda: check_interval_range(preset, 1, 10 ** 30),
+                        "rows", f"{preset}: n_to = 10^30 is refused")
+        _expect_ceiling(lambda: check_interval_range(preset, 1, research_const.MAX_ROWS),
+                        "primes", f"{preset}: n_to = MAX_ROWS is refused by the primes ceiling")
+        check(time.perf_counter() - t0 < 1.0, f"{preset}: both refusals come in under 1 s")
+
+    result = check_interval_range("brocard", 1662, 1662)
+    check(result["max_bound"] == 14107 ** 2,
+          f"Brocard n_to = 1662 runs (p_1663^2 = 14107^2) (got {result['max_bound']})")
+    _expect_ceiling(lambda: check_interval_range("brocard", 1663, 1663),
+                    "primes", "Brocard n_to = 1663 (p_1664 = 14143) is refused")
+    result = check_interval_range("legendre", 14141, 14141)
+    check(result["max_bound"] == 14142 ** 2, "Legendre n_to = 14141 runs")
+    _expect_ceiling(lambda: check_interval_range("legendre", 14142, 14142),
+                    "primes", "Legendre n_to = 14142 is refused")
+
+    source_calls = []
+
+    def source(max_bound):
+        source_calls.append(max_bound)
+        return sieve_is_prime(max_bound)
+
+    result = check_interval_range_from_source(
+        "custom", 1, 3, source, required_count=1, bounds_fn=lambda n: [(40, 50)], ceiling=50)
+    check(result["max_bound"] == 50 and source_calls == [50],
+          "a bound equal to the ceiling passes and reaches the source")
+    source_calls.clear()
+    _expect_ceiling(
+        lambda: check_interval_range_from_source(
+            "custom", 1, 3, source, required_count=1,
+            bounds_fn=lambda n: [(40, 50 + n)], ceiling=50),
+        "primes", "the ceiling + 1 is refused")
+    check(source_calls == [], "a refused range never calls the source")
+
+
+def _test_rows_and_interval_caps():
+    from primeatlas.research import research_const
+    import primeatlas.research.squares_window as squares_window
+
+    original_rows = research_const.MAX_ROWS
+    research_const.MAX_ROWS = 5
+    try:
+        calls = []
+
+        def short(n):
+            calls.append(n)
+            return [(2, 3)]
+
+        result = squares_window.check_interval_range("custom", 1, 5, required_count=1,
+                                                     bounds_fn=short)
+        check(result["segment_size"] == 5, "a range of exactly MAX_ROWS rows runs")
+        calls.clear()
+        e = _expect_ceiling(
+            lambda: squares_window.check_interval_range("custom", 1, 6, required_count=1,
+                                                        bounds_fn=short),
+            "rows", "MAX_ROWS + 1 rows are refused")
+        check(calls == [], "the rows refusal comes before any bound is computed")
+        if e is not None:
+            check(e.needed == 6 and e.ceiling == 5,
+                  f"the error names the row count and the cap (got {e.needed}, {e.ceiling})")
+    finally:
+        research_const.MAX_ROWS = original_rows
+    check(research_const.MAX_ROWS == 10 ** 6, "MAX_ROWS is 10^6")
+
+    original_total = squares_window.MAX_INTERVAL_TOTAL
+    squares_window.MAX_INTERVAL_TOTAL = 100
+    try:
+        ten = lambda n: [(1, 10)]
+        result = squares_window.check_interval_range("custom", 1, 10, required_count=1,
+                                                     bounds_fn=ten)
+        check(result["covered"], "intervals of 100 numbers in all run")
+        e = _expect_ceiling(
+            lambda: squares_window.check_interval_range("custom", 1, 11, required_count=1,
+                                                        bounds_fn=ten),
+            "interval_total", "intervals of 110 numbers in all are refused")
+        if e is not None:
+            check(e.needed == 110 and e.ceiling == 100,
+                  f"the error names the total and the cap (got {e.needed}, {e.ceiling})")
+        two = lambda n: [(1, 5), (6, 10)]
+        result = squares_window.check_interval_range("custom", 1, 10, required_count=1,
+                                                     bounds_fn=two)
+        check(result["segment_size"] == 10, "two subintervals per n count together (100)")
+        _expect_ceiling(
+            lambda: squares_window.check_interval_range("custom", 1, 11, required_count=1,
+                                                        bounds_fn=two),
+            "interval_total", "two subintervals per n over the cap are refused")
+    finally:
+        squares_window.MAX_INTERVAL_TOTAL = original_total
+    check(squares_window.MAX_INTERVAL_TOTAL == 10 ** 9, "MAX_INTERVAL_TOTAL is 10^9")
+    result = squares_window.check_interval_range("oppermann", 1, 14141)
+    check(result["max_bound"] == 14142 ** 2,
+          "Oppermann up to its natural cap stays inside MAX_INTERVAL_TOTAL")
+
+
 def main():
     _test_sieve_is_prime()
     _test_first_n_primes()
@@ -311,6 +450,8 @@ def main():
     _test_check_interval_range_validation()
     _test_check_interval_range_from_source()
     _test_check_interval_range_max_sieve_bound_ceiling()
+    _test_ceiling_stops_at_first_bound()
+    _test_rows_and_interval_caps()
 
     print()
     if failures:

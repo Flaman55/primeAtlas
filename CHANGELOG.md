@@ -348,6 +348,29 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   całości, gotowe do skopiowania. Dymek pola i komunikat odmowy zapisują granicę dłuższą niż
   30 cyfr krótko, np. 9·10^99999 − 1.
 
+### +19 — Research runs refuse huge ranges at once instead of hanging
+
+- English: A Research run that would take hours or eat the memory is refused at once, with a
+  message in the app's language, and the button comes back. Before, n to = 10^30 in
+  Polynomials or Squares kept the run busy until the app was closed, because every value was
+  computed before the 2·10^8 ceiling was checked. Polynomials and Squares now stop at the first
+  value past that ceiling and cover at most 10^6 values of n; Squares' intervals hold at most
+  10^9 numbers together, and Brocard goes up to n = 1662. pi(x) checks x to before building its
+  checkpoints and takes at most 10^5 checkpoints, primecount included. Goldbach's Check window
+  goes up to n = 10^6 with one touch per n and 10^4 counting all sums, Visualize up to 10^9
+  (checked before storage is read) and Show all decompositions up to 10^8. Results within the
+  ceilings are the same as before.
+- Polski: Przebieg w Research, który trwałby godzinami albo zająłby całą pamięć, jest od razu
+  odrzucany z komunikatem w języku aplikacji, a przycisk wraca. Wcześniej n do = 10^30 w
+  Wielomianach albo Kwadratach zajmowało przebieg aż do zamknięcia aplikacji, bo każda wartość
+  była liczona przed sprawdzeniem sufitu 2·10^8. Wielomiany i Kwadraty zatrzymują się teraz na
+  pierwszej wartości ponad sufitem i obejmują najwyżej 10^6 wartości n; przedziały w Kwadratach
+  mają łącznie najwyżej 10^9 liczb, a Brocard sięga do n = 1662. π(x) sprawdza x do przed
+  zbudowaniem punktów kontrolnych i przyjmuje najwyżej 10^5 punktów, także z primecount.
+  Sprawdź okno w Goldbachu sięga do n = 10^6 przy jednym dotknięciu n i 10^4 przy liczeniu
+  wszystkich sum, Wizualizacja do 10^9 (sprawdzane przed czytaniem danych z dysku), a Pokaż
+  wszystkie rozkłady do 10^8. Wyniki poniżej sufitów są takie same jak wcześniej.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

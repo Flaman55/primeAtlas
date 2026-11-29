@@ -45,11 +45,17 @@ directly without ever sieving, reaching x far past MAX_SIEVE_BOUND.
 import math
 
 from ..core import number_format
+from .research_ceiling import CeilingError
 
 MAX_SIEVE_BOUND = 200_000_000
-"""Refuses (ValueError) any check whose largest checkpoint would need a
+"""Refuses (CeilingError "primes") any check whose largest checkpoint would need a
 fresh in-memory sieve bigger than this (~200MB bytearray) -- same safety
 ceiling and same reasoning as squares_window.py's own constant."""
+
+MAX_CHECKPOINTS = 10 ** 5
+"""One check has at most this many checkpoints; more are refused (CeilingError
+"checkpoints") before the list is built, on every source. Arbitrary: li(x) and R(x) cost
+about 20 microseconds per checkpoint, recomputed on every page, so about 2 s at the cap."""
 
 _EULER_GAMMA = 0.5772156649015328606065120900824024310421593359399235988057672348849
 
@@ -152,6 +158,20 @@ def riemann_r(x, max_terms=200):
     return total
 
 
+def _checkpoint_count(x_from, x_to, step):
+    """len(_build_checkpoints(x_from, x_to, step)), without building the list."""
+    count = (x_to - x_from) // step + 1
+    return count if (x_to - x_from) % step == 0 else count + 1
+
+
+def _checked_checkpoints(x_from, x_to, step):
+    """_build_checkpoints, refused (CeilingError "checkpoints") above MAX_CHECKPOINTS."""
+    count = _checkpoint_count(x_from, x_to, step)
+    if count > MAX_CHECKPOINTS:
+        raise CeilingError("checkpoints", count, MAX_CHECKPOINTS)
+    return _build_checkpoints(x_from, x_to, step)
+
+
 def _build_checkpoints(x_from, x_to, step):
     """x_from, x_from+step, ..., always ending with x_to itself even when
     step doesn't evenly divide (x_to - x_from) -- the endpoint the user
@@ -216,7 +236,7 @@ def _build_result(checkpoints, pi_values, x_from, x_to, step, row_cap, row_offse
 
 
 def check_pi_approx_range_from_source(x_from, x_to, step, is_prime_source,
-                                       row_cap=None, row_offset=0):
+                                       row_cap=None, row_offset=0, ceiling=None):
     """Same contract as check_pi_approx_range() below, except the is_prime
     array is obtained by calling `is_prime_source(x_to)` -- a plain
     callable int -> is_prime bytearray/array-like, long enough to index up
@@ -228,12 +248,19 @@ def check_pi_approx_range_from_source(x_from, x_to, step, is_prime_source,
 
     Raises ValueError if `is_prime_source(x_to)` returns an array too
     short to index up to x_to -- same "never silently truncate" contract
-    as squares_window.py's own."""
+    as squares_window.py's own.
+
+    Refuses (CeilingError) an x_to above `ceiling` when one is given (the largest
+    number the source can answer for, "primes") and more than MAX_CHECKPOINTS
+    checkpoints ("checkpoints"), both before the checkpoint list is built or
+    is_prime_source is called."""
     if x_from < 2 or x_to < x_from:
         raise ValueError("need 2 <= x_from <= x_to")
     if step < 1:
         raise ValueError("step must be >= 1")
-    checkpoints = _build_checkpoints(x_from, x_to, step)
+    if ceiling is not None and x_to > ceiling:
+        raise CeilingError("primes", x_to, ceiling)
+    checkpoints = _checked_checkpoints(x_from, x_to, step)
     is_prime = is_prime_source(x_to)
     if len(is_prime) <= x_to:
         raise ValueError(
@@ -249,7 +276,7 @@ def check_pi_approx_range(x_from, x_to, step, row_cap=None, row_offset=0):
     in memory -- see check_pi_approx_range_from_source() above for the
     on-disk-archive-backed alternative.
 
-    Refuses (ValueError) whenever x_to would require a fresh sieve above
+    Refuses (CeilingError) whenever x_to would require a fresh sieve above
     MAX_SIEVE_BOUND -- see that constant's own docstring.
 
     Returns {"x_from":, "x_to":, "step":, "segment_size":, "row_offset":,
@@ -257,17 +284,9 @@ def check_pi_approx_range(x_from, x_to, step, row_cap=None, row_offset=0):
     "max_r_error": float}. Each row is {"x":, "pi_x":, "li_x":, "r_x":,
     "li_error":, "r_error":} -- errors are li_x/r_x MINUS pi_x (positive
     means the approximation overshoots the real count)."""
-    def _source(limit):
-        if limit > MAX_SIEVE_BOUND:
-            raise ValueError(
-                f"the requested range needs a sieve up to {number_format.whole(limit)}, "
-                f"above this tool's {number_format.whole(MAX_SIEVE_BOUND)} ceiling "
-                f"for a fresh in-memory sieve -- "
-                f"reduce x_to")
-        return sieve_is_prime(limit)
-
     return check_pi_approx_range_from_source(
-        x_from, x_to, step, _source, row_cap=row_cap, row_offset=row_offset)
+        x_from, x_to, step, sieve_is_prime, row_cap=row_cap, row_offset=row_offset,
+        ceiling=MAX_SIEVE_BOUND)
 
 
 def check_pi_approx_range_with_pi_func(x_from, x_to, step, pi_func, row_cap=None, row_offset=0):
@@ -292,12 +311,14 @@ def check_pi_approx_range_with_pi_func(x_from, x_to, step, pi_func, row_cap=None
     ever attempt. Whatever cost/timeout limits apply belong to `pi_func`
     itself (e.g. a WSL round-trip timeout), not to this shared entry point
     -- same "the ceiling decision belongs to the source" reasoning as
-    squares_window.check_interval_range_from_source's own docstring."""
+    squares_window.check_interval_range_from_source's own docstring. The
+    MAX_CHECKPOINTS cap applies here too: more checkpoints are refused
+    (CeilingError "checkpoints") before pi_func is called."""
     if x_from < 2 or x_to < x_from:
         raise ValueError("need 2 <= x_from <= x_to")
     if step < 1:
         raise ValueError("step must be >= 1")
-    checkpoints = _build_checkpoints(x_from, x_to, step)
+    checkpoints = _checked_checkpoints(x_from, x_to, step)
     pi_values = pi_func(checkpoints)
     if len(pi_values) != len(checkpoints):
         raise ValueError(
