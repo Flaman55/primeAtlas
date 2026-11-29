@@ -51,6 +51,61 @@ def _set_entry(entry, value):
     entry.insert(0, value)
 
 
+def _tab_ceiling_checks(app, shown, tab, run, last, button, tree, names, module, sources,
+                        cases):
+    """Criteria 9 and 10 on a Research tab: each case (field texts, locale key, needed,
+    ceiling) is refused with that translated message on every source, before any storage
+    read, twice in a row; Run is enabled again and the previous result, its rows and the
+    field texts stay. `module` holds read_is_prime_from_storage."""
+    from primeatlas.core import number_format
+    T = tab.T
+    reads = []
+    original_read = module.read_is_prime_from_storage
+
+    def recording_read(folder, limit):
+        reads.append(limit)
+        return original_read(folder, limit)
+
+    module.read_is_prime_from_storage = recording_read
+    source_var = getattr(tab, names["source_var"])
+    try:
+        for source in sources:
+            source_var.set(source)
+            for texts, key, needed, ceiling in cases:
+                expected = T(key, needed=number_format.whole(needed),
+                             ceiling=number_format.whole(ceiling))
+                before = last()
+                before_rows = [tree.item(i)["values"] for i in tree.get_children()]
+                for attempt in (1, 2):
+                    for name, text in texts.items():
+                        _set_entry(getattr(tab, name), text)
+                    shown.clear()
+                    reads.clear()
+                    t0 = time.time()
+                    run()
+                    while getattr(tab, names["busy"]) and time.time() - t0 < 10:
+                        app.update()
+                        time.sleep(0.02)
+                    app.update()
+                    took = time.time() - t0
+                    label = f"{source}, {texts}, attempt {attempt}"
+                    check(len(shown) == 1 and expected in str(shown[0]),
+                          f"refused with the translated ceiling message ({label}; "
+                          f"expected {expected!r}, got {shown!r})")
+                    check(took < 1.0 and reads == [],
+                          f"refused in under 1 s, before any storage read ({label}; "
+                          f"{took:.2f} s, reads {reads})")
+                    check(str(button["state"]) == "normal", f"Run is enabled again ({label})")
+                    rows = [tree.item(i)["values"] for i in tree.get_children()]
+                    check(last() is before and rows == before_rows,
+                          f"the previous result and its rows stay ({label})")
+                    check(all(getattr(tab, name).get() == text for name, text in texts.items()),
+                          f"the field texts are unchanged ({label})")
+    finally:
+        source_var.set("sieve")
+        module.read_is_prime_from_storage = original_read
+
+
 def main():
     import prime_sieve_v1
     import window_sharding
@@ -339,6 +394,41 @@ def _run(tmp_portal, prime_sieve_v1, window_sharding):
           f"a failed install shows an error dialog (got {shown!r})")
     check(tab._pi_pending_retry_job == data,
           "a failed install does not clear the pending retry job (nothing was retried)")
+
+
+    # --- criteria 9 and 10: ceilings refuse at once, with the translated message -----
+    import primeatlas.research.research_pi_approx_tab as pi_module
+    names = {"source_var": "pi_source_var", "busy": "_pi_busy"}
+    pi_calls = []
+    pi_module.run_primecount_wsl_blocking = (
+        lambda argv, folder, timeout=600: (pi_calls.append(argv), (False, "unused"))[1])
+    tab.pi_source_var.set("sieve")
+    _set_entry(tab.pi_x_from_entry, "2")
+    _set_entry(tab.pi_x_to_entry, "1000")
+    _set_entry(tab.pi_step_entry, "100")
+    tab._on_pi_run()
+    _pump(app, 2.0)
+    _tab_ceiling_checks(
+        app, shown, tab, tab._on_pi_run, lambda: tab._pi_last_result,
+        tab.pi_run_button, tab.pi_results_tree, names, pi_module,
+        ("sieve", "storage"),
+        [({"pi_x_from_entry": "2", "pi_x_to_entry": "200000001", "pi_step_entry": "10^7"},
+          "research.ceiling_primes", 200_000_001, 200_000_000)])
+    _tab_ceiling_checks(
+        app, shown, tab, tab._on_pi_run, lambda: tab._pi_last_result,
+        tab.pi_run_button, tab.pi_results_tree, names, pi_module,
+        ("sieve", "storage", "primecount"),
+        [({"pi_x_from_entry": "2", "pi_x_to_entry": "200000000", "pi_step_entry": "1"},
+          "research.ceiling_checkpoints", 199_999_999, 10 ** 5),
+         ({"pi_x_from_entry": "2", "pi_x_to_entry": "100002", "pi_step_entry": "1"},
+          "research.ceiling_checkpoints", 100001, 10 ** 5)])
+    _tab_ceiling_checks(
+        app, shown, tab, tab._on_pi_run, lambda: tab._pi_last_result,
+        tab.pi_run_button, tab.pi_results_tree, names, pi_module,
+        ("primecount",),
+        [({"pi_x_from_entry": "2", "pi_x_to_entry": "10^30", "pi_step_entry": "1"},
+          "research.ceiling_checkpoints", 10 ** 30 - 1, 10 ** 5)])
+    check(pi_calls == [], f"refused primecount runs never launch WSL (got {pi_calls!r})")
 
     app.destroy()
 

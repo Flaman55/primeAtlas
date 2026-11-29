@@ -267,6 +267,83 @@ def _test_check_pi_approx_range_max_sieve_bound_ceiling():
         pi_approx_window.MAX_SIEVE_BOUND = original_ceiling
 
 
+def _expect_ceiling(fn, kind, message):
+    """fn() raises CeilingError of `kind`; returns the error (None when it did not)."""
+    from primeatlas.research.research_ceiling import CeilingError
+    try:
+        fn()
+    except CeilingError as e:
+        check(e.kind == kind, f"{message} (kind {e.kind!r})")
+        return e
+    except Exception as e:  # noqa: BLE001 -- any other outcome is the failure reported
+        check(False, f"{message} (raised {type(e).__name__}: {e})")
+        return None
+    check(False, f"{message} (nothing raised)")
+    return None
+
+
+def _test_ceilings_before_checkpoints():
+    import time
+    import primeatlas.research.pi_approx_window as pw
+
+    check(pw.MAX_CHECKPOINTS == 10 ** 5, "MAX_CHECKPOINTS is 10^5")
+
+    source_calls = []
+
+    def source(limit):
+        source_calls.append(limit)
+        return pw.sieve_is_prime(limit)
+
+    t0 = time.perf_counter()
+    e = _expect_ceiling(lambda: pw.check_pi_approx_range(2, 10 ** 30, 10 ** 26),
+                        "primes", "x_to = 10^30 is refused by the primes ceiling")
+    check(time.perf_counter() - t0 < 1.0, "the refusal comes in under 1 s")
+    if e is not None:
+        check(e.needed == 10 ** 30 and e.ceiling == 200_000_000,
+              f"the error names x_to and the ceiling (got {e.needed}, {e.ceiling})")
+    result = pw.check_pi_approx_range_from_source(2, 50, 10, source, ceiling=50)
+    check(result["rows"][-1]["pi_x"] == 15 and source_calls == [50],
+          "x_to equal to the ceiling passes and reaches the source")
+    source_calls.clear()
+    _expect_ceiling(lambda: pw.check_pi_approx_range_from_source(2, 51, 10, source, ceiling=50),
+                    "primes", "x_to = ceiling + 1 is refused")
+    check(source_calls == [], "a refused range never calls the source")
+
+    t0 = time.perf_counter()
+    for build in (lambda: pw.check_pi_approx_range(2, 10 ** 8, 1),
+                  lambda: pw.check_pi_approx_range_with_pi_func(2, 10 ** 30, 1, lambda c: c)):
+        _expect_ceiling(build, "checkpoints", "a step of 1 over a huge range is refused")
+    check(time.perf_counter() - t0 < 1.0, "both checkpoint refusals come in under 1 s")
+
+    original = pw.MAX_CHECKPOINTS
+    pw.MAX_CHECKPOINTS = 4
+    try:
+        pi_calls = []
+
+        def pi_func(checkpoints):
+            pi_calls.append(list(checkpoints))
+            return [0] * len(checkpoints)
+
+        result = pw.check_pi_approx_range(2, 13, 5)
+        check([r["x"] for r in result["rows"]] == [2, 7, 12, 13],
+              "4 checkpoints (the endpoint added off the grid) run at a cap of 4")
+        result = pw.check_pi_approx_range(2, 17, 5)
+        check(len(result["rows"]) == 4, "4 checkpoints on the grid run at a cap of 4")
+        e = _expect_ceiling(lambda: pw.check_pi_approx_range(2, 18, 5),
+                            "checkpoints", "5 checkpoints are refused at a cap of 4")
+        if e is not None:
+            check(e.needed == 5 and e.ceiling == 4,
+                  f"the error names the count and the cap (got {e.needed}, {e.ceiling})")
+        pw.check_pi_approx_range_with_pi_func(2, 13, 5, pi_func)
+        check(pi_calls == [[2, 7, 12, 13]], "primecount gets 4 checkpoints at a cap of 4")
+        pi_calls.clear()
+        _expect_ceiling(lambda: pw.check_pi_approx_range_with_pi_func(2, 18, 5, pi_func),
+                        "checkpoints", "primecount: 5 checkpoints are refused")
+        check(pi_calls == [], "a refused primecount range never calls pi_func")
+    finally:
+        pw.MAX_CHECKPOINTS = original
+
+
 def main():
     _test_sieve_is_prime()
     _test_zeta_known_closed_forms()
@@ -279,6 +356,7 @@ def main():
     _test_check_pi_approx_range_from_source()
     _test_check_pi_approx_range_with_pi_func()
     _test_check_pi_approx_range_max_sieve_bound_ceiling()
+    _test_ceilings_before_checkpoints()
 
     print()
     if failures:

@@ -232,6 +232,99 @@ def _test_check_polynomial_range_max_sieve_bound_ceiling():
         polynomials_window.MAX_SIEVE_BOUND = original_ceiling
 
 
+def _expect_ceiling(fn, kind, message):
+    """fn() raises CeilingError of `kind`; returns the error (None when it did not)."""
+    from primeatlas.research.research_ceiling import CeilingError
+    try:
+        fn()
+    except CeilingError as e:
+        check(e.kind == kind, f"{message} (kind {e.kind!r})")
+        return e
+    except Exception as e:  # noqa: BLE001 -- any other outcome is the failure reported
+        check(False, f"{message} (raised {type(e).__name__}: {e})")
+        return None
+    check(False, f"{message} (nothing raised)")
+    return None
+
+
+def _test_ceiling_stops_at_first_value():
+    import time
+    from primeatlas.research.polynomials_window import (
+        check_polynomial_range, check_polynomial_range_from_source, sieve_is_prime)
+    from primeatlas.research import research_const
+
+    calls = []
+
+    def counted_landau(n):
+        calls.append(n)
+        return n * n + 1
+
+    t0 = time.perf_counter()
+    e = _expect_ceiling(
+        lambda: check_polynomial_range("custom", 0, research_const.MAX_ROWS - 1,
+                                       poly_fn=counted_landau),
+        "primes", "a range whose f(n) passes 2*10^8 is refused with the primes ceiling")
+    check(time.perf_counter() - t0 < 1.0, "the refusal comes in under 1 s")
+    check(calls and calls[-1] == 14143 and len(calls) == 14144,
+          f"f(n) is computed up to the first value above the ceiling and no further "
+          f"(last n {calls[-1] if calls else None}, {len(calls)} calls)")
+    if e is not None:
+        check(e.needed == 14143 ** 2 + 1 and e.ceiling == 200_000_000,
+              f"the error names that value and the ceiling (got {e.needed}, {e.ceiling})")
+
+    _expect_ceiling(lambda: check_polynomial_range("landau", 0, 10 ** 30),
+                    "rows", "n_to = 10^30 is refused at once")
+    _expect_ceiling(lambda: check_polynomial_range("euler", 14141, 14142),
+                    "primes", "Euler 14142 (f = 200,010,347) is refused")
+    result = check_polynomial_range("euler", 14140, 14141)
+    check(result["max_value"] == 14141 ** 2 + 14141 + 41,
+          "Euler 14141 (f = 199,982,063) still runs")
+
+    source_calls = []
+
+    def source(max_value):
+        source_calls.append(max_value)
+        return sieve_is_prime(max_value)
+
+    result = check_polynomial_range_from_source("custom", 0, 3, source,
+                                                poly_fn=lambda n: 50, ceiling=50)
+    check(result["max_value"] == 50 and source_calls == [50],
+          "a value equal to the ceiling passes and reaches the source")
+    source_calls.clear()
+    _expect_ceiling(
+        lambda: check_polynomial_range_from_source("custom", 0, 3, source,
+                                                   poly_fn=lambda n: 50 + n, ceiling=50),
+        "primes", "the ceiling + 1 is refused")
+    check(source_calls == [], "a refused range never calls the source")
+
+
+def _test_rows_cap():
+    from primeatlas.research import research_const
+    from primeatlas.research.polynomials_window import check_polynomial_range
+
+    original = research_const.MAX_ROWS
+    research_const.MAX_ROWS = 5
+    try:
+        calls = []
+
+        def constant(n):
+            calls.append(n)
+            return 7
+
+        result = check_polynomial_range("custom", 10, 14, poly_fn=constant)
+        check(result["segment_size"] == 5, "a range of exactly MAX_ROWS rows runs")
+        calls.clear()
+        e = _expect_ceiling(lambda: check_polynomial_range("custom", 10, 15, poly_fn=constant),
+                            "rows", "MAX_ROWS + 1 rows are refused")
+        check(calls == [], "the rows refusal comes before any f(n) is computed")
+        if e is not None:
+            check(e.needed == 6 and e.ceiling == 5,
+                  f"the error names the row count and the cap (got {e.needed}, {e.ceiling})")
+    finally:
+        research_const.MAX_ROWS = original
+    check(research_const.MAX_ROWS == 10 ** 6, "MAX_ROWS is 10^6")
+
+
 def main():
     _test_sieve_is_prime()
     _test_preset_value()
@@ -243,6 +336,8 @@ def main():
     _test_check_polynomial_range_validation()
     _test_check_polynomial_range_from_source()
     _test_check_polynomial_range_max_sieve_bound_ceiling()
+    _test_ceiling_stops_at_first_value()
+    _test_rows_cap()
 
     print()
     if failures:

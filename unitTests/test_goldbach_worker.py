@@ -75,6 +75,134 @@ def _set_entry(entry, value):
     entry.insert(0, value)
 
 
+def _wait_idle(app, goldbach, limit):
+    """Pumps until the tab is not busy (at most `limit` s); returns the seconds taken."""
+    t0 = time.time()
+    while goldbach._goldbach_busy and time.time() - t0 < limit:
+        app.update()
+        time.sleep(0.02)
+    app.update()
+    return time.time() - t0
+
+
+def _ceiling_checks(app, goldbach, shown, worker_module):
+    """Every Goldbach op refuses an n above its ceiling before sieving or reading
+    storage; n equal to the ceiling still runs (or reaches the storage read)."""
+    from primeatlas.core import number_format
+    from primeatlas.research import goldbach_window
+    T = goldbach.T
+    whole = number_format.whole
+
+    check(goldbach_window.WINDOW_N_CEILING == {"touch_once": 10 ** 6,
+                                               "all_combinations": 10 ** 4},
+          "Check window ceilings: touch_once 10^6, all_combinations 10^4")
+    check(goldbach_window.DECOMPOSE_N_CEILING == 10 ** 8, "Decompose ceiling: 10^8")
+
+    sieved = []
+    original_sieve = worker_module.goldbach_sieve_is_prime
+
+    def recording_sieve(n):
+        sieved.append(n)
+        return original_sieve(n)
+
+    worker_module.goldbach_sieve_is_prime = recording_sieve
+    try:
+        for touch, ceiling, mode in ((True, 10 ** 6, "touch_once"),
+                                     (False, 10 ** 4, "all_combinations")):
+            goldbach.goldbach_touch_once_var.set(touch)
+            _set_entry(goldbach.goldbach_n_entry, "10")
+            goldbach._on_goldbach_run()
+            _wait_idle(app, goldbach, 10)
+            before = goldbach._goldbach_last_result
+            for n_text, n in ((str(ceiling + 1), ceiling + 1), ("10^30", 10 ** 30)):
+                for attempt in (1, 2):
+                    shown.clear()
+                    sieved.clear()
+                    _set_entry(goldbach.goldbach_n_entry, n_text)
+                    goldbach._on_goldbach_run()
+                    took = _wait_idle(app, goldbach, 10)
+                    expected = T("research_goldbach.error_window_n_too_large",
+                                 n=whole(n), ceiling=whole(ceiling))
+                    check(any(expected in str(call) for call in shown),
+                          f"{mode}: n = {n_text} is refused with the ceiling "
+                          f"(attempt {attempt}, got {shown})")
+                    check(sieved == [] and took < 1.0,
+                          f"{mode}: n = {n_text} refuses in under 1 s without sieving "
+                          f"(attempt {attempt}, {took:.2f} s, sieved {sieved})")
+                    check(not goldbach._goldbach_busy
+                          and str(goldbach.goldbach_run_button.cget("state")) == "normal",
+                          f"{mode}: Run is enabled again after the refusal")
+                    check(goldbach._goldbach_last_result is before,
+                          f"{mode}: the previous result stays after the refusal")
+                    check(goldbach.goldbach_n_entry.get() == n_text,
+                          f"{mode}: the field text is unchanged")
+            shown.clear()
+            _set_entry(goldbach.goldbach_n_entry, str(ceiling))
+            goldbach._on_goldbach_run()
+            _wait_idle(app, goldbach, 120)
+            last = goldbach._goldbach_last_result
+            check(last is not None and last.get("n") == ceiling and last.get("mode") == mode,
+                  f"{mode}: n = {whole(ceiling)} (the ceiling) still runs (errors {shown})")
+    finally:
+        worker_module.goldbach_sieve_is_prime = original_sieve
+        goldbach.goldbach_touch_once_var.set(True)
+
+    reads = []
+    original_read = worker_module.read_is_prime_from_storage
+
+    def recording_read(folder, limit):
+        reads.append(limit)
+        raise worker_module.MissingStorageRangeError(9, limit)
+
+    worker_module.read_is_prime_from_storage = recording_read
+    try:
+        ceiling = goldbach_window.BOTH_BASE_PMAX_CEILING
+        for n_text, n in ((str(ceiling + 1), ceiling + 1), ("10^30", 10 ** 30)):
+            shown.clear()
+            reads.clear()
+            _set_entry(goldbach.goldbach_n_entry, n_text)
+            goldbach._on_goldbach_visualize()
+            took = _wait_idle(app, goldbach, 10)
+            expected = T("research_goldbach.error_viz_n_too_large",
+                         n=whole(n), ceiling=whole(ceiling))
+            check(any(expected in str(call) for call in shown),
+                  f"Visualize: n = {n_text} is refused with the ceiling (got {shown})")
+            check(reads == [] and took < 1.0,
+                  f"Visualize: n = {n_text} refuses in under 1 s without reading storage "
+                  f"({took:.2f} s, reads {reads})")
+        reads.clear()
+        _set_entry(goldbach.goldbach_n_entry, str(ceiling))
+        goldbach._on_goldbach_visualize()
+        _wait_idle(app, goldbach, 10)
+        check(reads == [ceiling + goldbach_window.BOTH_BASE_PMIN],
+              f"Visualize: n = {whole(ceiling)} (the ceiling) reaches the storage read "
+              f"(reads {reads})")
+
+        ceiling = goldbach_window.DECOMPOSE_N_CEILING
+        for n_text, n in ((str(ceiling + 2), ceiling + 2), ("10^30", 10 ** 30)):
+            shown.clear()
+            reads.clear()
+            _set_entry(goldbach.goldbach_viz_decompose_entry, n_text)
+            goldbach._on_goldbach_viz_decompose()
+            took = _wait_idle(app, goldbach, 10)
+            expected = T("research_goldbach.error_decompose_n_too_large",
+                         n=whole(n), ceiling=whole(ceiling))
+            check(any(expected in str(call) for call in shown),
+                  f"Decompose: n = {n_text} is refused with the ceiling (got {shown})")
+            check(reads == [] and took < 1.0,
+                  f"Decompose: n = {n_text} refuses in under 1 s without reading storage "
+                  f"({took:.2f} s, reads {reads})")
+        reads.clear()
+        _set_entry(goldbach.goldbach_viz_decompose_entry, str(ceiling))
+        goldbach._on_goldbach_viz_decompose()
+        _wait_idle(app, goldbach, 10)
+        check(reads == [ceiling],
+              f"Decompose: n = {whole(ceiling)} (the ceiling) reaches the storage read "
+              f"(reads {reads})")
+    finally:
+        worker_module.read_is_prime_from_storage = original_read
+
+
 def main():
     import prime_sieve_v1
 
@@ -166,6 +294,9 @@ def main():
         check(not goldbach._goldbach_busy, "'window' job settles even after an internal exception")
         check(any("fake failure for this test" in str(call) for call in shown),
               f"the fake exception was surfaced via messagebox.showerror (got: {shown})")
+
+
+        _ceiling_checks(app, goldbach, shown, goldbach_worker_module)
 
         app.destroy()
     finally:

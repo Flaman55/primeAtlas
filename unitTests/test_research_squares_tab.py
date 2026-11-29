@@ -55,6 +55,61 @@ def _set_entry(entry, value):
     entry.insert(0, value)
 
 
+def _tab_ceiling_checks(app, shown, tab, run, last, button, tree, names, module, sources,
+                        cases):
+    """Criteria 9 and 10 on a Research tab: each case (field texts, locale key, needed,
+    ceiling) is refused with that translated message on every source, before any storage
+    read, twice in a row; Run is enabled again and the previous result, its rows and the
+    field texts stay. `module` holds read_is_prime_from_storage."""
+    from primeatlas.core import number_format
+    T = tab.T
+    reads = []
+    original_read = module.read_is_prime_from_storage
+
+    def recording_read(folder, limit):
+        reads.append(limit)
+        return original_read(folder, limit)
+
+    module.read_is_prime_from_storage = recording_read
+    source_var = getattr(tab, names["source_var"])
+    try:
+        for source in sources:
+            source_var.set(source)
+            for texts, key, needed, ceiling in cases:
+                expected = T(key, needed=number_format.whole(needed),
+                             ceiling=number_format.whole(ceiling))
+                before = last()
+                before_rows = [tree.item(i)["values"] for i in tree.get_children()]
+                for attempt in (1, 2):
+                    for name, text in texts.items():
+                        _set_entry(getattr(tab, name), text)
+                    shown.clear()
+                    reads.clear()
+                    t0 = time.time()
+                    run()
+                    while getattr(tab, names["busy"]) and time.time() - t0 < 10:
+                        app.update()
+                        time.sleep(0.02)
+                    app.update()
+                    took = time.time() - t0
+                    label = f"{source}, {texts}, attempt {attempt}"
+                    check(len(shown) == 1 and expected in str(shown[0]),
+                          f"refused with the translated ceiling message ({label}; "
+                          f"expected {expected!r}, got {shown!r})")
+                    check(took < 1.0 and reads == [],
+                          f"refused in under 1 s, before any storage read ({label}; "
+                          f"{took:.2f} s, reads {reads})")
+                    check(str(button["state"]) == "normal", f"Run is enabled again ({label})")
+                    rows = [tree.item(i)["values"] for i in tree.get_children()]
+                    check(last() is before and rows == before_rows,
+                          f"the previous result and its rows stay ({label})")
+                    check(all(getattr(tab, name).get() == text for name, text in texts.items()),
+                          f"the field texts are unchanged ({label})")
+    finally:
+        source_var.set("sieve")
+        module.read_is_prime_from_storage = original_read
+
+
 def main():
     import prime_sieve_v1
     import window_sharding
@@ -277,6 +332,53 @@ def _run(tmp_portal, prime_sieve_v1, window_sharding):
     check(exported_rows[1] == ["1", "1", "4", "2", "1"],
           f"first exported data row matches n=1's own displayed values "
           f"(got {exported_rows[1]!r})")
+
+
+    # --- criteria 9 and 10: ceilings refuse at once, with the translated message -----
+    import primeatlas.research.research_squares_tab as squares_module
+    names = {"source_var": "squares_source_var", "busy": "_squares_busy"}
+    tab.squares_preset_combo.current(0)  # legendre
+    tab._on_squares_preset_changed()
+    _set_entry(tab.squares_n_from_entry, "1")
+    _set_entry(tab.squares_n_to_entry, "5")
+    tab._on_squares_run()
+    _pump(app, 2.0)
+    _tab_ceiling_checks(
+        app, shown, tab, tab._on_squares_run, lambda: tab._squares_last_result,
+        tab.squares_run_button, tab.squares_results_tree, names, squares_module,
+        ("sieve", "storage"),
+        [({"squares_n_from_entry": "1", "squares_n_to_entry": "10^30"},
+          "research.ceiling_rows", 10 ** 30, 10 ** 6),
+         ({"squares_n_from_entry": "1", "squares_n_to_entry": "1000000"},
+          "research.ceiling_primes", 14143 ** 2, 200_000_000),
+         ({"squares_n_from_entry": "14142", "squares_n_to_entry": "14142"},
+          "research.ceiling_primes", 14143 ** 2, 200_000_000)])
+    tab.squares_preset_combo.current(2)  # brocard
+    tab._on_squares_preset_changed()
+    _tab_ceiling_checks(
+        app, shown, tab, tab._on_squares_run, lambda: tab._squares_last_result,
+        tab.squares_run_button, tab.squares_results_tree, names, squares_module,
+        ("sieve", "storage"),
+        [({"squares_n_from_entry": "1", "squares_n_to_entry": "1663"},
+          "research.ceiling_primes", 14143 ** 2, 200_000_000)])
+    shown.clear()
+    _set_entry(tab.squares_n_from_entry, "1662")
+    _set_entry(tab.squares_n_to_entry, "1662")
+    tab._on_squares_run()
+    _pump(app, 10.0)
+    check(shown == [] and tab._squares_last_result["max_bound"] == 14107 ** 2,
+          f"Brocard n = 1662 (p_1663^2 = 14107^2) still runs (got {shown!r})")
+    tab.squares_preset_combo.current(3)  # custom
+    tab._on_squares_preset_changed()
+    _set_entry(tab.squares_required_count_entry, "1")
+    _set_entry(tab.squares_custom_a_entry, "1")
+    _set_entry(tab.squares_custom_b_entry, "10**8")
+    _tab_ceiling_checks(
+        app, shown, tab, tab._on_squares_run, lambda: tab._squares_last_result,
+        tab.squares_run_button, tab.squares_results_tree, names, squares_module,
+        ("sieve", "storage"),
+        [({"squares_n_from_entry": "1", "squares_n_to_entry": "11"},
+          "research.ceiling_interval_total", 11 * 10 ** 8, 10 ** 9)])
 
     app.destroy()
 

@@ -35,14 +35,23 @@ copy instead of sharing code across conjecture boundaries.
 import math
 
 from ..core import number_format
+from . import research_const
+from .research_ceiling import CeilingError
 
 MAX_SIEVE_BOUND = 200_000_000
-"""Refuses (ValueError) any check whose largest interval boundary would need a
+"""Refuses (CeilingError "primes") any check whose largest interval boundary would need a
 fresh in-memory sieve bigger than this (~200MB bytearray) -- a safety ceiling
 for a fresh sieve (the storage data source has its own path, see
 check_interval_range_from_source()). Legendre/Oppermann reach this only around n ~= 14,000; Brocard
 around the ~1,600th prime -- both comfortably enough range for interactive
 GUI exploration in the meantime."""
+
+MAX_INTERVAL_TOTAL = 10 ** 9
+"""The intervals of one check hold at most this many numbers together (b - a + 1 summed
+over every subinterval of every n); a larger check is refused (CeilingError
+"interval_total"), so a custom a(n), b(n) with long intervals cannot run without end.
+Arbitrary: counting 10^9 numbers takes about 1 s; the presets stay near 2*10^8 at
+MAX_SIEVE_BOUND."""
 
 
 def sieve_is_prime(limit):
@@ -138,7 +147,8 @@ def preset_bounds(preset, n):
     raise ValueError(f"unknown preset: {preset!r}")
 
 
-def _resolve_get_bounds_and_required_count(preset, n_to, required_count, bounds_fn):
+def _resolve_get_bounds_and_required_count(preset, n_to, required_count, bounds_fn,
+                                           ceiling=None):
     """Shared setup for both check_interval_range() and
     check_interval_range_from_source() below: validates/builds the per-n
     `get_bounds` callable and resolves `required_count` to a concrete int.
@@ -149,7 +159,11 @@ def _resolve_get_bounds_and_required_count(preset, n_to, required_count, bounds_
     For Brocard specifically, the needed primes (p_1..p_(n_to+1)) are sieved
     ONCE here rather than via preset_bounds() per row (which would re-sieve
     from scratch for every single n in the range) -- the one genuine
-    optimization either entry point gets beyond a plain per-n loop."""
+    optimization either entry point gets beyond a plain per-n loop. With a
+    ceiling only the primes up to isqrt(ceiling) and one more are sieved, the
+    most any n under the ceiling can use; an n past them is refused
+    (CeilingError "primes") with the square of the last one, already above the
+    ceiling."""
     if preset == "custom":
         if bounds_fn is None:
             raise ValueError("preset 'custom' requires bounds_fn")
@@ -159,9 +173,14 @@ def _resolve_get_bounds_and_required_count(preset, n_to, required_count, bounds_
     elif preset == "brocard":
         if bounds_fn is not None:
             raise ValueError("bounds_fn is only accepted for preset 'custom'")
-        primes = first_n_primes(n_to + 1)
+        count = n_to + 1
+        if ceiling is not None:
+            count = min(count, sum(sieve_is_prime(math.isqrt(ceiling))) + 1)
+        primes = first_n_primes(count)
 
         def get_bounds(n, _primes=primes):
+            if n >= len(_primes):
+                raise CeilingError("primes", _primes[-1] ** 2, ceiling)
             p1, p2 = _primes[n - 1], _primes[n]
             return [(p1 * p1, p2 * p2)]
     elif preset in PRESETS:
@@ -178,12 +197,24 @@ def _resolve_get_bounds_and_required_count(preset, n_to, required_count, bounds_
     return get_bounds, required_count
 
 
-def _bounds_for_range(get_bounds, n_from, n_to):
+def _bounds_for_range(get_bounds, n_from, n_to, ceiling):
     """Every n's subintervals, computed once, plus the largest boundary any
     of them reaches -- the caller needs that max BEFORE it can decide how to
     obtain an is_prime array long enough (fresh sieve vs. reading it from
-    somewhere else)."""
-    per_n_bounds = [get_bounds(n) for n in range(n_from, n_to + 1)]
+    somewhere else). Stops at the first boundary above `ceiling` (CeilingError
+    "primes") and as soon as the intervals hold more than MAX_INTERVAL_TOTAL
+    numbers together ("interval_total"), so no bound past that n is computed."""
+    per_n_bounds = []
+    total = 0
+    for n in range(n_from, n_to + 1):
+        bounds = get_bounds(n)
+        for (a, b) in bounds:
+            if ceiling is not None and b > ceiling:
+                raise CeilingError("primes", b, ceiling)
+            total += max(0, b - max(a, 0) + 1)
+        if total > MAX_INTERVAL_TOTAL:
+            raise CeilingError("interval_total", total, MAX_INTERVAL_TOTAL)
+        per_n_bounds.append(bounds)
     max_bound = max(b for bounds in per_n_bounds for (_a, b) in bounds)
     return per_n_bounds, max_bound
 
@@ -201,12 +232,15 @@ def _build_result(is_prime, preset, required_count, n_from, n_to, max_bound,
         intervals = []
         row_covered = True
         for (a, b) in per_n_bounds[idx]:
+            # Numbers below 0 are not prime; max(a, 0) also keeps a negative a from
+            # indexing is_prime from its end.
+            lo = max(a, 0)
             if include_row:
-                found = [p for p in range(a, b + 1) if is_prime[p]]
+                found = [p for p in range(lo, b + 1) if is_prime[p]]
                 count = len(found)
             else:
                 found = None
-                count = sum(1 for p in range(a, b + 1) if is_prime[p])
+                count = is_prime.count(1, lo, b + 1) if lo <= b else 0
             covered = count >= required_count
             row_covered = row_covered and covered
             intervals.append({"a": a, "b": b, "count": count, "primes": found,
@@ -228,7 +262,7 @@ def _build_result(is_prime, preset, required_count, n_from, n_to, max_bound,
 
 def check_interval_range_from_source(preset, n_from, n_to, is_prime_source,
                                       required_count=None, bounds_fn=None,
-                                      row_cap=None, row_offset=0):
+                                      row_cap=None, row_offset=0, ceiling=None):
     """Same contract as check_interval_range() below, except the is_prime
     array is obtained by calling `is_prime_source(max_bound)` -- a plain
     callable int -> is_prime bytearray/array-like, long enough to index up
@@ -247,12 +281,21 @@ def check_interval_range_from_source(preset, n_from, n_to, is_prime_source,
 
     Raises ValueError if `is_prime_source(max_bound)` returns an array too
     short to index up to max_bound -- the same "never silently truncate"
-    contract goldbach_window.py's own array-length checks use."""
+    contract goldbach_window.py's own array-length checks use.
+
+    Refuses (CeilingError) a range of more than research_const.MAX_ROWS values
+    of n before computing any bound ("rows"), intervals holding more than
+    MAX_INTERVAL_TOTAL numbers together ("interval_total") and, when `ceiling`
+    is given (the largest number the source can answer for), the first bound
+    above it ("primes") -- in every case is_prime_source is never called."""
     if n_from < 1 or n_to < n_from:
         raise ValueError("need 1 <= n_from <= n_to")
+    rows = n_to - n_from + 1
+    if rows > research_const.MAX_ROWS:
+        raise CeilingError("rows", rows, research_const.MAX_ROWS)
     get_bounds, required_count = _resolve_get_bounds_and_required_count(
-        preset, n_to, required_count, bounds_fn)
-    per_n_bounds, max_bound = _bounds_for_range(get_bounds, n_from, n_to)
+        preset, n_to, required_count, bounds_fn, ceiling)
+    per_n_bounds, max_bound = _bounds_for_range(get_bounds, n_from, n_to, ceiling)
     is_prime = is_prime_source(max_bound)
     if len(is_prime) <= max_bound:
         raise ValueError(
@@ -279,7 +322,7 @@ def check_interval_range(preset, n_from, n_to, required_count=None,
     defaults to the preset's own PRESETS[preset]["required_count"] when
     omitted; "custom" has no default and must be given explicitly.
 
-    Refuses (ValueError) whenever the largest interval boundary needed would
+    Refuses (CeilingError) whenever an interval boundary needed would
     require a fresh sieve above MAX_SIEVE_BOUND -- see that constant's own
     docstring.
 
@@ -292,15 +335,7 @@ def check_interval_range(preset, n_from, n_to, required_count=None,
     row_offset window); for every other row (still needed for the full-range
     verdict) only its prime COUNT is computed, never the full list, so a
     huge out-of-page interval doesn't cost more memory than a bool needs."""
-    def _source(max_bound):
-        if max_bound > MAX_SIEVE_BOUND:
-            raise ValueError(
-                f"the requested range needs a sieve up to {number_format.whole(max_bound)}, "
-                f"above this tool's {number_format.whole(MAX_SIEVE_BOUND)} ceiling "
-                f"for a fresh in-memory sieve -- "
-                f"reduce n_to")
-        return sieve_is_prime(max_bound)
-
     return check_interval_range_from_source(
-        preset, n_from, n_to, _source, required_count=required_count,
-        bounds_fn=bounds_fn, row_cap=row_cap, row_offset=row_offset)
+        preset, n_from, n_to, sieve_is_prime, required_count=required_count,
+        bounds_fn=bounds_fn, row_cap=row_cap, row_offset=row_offset,
+        ceiling=MAX_SIEVE_BOUND)

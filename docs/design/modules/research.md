@@ -17,6 +17,7 @@ arithmetic on residues, primality read from residues, and multiplicative countin
 | Goldbach | `research_goldbach_tab.py` and its mixins, `research_goldbach.py`, `goldbach_window.py`, `goldbach_paging.py` |
 | Gaps | `research_gaps_tab.py`, `gaps_window.py` |
 | pi(x) | `research_pi_approx_tab.py`, `pi_approx_window.py` |
+| Run ceilings | `research_ceiling.py` (`CeilingError`, `ceiling_message`), `research_const.py` (`MAX_ROWS`) |
 | Irreducibility | `research_irreducibility_tab.py`; views `irreducibility_radices_view.py`, `irreducibility_compare_view.py`, `irreducibility_comb_view.py`, `irreducibility_ranges_view.py`, `irreducibility_arith_view.py`, `irreducibility_primality_view.py`, `irreducibility_multiplicative_view.py`; shared `irreducibility_numbers.py`, `irreducibility_widgets.py`, `irreducibility_draw.py`, `irreducibility_cases_window.py`; residue side `irreducibility_core.py`, `irreducibility_residues.py`, `irreducibility_comb.py`, `irreducibility_multiplicative.py`; value side `irreducibility_layout.py`, `irreducibility_ops.py`, `irreducibility_primality.py`, `irreducibility_selftest.py` |
 
 ## Contract
@@ -27,6 +28,27 @@ arithmetic on residues, primality read from residues, and multiplicative countin
 
 The archive data source reads stored windows; a missing range is offered to the Generation tab
 (Goldbach through `offer_generate_missing_range`). pi(x) can query primecount through WSL.
+
+## Run ceilings
+
+Every run checks its ceilings before the costly part (a sieve, a storage read, the full list of
+values) and refuses with a dialog in the app's language; the button comes back, and the previous
+result, its page and the field texts stay. Polynomials, Squares and pi(x) raise `CeilingError`
+(kind `primes`, `rows`, `interval_total` or `checkpoints`, the amount asked for or counted so
+far, the ceiling) and the tab writes it with `ceiling_message` (texts `research.ceiling_*`).
+Every value is arbitrary except where it comes from the sieve ceiling:
+
+| Tool | Ceiling | Checked |
+|---|---|---|
+| Polynomials | at most `MAX_ROWS` = 10^6 values of n; f(n) at most `MAX_SIEVE_BOUND` = 2·10^8 (sieve and storage) | the row count before any f(n); f(n) one by one, stopping at the first value above |
+| Squares | at most `MAX_ROWS` values of n; every bound at most `MAX_SIEVE_BOUND`; all intervals together at most `MAX_INTERVAL_TOTAL` = 10^9 numbers | the row count first; bounds one n at a time, stopping at the first over; Brocard sieves only the primes up to isqrt(`MAX_SIEVE_BOUND`) and one more (n_to up to 1662) |
+| pi(x) | x_to at most `MAX_SIEVE_BOUND` (sieve and storage, not primecount); at most `MAX_CHECKPOINTS` = 10^5 checkpoints on every source | x_to, then the checkpoint count, before the list is built or the source runs |
+| Goldbach Check window | n at most `WINDOW_N_CEILING`: 10^6 one touch per n, 10^4 all sums | before the sieve |
+| Goldbach Visualize | n at most `BOTH_BASE_PMAX_CEILING` = 10^9 | before the storage read (the Pmax check after it stays) |
+| Goldbach decompose | n at most `DECOMPOSE_N_CEILING` = 10^8 | before the storage read |
+
+A ceiling is not a field maximum: the fields do not turn red above it. Squares counts the primes
+of an interval with `bytearray.count` and treats a bound below 0 as 0.
 
 Irreducibility has no data source. Its files split along one line: the residue side
 (`irreducibility_core.py`, `irreducibility_residues.py`, `irreducibility_comb.py`,
@@ -136,6 +158,8 @@ None.
 
 ## Known gaps
 
+- The run ceilings are fixed values; no field or Settings entry changes them yet, and no field
+  turns red above one. The Gaps tab's sieve ceiling message is English only.
 - A ⊗ B and A^e find the rhythm (preperiod, period) by stepping every block modulus, so a layout
   with a block modulus above `LIMIT_BLOCK` (the info line warns about it) keeps the view busy
   for minutes.

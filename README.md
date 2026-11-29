@@ -1706,6 +1706,11 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               logic isn't Goldbach-specific, so these four reuse it
                               rather than duplicating it, unlike each sub-tab's own
                               deliberately-duplicated sieve_is_prime)
+  research_ceiling.py           CeilingError (a run past a ceiling: primes, rows,
+                              interval total, checkpoints) and its translated text,
+                              shared by Polynomials, Squares and pi(x)
+  research_const.py             MAX_ROWS, the most values of n one Polynomials or
+                              Squares run covers
   research_irreducibility_tab.py
                               ResearchIrreducibilityTab -- Research -> Nieredukowalnosc:
                               links to the Irreducibility repository and paper, seven

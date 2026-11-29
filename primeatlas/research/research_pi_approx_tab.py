@@ -68,6 +68,7 @@ from .pi_approx_window import (
     check_pi_approx_range_with_pi_func, MAX_SIEVE_BOUND,
 )
 from .research_pi_approx import read_is_prime_from_storage, MissingStorageRangeError
+from .research_ceiling import CeilingError, ceiling_message
 from ..core.wrap_label import WrapLabel
 
 PI_APPROX_ROW_CAP = 200
@@ -287,16 +288,12 @@ class ResearchPiApproxTab(BaseTab):
                 portal_folder = self._get_portal_folder()
 
                 def source(limit, _folder=portal_folder):
-                    if limit > MAX_SIEVE_BOUND:
-                        raise ValueError(
-                            f"the requested range needs data up to {number_format.whole(limit)}, "
-                            f"above this tool's {number_format.whole(MAX_SIEVE_BOUND)} ceiling -- "
-                            f"reduce x_to")
                     return read_is_prime_from_storage(_folder, limit)
 
                 result = check_pi_approx_range_from_source(
                     job["x_from"], job["x_to"], job["step"], source,
-                    row_cap=PI_APPROX_ROW_CAP, row_offset=job["page"] * PI_APPROX_ROW_CAP)
+                    row_cap=PI_APPROX_ROW_CAP, row_offset=job["page"] * PI_APPROX_ROW_CAP,
+                    ceiling=MAX_SIEVE_BOUND)
             elif job["source"] == "primecount":
                 portal_folder = self._get_portal_folder()
 
@@ -325,6 +322,8 @@ class ResearchPiApproxTab(BaseTab):
             return "primecount_not_installed", False, {
                 "x_from": job["x_from"], "x_to": job["x_to"], "step": job["step"],
                 "source": "primecount", "page": job["page"]}
+        except CeilingError as e:
+            return "run", False, ceiling_message(self.T, e)
         except MissingStorageRangeError as e:
             T = self.T
             return "run", False, T("research_pi_approx.error_storage_missing",
