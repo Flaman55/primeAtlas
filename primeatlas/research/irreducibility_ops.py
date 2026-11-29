@@ -5,8 +5,9 @@ repeated step, product with the preperiod and period of A, AB, ABB, ..., power w
 rhythm of A, A^2, ..., division (exact, or the solutions of b x = A mod W), the address
 (i, k) with respect to T, and appending powers of a prime p (Lean: lcm_append_prime_powers).
 
-The results are residues computed by irreducibility_residues.py. Periods are lcm values of
-per-modulus cycles and the appended-power rows are lcm values: those are formed here, as is
+The results are residues computed by irreducibility_residues.py. The rhythm of a product or a
+power comes from irreducibility_rhythm.py, from the factorization of the block members. The
+period of a sum and the appended-power rows are lcm values: those are formed here, as is
 residues_match, the check against a value computed with ordinary integers, and power_size,
 which places the integer A^e against W without forming it when it is far larger.
 """
@@ -15,6 +16,7 @@ import math
 from .irreducibility_core import euclid, prod_mod
 from .irreducibility_layout import lcm_all
 from . import irreducibility_residues as res
+from .irreducibility_rhythm import rhythm
 
 
 def common_of(x, y):
@@ -24,23 +26,9 @@ def common_of(x, y):
     return moduli, res.base_extend(*fx, moduli), res.base_extend(*fy, moduli)
 
 
-def cycle_on(m, x0, step):
-    """(preperiod, period) of x0, x0 * step, x0 * step^2, ... modulo m."""
-    seen = {}
-    x, j = x0 % m, 0
-    while x not in seen:
-        seen[x] = j
-        x, j = x * step % m, j + 1
-    return seen[x], j - seen[x]
-
-
-def _rhythm(moduli, starts, steps):
-    mu, lams = 0, []
-    for m, x0, st in zip(moduli, starts, steps):
-        a, lam = cycle_on(m, x0, st)
-        mu = max(mu, a)
-        lams.append(lam)
-    return mu, lcm_all(lams)
+def members_of(rep):
+    """The members of every block and quotient block of a block representation."""
+    return [m for b in rep["blocks"] + rep["quot_blocks"] for m in b]
 
 
 def op_add(x, y, sign):
@@ -58,7 +46,7 @@ def op_add(x, y, sign):
 def op_mul(x, y):
     """A * B on the common moduli, with the preperiod and period of A, AB, ABB, ..."""
     moduli, xs, ys = common_of(x, y)
-    mu, lam = _rhythm(moduli, xs, ys)
+    mu, lam = rhythm(members_of(x) + members_of(y), moduli, xs, ys)
     return {"moduli": moduli, "residues": res.mul_res(moduli, xs, ys),
             "preperiod": mu, "period": lam}
 
@@ -67,7 +55,7 @@ def op_pow(x, e):
     """A^e on the moduli of A (square-and-multiply per modulus, equal to powRes), with the
     preperiod and period of A, A^2, A^3, ..."""
     moduli, xs = res.flatten(x)
-    mu, lam = _rhythm(moduli, xs, xs)
+    mu, lam = rhythm(members_of(x), moduli, xs, xs)
     return {"moduli": moduli, "residues": [pow(s, e, m) for m, s in zip(moduli, xs)],
             "preperiod": mu, "period": lam}
 

@@ -1747,11 +1747,13 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               and its parity. Nothing here forms the product of the
                               moduli, takes a power or uses a list of primes or a
                               primality test
-  irreducibility_layout.py, irreducibility_ops.py, irreducibility_primality.py,
-  irreducibility_selftest.py
+  irreducibility_layout.py, irreducibility_ops.py, irreducibility_rhythm.py,
+  irreducibility_primality.py, irreducibility_selftest.py
                               value side: block layouts, W, fit_for, sweep / the
                               Arithmetic operations with periods and appended powers /
-                              an isPrimeRes run advanced in slices / random self-tests
+                              the preperiod and period of A ⊗ B and A^e from the
+                              factorization of the block members / an isPrimeRes run
+                              advanced in slices / random self-tests
                               (comparisons, operations, primality, square readings)
                               checked against integers
 
