@@ -18,7 +18,7 @@ arithmetic on residues, primality read from residues, and multiplicative countin
 | Gaps | `research_gaps_tab.py`, `gaps_window.py` |
 | pi(x) | `research_pi_approx_tab.py`, `pi_approx_window.py` |
 | Run ceilings | `research_ceiling.py` (`CeilingError`, `ceiling_message`), `research_const.py` (`MAX_ROWS`) |
-| Irreducibility | `research_irreducibility_tab.py`; views `irreducibility_radices_view.py`, `irreducibility_compare_view.py`, `irreducibility_comb_view.py`, `irreducibility_ranges_view.py`, `irreducibility_arith_view.py`, `irreducibility_primality_view.py`, `irreducibility_multiplicative_view.py`; shared `irreducibility_numbers.py`, `irreducibility_widgets.py`, `irreducibility_draw.py`, `irreducibility_cases_window.py`; residue side `irreducibility_core.py`, `irreducibility_residues.py`, `irreducibility_comb.py`, `irreducibility_multiplicative.py`; value side `irreducibility_layout.py`, `irreducibility_ops.py`, `irreducibility_primality.py`, `irreducibility_selftest.py` |
+| Irreducibility | `research_irreducibility_tab.py`; views `irreducibility_radices_view.py`, `irreducibility_compare_view.py`, `irreducibility_comb_view.py`, `irreducibility_ranges_view.py`, `irreducibility_arith_view.py`, `irreducibility_primality_view.py`, `irreducibility_multiplicative_view.py`; shared `irreducibility_numbers.py`, `irreducibility_widgets.py`, `irreducibility_draw.py`, `irreducibility_cases_window.py`; residue side `irreducibility_core.py`, `irreducibility_residues.py`, `irreducibility_comb.py`, `irreducibility_multiplicative.py`; value side `irreducibility_layout.py`, `irreducibility_ops.py`, `irreducibility_rhythm.py`, `irreducibility_primality.py`, `irreducibility_selftest.py` |
 
 ## Contract
 
@@ -57,10 +57,17 @@ function by function (countMod, resid, mulCount, euclid, prodMod, gcdProd, radic
 evalMod, invMod, digitStep, toMixedRadix, compareRes, blockModulus, baseExtend, flatten,
 compareBlocks, intervalAtoms, addRes ... addressRes, isPrimeRes) and never forms the product of
 the moduli or uses a list of primes or a primality test; multiplicative counting multiplies by g
-once per step and never takes a power; the value side (`irreducibility_layout.py`, `irreducibility_ops.py`,
+once per step and never takes a power; the value side (`irreducibility_layout.py`, `irreducibility_ops.py`, `irreducibility_rhythm.py`,
 `irreducibility_primality.py`, `irreducibility_selftest.py`) turns numbers into block
 representations, forms W and other lcm values, runs isPrimeRes in slices, and checks every result
 against ordinary integers.
+
+The rhythm of A ⊗ B (A, AB, AB², ...) and A^e (A, A², A³, ...) comes from the factorization of
+W, not from walking the cycle: `irreducibility_rhythm.py` factors the block members by trial
+division and, for every prime power p^k of W with a = v_p(A), takes (0, 1) when A = 0 mod p^k,
+preperiod ceil((k − a)/b) and period 1 when p divides the step (b = v_p of the step), else
+preperiod 0 and the order of the step modulo p^(k − a); the rhythm is the largest preperiod and
+the lcm of the periods. At the field maxima it takes about 1.4 s.
 
 | Sub-tab | In | Out |
 |---|---|---|
@@ -160,6 +167,6 @@ None.
 
 - The run ceilings are fixed values; no field or Settings entry changes them yet, and no field
   turns red above one. The Gaps tab's sieve ceiling message is English only.
-- A ⊗ B and A^e find the rhythm (preperiod, period) by stepping every block modulus, so a layout
-  with a block modulus above `LIMIT_BLOCK` (the info line warns about it) keeps the view busy
-  for minutes.
+- A layout with a block modulus above `LIMIT_BLOCK` (the info line warns about it) slows the
+  residue arithmetic itself: at the field maxima building A and B on the common moduli takes
+  several seconds, on the GUI thread.

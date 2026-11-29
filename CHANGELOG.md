@@ -371,6 +371,17 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   wszystkich sum, Wizualizacja do 10^9 (sprawdzane przed czytaniem danych z dysku), a Pokaż
   wszystkie rozkłady do 10^8. Wyniki poniżej sufitów są takie same jak wcześniej.
 
+### +20 — Irreducibility: large blocks no longer freeze the rhythm of A ⊗ B and A^e
+
+- English: Arithmetic finds the preperiod and period of A ⊗ B and A^e from the factorization
+  of the block members instead of walking the cycle, so large blocks no longer freeze the
+  view: blocks of modulus near 10^12 took 3 s and the field maxima never finished; now they
+  take a moment and about 1.4 s. The numbers shown are the same as before.
+- Polski: Arytmetyka wyznacza przedokres i okres A ⊗ B oraz A^e z rozkładu członków bloków
+  zamiast przechodzić cykl krok po kroku, więc duże bloki nie zamrażają już widoku: bloki o
+  module bliskim 10^12 zajmowały 3 s, a maksima pól nie kończyły się nigdy; teraz trwa to
+  chwilę i około 1,4 s. Pokazywane liczby są takie same jak wcześniej.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs
