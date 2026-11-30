@@ -35,23 +35,8 @@ copy instead of sharing code across conjecture boundaries.
 import math
 
 from ..core import number_format
-from . import research_const
+from . import research_dynamic
 from .research_ceiling import CeilingError
-
-MAX_SIEVE_BOUND = 200_000_000
-"""Refuses (CeilingError "primes") any check whose largest interval boundary would need a
-fresh in-memory sieve bigger than this (~200MB bytearray) -- a safety ceiling
-for a fresh sieve (the storage data source has its own path, see
-check_interval_range_from_source()). Legendre/Oppermann reach this only around n ~= 14,000; Brocard
-around the ~1,600th prime -- both comfortably enough range for interactive
-GUI exploration in the meantime."""
-
-MAX_INTERVAL_TOTAL = 10 ** 9
-"""The intervals of one check hold at most this many numbers together (b - a + 1 summed
-over every subinterval of every n); a larger check is refused (CeilingError
-"interval_total"), so a custom a(n), b(n) with long intervals cannot run without end.
-Arbitrary: counting 10^9 numbers takes about 1 s; the presets stay near 2*10^8 at
-MAX_SIEVE_BOUND."""
 
 
 def sieve_is_prime(limit):
@@ -106,6 +91,18 @@ def first_n_primes(count):
         bound *= 2
         primes = primes_upto(bound)
     return primes[:count]
+
+
+def max_n(preset, ceiling):
+    """The largest n whose intervals end at most at `ceiling` for a preset (0 when even n = 1
+    needs more), the n_from/n_to fields' maximum; None for "custom", whose bounds only the
+    run itself can check. Legendre and Oppermann end at (n+1)^2; Brocard at p_(n+1)^2, so
+    p_(n+1) <= isqrt(ceiling)."""
+    if preset == "brocard":
+        return max(sum(sieve_is_prime(math.isqrt(ceiling))) - 1, 0)
+    if preset not in PRESETS:
+        return None
+    return max(math.isqrt(ceiling) - 1, 0)
 
 
 PRESETS = {
@@ -202,7 +199,7 @@ def _bounds_for_range(get_bounds, n_from, n_to, ceiling):
     of them reaches -- the caller needs that max BEFORE it can decide how to
     obtain an is_prime array long enough (fresh sieve vs. reading it from
     somewhere else). Stops at the first boundary above `ceiling` (CeilingError
-    "primes") and as soon as the intervals hold more than MAX_INTERVAL_TOTAL
+    "primes") and as soon as the intervals hold more than research_dynamic.INTERVAL_TOTAL
     numbers together ("interval_total"), so no bound past that n is computed."""
     per_n_bounds = []
     total = 0
@@ -212,8 +209,8 @@ def _bounds_for_range(get_bounds, n_from, n_to, ceiling):
             if ceiling is not None and b > ceiling:
                 raise CeilingError("primes", b, ceiling)
             total += max(0, b - max(a, 0) + 1)
-        if total > MAX_INTERVAL_TOTAL:
-            raise CeilingError("interval_total", total, MAX_INTERVAL_TOTAL)
+        if total > research_dynamic.INTERVAL_TOTAL:
+            raise CeilingError("interval_total", total, research_dynamic.INTERVAL_TOTAL)
         per_n_bounds.append(bounds)
     max_bound = max(b for bounds in per_n_bounds for (_a, b) in bounds)
     return per_n_bounds, max_bound
@@ -273,7 +270,7 @@ def check_interval_range_from_source(preset, n_from, n_to, is_prime_source,
     sharing every other bit of
     logic (bounds resolution, the covered/counterexample scan) unchanged --
     see check_interval_range's own docstring for why a fresh sieve stays the
-    default, separate entry point rather than folding MAX_SIEVE_BOUND's
+    default, separate entry point rather than folding the sieve ceiling's
     check into this one (that ceiling is specifically about the COST of
     sieving fresh; `is_prime_source` may have already paid a different cost,
     or none at all, to produce its array -- the ceiling decision belongs to
@@ -283,16 +280,16 @@ def check_interval_range_from_source(preset, n_from, n_to, is_prime_source,
     short to index up to max_bound -- the same "never silently truncate"
     contract goldbach_window.py's own array-length checks use.
 
-    Refuses (CeilingError) a range of more than research_const.MAX_ROWS values
+    Refuses (CeilingError) a range of more than research_dynamic.MAX_ROWS values
     of n before computing any bound ("rows"), intervals holding more than
-    MAX_INTERVAL_TOTAL numbers together ("interval_total") and, when `ceiling`
+    research_dynamic.INTERVAL_TOTAL numbers together ("interval_total") and, when `ceiling`
     is given (the largest number the source can answer for), the first bound
     above it ("primes") -- in every case is_prime_source is never called."""
     if n_from < 1 or n_to < n_from:
         raise ValueError("need 1 <= n_from <= n_to")
     rows = n_to - n_from + 1
-    if rows > research_const.MAX_ROWS:
-        raise CeilingError("rows", rows, research_const.MAX_ROWS)
+    if rows > research_dynamic.MAX_ROWS:
+        raise CeilingError("rows", rows, research_dynamic.MAX_ROWS)
     get_bounds, required_count = _resolve_get_bounds_and_required_count(
         preset, n_to, required_count, bounds_fn, ceiling)
     per_n_bounds, max_bound = _bounds_for_range(get_bounds, n_from, n_to, ceiling)
@@ -323,8 +320,7 @@ def check_interval_range(preset, n_from, n_to, required_count=None,
     omitted; "custom" has no default and must be given explicitly.
 
     Refuses (CeilingError) whenever an interval boundary needed would
-    require a fresh sieve above MAX_SIEVE_BOUND -- see that constant's own
-    docstring.
+    require a fresh sieve above research_dynamic.SIEVE_BOUND.
 
     Returns {"preset":, "required_count":, "n_from":, "n_to":, "max_bound":,
     "covered": bool, "counterexamples": [n, ...], "segment_size": int,
@@ -338,4 +334,4 @@ def check_interval_range(preset, n_from, n_to, required_count=None,
     return check_interval_range_from_source(
         preset, n_from, n_to, sieve_is_prime, required_count=required_count,
         bounds_fn=bounds_fn, row_cap=row_cap, row_offset=row_offset,
-        ceiling=MAX_SIEVE_BOUND)
+        ceiling=research_dynamic.SIEVE_BOUND)

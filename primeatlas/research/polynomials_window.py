@@ -14,10 +14,8 @@ n in a range?"), differing only in the polynomial itself:
 
 Plus a caller-supplied CUSTOM f(n) formula for exploring other polynomials --
 this module never evaluates user-typed text itself (no eval() anywhere here);
-the tab layer turns a typed formula into a plain Python callable first (same
-"restricted eval lives at the UI layer" split as squares_window.py's own
-_eval_formula in research_squares_tab.py, and quick_number.py's
-_eval_quick_number).
+the tab layer turns a typed formula into a plain Python callable first
+(research_formula.compile_formula, shared with the Squares tab).
 
 Unlike squares_window.py's "does [a(n),b(n)] contain ENOUGH primes" covering
 question (a finite range has a genuine pass/fail verdict with
@@ -36,13 +34,8 @@ conjecture-module boundaries (see research_squares_tab.py's own docstring
 for why each conjecture module in this project stays self-contained).
 """
 from ..core import number_format
-from . import research_const
+from . import research_dynamic
 from .research_ceiling import CeilingError
-
-MAX_SIEVE_BOUND = 200_000_000
-"""Refuses (CeilingError "primes") any check whose largest f(n) value would need a
-fresh in-memory sieve bigger than this (~200MB bytearray) -- same safety
-ceiling and same reasoning as squares_window.py's own constant."""
 
 
 def sieve_is_prime(limit):
@@ -79,6 +72,26 @@ def preset_value(preset, n):
     if preset == "euler":
         return n * n + n + 41
     raise ValueError(f"unknown preset: {preset!r}")
+
+
+def max_n(preset, ceiling):
+    """The largest n with f(n) <= `ceiling` for a preset (f increases for n >= 0; -1 when
+    even f(0) is above it), the n_from/n_to fields' maximum; None for "custom", whose
+    values only the run itself can check."""
+    if preset not in PRESETS:
+        return None
+    if preset_value(preset, 0) > ceiling:
+        return -1
+    low, high = 0, 1
+    while preset_value(preset, high) <= ceiling:
+        low, high = high, high * 2
+    while high - low > 1:
+        mid = (low + high) // 2
+        if preset_value(preset, mid) <= ceiling:
+            low = mid
+        else:
+            high = mid
+    return low
 
 
 def _resolve_get_value(preset, poly_fn):
@@ -159,15 +172,15 @@ def check_polynomial_range_from_source(preset, n_from, n_to, is_prime_source,
     short to index up to max_value -- same "never silently truncate"
     contract as squares_window.py's own.
 
-    Refuses (CeilingError) a range of more than research_const.MAX_ROWS values
+    Refuses (CeilingError) a range of more than research_dynamic.MAX_ROWS values
     of n before computing any f(n) ("rows"), and, when `ceiling` is given (the
     largest value the source can answer for), stops at the first f(n) above it
     ("primes") -- in both cases is_prime_source is never called."""
     if n_from < 0 or n_to < n_from:
         raise ValueError("need 0 <= n_from <= n_to")
     rows = n_to - n_from + 1
-    if rows > research_const.MAX_ROWS:
-        raise CeilingError("rows", rows, research_const.MAX_ROWS)
+    if rows > research_dynamic.MAX_ROWS:
+        raise CeilingError("rows", rows, research_dynamic.MAX_ROWS)
     get_value = _resolve_get_value(preset, poly_fn)
     values, max_value = _values_for_range(get_value, n_from, n_to, ceiling)
     is_prime = is_prime_source(max_value)
@@ -191,7 +204,7 @@ def check_polynomial_range(preset, n_from, n_to, poly_fn=None, row_cap=None, row
     docstring on why the eval itself never happens in here).
 
     Refuses (CeilingError) whenever an f(n) value needed would require a
-    fresh sieve above MAX_SIEVE_BOUND -- see that constant's own docstring.
+    fresh sieve above research_dynamic.SIEVE_BOUND.
 
     Returns {"preset":, "n_from":, "n_to":, "max_value":, "prime_count":,
     "segment_size":, "row_offset":, "rows": [...], "rows_truncated": bool}.
@@ -201,4 +214,4 @@ def check_polynomial_range(preset, n_from, n_to, poly_fn=None, row_cap=None, row
     squares_window.check_interval_range's own covered/counterexamples)."""
     return check_polynomial_range_from_source(
         preset, n_from, n_to, sieve_is_prime, poly_fn=poly_fn, row_cap=row_cap,
-        row_offset=row_offset, ceiling=MAX_SIEVE_BOUND)
+        row_offset=row_offset, ceiling=research_dynamic.SIEVE_BOUND)

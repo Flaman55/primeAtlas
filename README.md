@@ -478,7 +478,8 @@ The payoff is reach: primecount runs in roughly `O(x^(2/3) / (log x)^2)` time an
 for x in the `10^12`-`10^15+` range (verified live: `pi(10**15)` in about 0.1s on a
 24-core machine) -- far past what a fresh sieve or the on-disk magazyn could ever
 reach for this project's other sources, which are capped at a ~200MB in-memory array
-(`MAX_SIEVE_BOUND`, `primeatlas/pi_approx_window.py`).
+(`research_dynamic.SIEVE_BOUND`, adjustable in Settings > Limits). primecount gets the
+checkpoints in calls of at most 1000, each one wsl.exe command line.
 
 Unlike primesieve (installed unconditionally as part of the mandatory first-run
 environment check, see "Requirements" below) and like CUDASieve below, libprimecount is
@@ -1686,8 +1687,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   research_polynomials_tab.py, research_polynomials.py, polynomials_window.py
                               ResearchPolynomialsTab (UI) / storage-bridging layer /
                               Prime-generating polynomials prime-count/density core
-                              arithmetic (own pure-Python restricted eval for the
-                              custom-formula preset) -- Research -> Wielomiany pierwszorodne
+                              arithmetic -- Research -> Wielomiany pierwszorodne
   research_gaps_tab.py, research_gaps.py, gaps_window.py
                               ResearchGapsTab (UI) / storage-bridging layer / Prime gaps
                               + Andrica/Firoozbakht/Cramer overlay core arithmetic --
@@ -1710,8 +1710,16 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   research_ceiling.py           CeilingError (a run past a ceiling: primes, rows,
                               interval total, checkpoints) and its translated text,
                               shared by Polynomials, Squares and pi(x)
-  research_const.py             MAX_ROWS, the most values of n one Polynomials or
-                              Squares run covers
+  research_const.py             the defaults of the Research ceilings (sieve bound,
+                              rows, interval total, checkpoints, Goldbach window and
+                              decompose n) and LIMIT_FACTOR, how far Settings > Limits
+                              lets one rise
+  research_dynamic.py           the Research ceilings in use, read at call time
+  research_limits.py            the ceilings' names, range check, apply() and
+                              apply_saved() from AppSettings
+  research_formula.py           compile_formula: the f(n), a(n), b(n) fields read as n,
+                              whole numbers and arithmetic (^ a power, exact /), every
+                              value capped at 100,000 digits; FormulaError and its text
   research_irreducibility_tab.py
                               ResearchIrreducibilityTab -- Research -> Nieredukowalnosc:
                               links to the Irreducibility repository and paper, seven
@@ -2605,9 +2613,9 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               package, before it grew into every other tab too -- see
                               this package's own __init__.py docstring)
   settings_tab.py             SettingsTab -- the Settings tab (Ogolne/Backup/
-                              Aktualizacje sub-tabs, each independently scrollable):
-                              shared state, the Notebook and the Backup sub-tab
-                              layout, composed from the six mixins below
+                              Aktualizacje/Limity sub-tabs, each independently
+                              scrollable): shared state, the Notebook and the Backup
+                              sub-tab layout, composed from the mixins below
   general_section.py            GeneralSection mixin: language and theme pickers with
                               the restart-to-apply guard, ScrollPad width,
                               brightness/font size, storage path
@@ -2619,6 +2627,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               and restore
   storage_integrate_section.py  StorageIntegrateSection mixin: integrate an external
                               storage folder (preview, then copy)
+  limits_section.py             LimitsSection mixin: Settings > Limits, one field per
+                              Research ceiling, Apply and Restore defaults
   pseudosquares_section.py      PseudosquaresSection mixin: Settings > Updates block of
                               Pseudosquares Prime Sieve -- status, Install / Rebuild
                               (build tools as root, then the pinned build, live log),

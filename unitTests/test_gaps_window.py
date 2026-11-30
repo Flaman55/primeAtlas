@@ -181,19 +181,20 @@ def _test_check_gap_range_from_source():
 
 def _test_check_gap_range_max_sieve_bound_ceiling():
     import primeatlas.research.gaps_window as gaps_window
+    from primeatlas.research import research_dynamic
 
     # Rather than actually sieving hundreds of millions of ints just to prove
     # the refusal path, temporarily lower the ceiling to something trivially
     # exceeded, then restore it.
-    original_ceiling = gaps_window.MAX_SIEVE_BOUND
-    gaps_window.MAX_SIEVE_BOUND = 5
+    original_ceiling = research_dynamic.SIEVE_BOUND
+    research_dynamic.SIEVE_BOUND = 5
     try:
         gaps_window.check_gap_range(1, 100)
-        check(False, "exceeding MAX_SIEVE_BOUND raises ValueError instead of attempting a huge sieve")
+        check(False, "exceeding the sieve ceiling raises ValueError instead of attempting a huge sieve")
     except ValueError:
-        check(True, "exceeding MAX_SIEVE_BOUND raises ValueError instead of attempting a huge sieve")
+        check(True, "exceeding the sieve ceiling raises ValueError instead of attempting a huge sieve")
     finally:
-        gaps_window.MAX_SIEVE_BOUND = original_ceiling
+        research_dynamic.SIEVE_BOUND = original_ceiling
 
 
 def main():

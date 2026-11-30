@@ -290,15 +290,16 @@ def _test_check_interval_range_max_sieve_bound_ceiling():
     # the ceiling to something check_interval_range's own Legendre bounds
     # trivially exceed, then restore it -- exercises the exact same code path
     # a real oversized request would hit.
-    original_ceiling = squares_window.MAX_SIEVE_BOUND
-    squares_window.MAX_SIEVE_BOUND = 50
+    from primeatlas.research import research_dynamic
+    original_ceiling = research_dynamic.SIEVE_BOUND
+    research_dynamic.SIEVE_BOUND = 50
     try:
         squares_window.check_interval_range("legendre", 1, 10)
-        check(False, "exceeding MAX_SIEVE_BOUND raises ValueError instead of attempting a huge sieve")
+        check(False, "exceeding the sieve ceiling raises ValueError instead of attempting a huge sieve")
     except ValueError:
-        check(True, "exceeding MAX_SIEVE_BOUND raises ValueError instead of attempting a huge sieve")
+        check(True, "exceeding the sieve ceiling raises ValueError instead of attempting a huge sieve")
     finally:
-        squares_window.MAX_SIEVE_BOUND = original_ceiling
+        research_dynamic.SIEVE_BOUND = original_ceiling
 
 
 def _expect_ceiling(fn, kind, message):
@@ -318,7 +319,7 @@ def _expect_ceiling(fn, kind, message):
 
 def _test_ceiling_stops_at_first_bound():
     import time
-    from primeatlas.research import research_const
+    from primeatlas.research import research_dynamic
     from primeatlas.research.squares_window import (
         check_interval_range, check_interval_range_from_source, sieve_is_prime)
 
@@ -330,7 +331,7 @@ def _test_ceiling_stops_at_first_bound():
 
     t0 = time.perf_counter()
     e = _expect_ceiling(
-        lambda: check_interval_range("custom", 1, research_const.MAX_ROWS,
+        lambda: check_interval_range("custom", 1, research_dynamic.MAX_ROWS,
                                      required_count=1, bounds_fn=counted_legendre),
         "primes", "a range whose b(n) passes 2*10^8 is refused with the primes ceiling")
     check(time.perf_counter() - t0 < 1.0, "the refusal comes in under 1 s")
@@ -345,7 +346,7 @@ def _test_ceiling_stops_at_first_bound():
         t0 = time.perf_counter()
         _expect_ceiling(lambda: check_interval_range(preset, 1, 10 ** 30),
                         "rows", f"{preset}: n_to = 10^30 is refused")
-        _expect_ceiling(lambda: check_interval_range(preset, 1, research_const.MAX_ROWS),
+        _expect_ceiling(lambda: check_interval_range(preset, 1, research_dynamic.MAX_ROWS),
                         "primes", f"{preset}: n_to = MAX_ROWS is refused by the primes ceiling")
         check(time.perf_counter() - t0 < 1.0, f"{preset}: both refusals come in under 1 s")
 
@@ -379,11 +380,11 @@ def _test_ceiling_stops_at_first_bound():
 
 
 def _test_rows_and_interval_caps():
-    from primeatlas.research import research_const
+    from primeatlas.research import research_dynamic
     import primeatlas.research.squares_window as squares_window
 
-    original_rows = research_const.MAX_ROWS
-    research_const.MAX_ROWS = 5
+    original_rows = research_dynamic.MAX_ROWS
+    research_dynamic.MAX_ROWS = 5
     try:
         calls = []
 
@@ -404,11 +405,11 @@ def _test_rows_and_interval_caps():
             check(e.needed == 6 and e.ceiling == 5,
                   f"the error names the row count and the cap (got {e.needed}, {e.ceiling})")
     finally:
-        research_const.MAX_ROWS = original_rows
-    check(research_const.MAX_ROWS == 10 ** 6, "MAX_ROWS is 10^6")
+        research_dynamic.MAX_ROWS = original_rows
+    check(research_dynamic.MAX_ROWS == 10 ** 6, "MAX_ROWS is 10^6")
 
-    original_total = squares_window.MAX_INTERVAL_TOTAL
-    squares_window.MAX_INTERVAL_TOTAL = 100
+    original_total = research_dynamic.INTERVAL_TOTAL
+    research_dynamic.INTERVAL_TOTAL = 100
     try:
         ten = lambda n: [(1, 10)]
         result = squares_window.check_interval_range("custom", 1, 10, required_count=1,
@@ -430,8 +431,8 @@ def _test_rows_and_interval_caps():
                                                         bounds_fn=two),
             "interval_total", "two subintervals per n over the cap are refused")
     finally:
-        squares_window.MAX_INTERVAL_TOTAL = original_total
-    check(squares_window.MAX_INTERVAL_TOTAL == 10 ** 9, "MAX_INTERVAL_TOTAL is 10^9")
+        research_dynamic.INTERVAL_TOTAL = original_total
+    check(research_dynamic.INTERVAL_TOTAL == 10 ** 9, "INTERVAL_TOTAL is 10^9")
     result = squares_window.check_interval_range("oppermann", 1, 14141)
     check(result["max_bound"] == 14142 ** 2,
           "Oppermann up to its natural cap stays inside MAX_INTERVAL_TOTAL")

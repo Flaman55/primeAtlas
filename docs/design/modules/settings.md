@@ -2,8 +2,8 @@
 
 Settings: language, number format, theme and storage path (General; the number format follows the
 language unless another notation is picked, applied at the next start like the language), metadata and full-data backups, restore, storage
-integration and deletes (Backup), optional-library installers and self-update (Updates), and the
-first-run WSL setup. About: version (release + merges since it), links, This computer (Windows and
+integration and deletes (Backup), optional-library installers and self-update (Updates), the
+adjustable Research ceilings (Limits), and the first-run WSL setup. About: version (release + merges since it), links, This computer (Windows and
 WSL hardware, the WSL RAM limit and a row that changes it), the CHANGELOG.md entries since the last release in the UI
 language, and NOTICE.md.
 
@@ -11,7 +11,7 @@ language, and NOTICE.md.
 
 | Part | Files |
 |---|---|
-| Tab | `primeatlas/settings/settings_tab.py` and its mixins `general_section.py`, `restore_section.py`, `delete_section.py`, `full_backup_section.py`, `storage_integrate_section.py`, `updates_section.py`, `pseudosquares_section.py` |
+| Tab | `primeatlas/settings/settings_tab.py` and its mixins `general_section.py`, `restore_section.py`, `delete_section.py`, `full_backup_section.py`, `storage_integrate_section.py`, `updates_section.py`, `pseudosquares_section.py`, `limits_section.py` |
 | Backups | `manifest.py`, `backup_store.py`, `restore_job.py`, `full_backup.py`, `floor_meta.py`, `storage_integrate.py`, `delete_manager.py` |
 | Updates and restart | `app_update.py`, `app_restart.py` |
 | First-run setup | `env_setup.py`, `env_setup_wizard.py` |
@@ -105,6 +105,15 @@ default) that adds the same tools and build to its elevated script (`run_install
 build as the distro's default user); checked, it enables Install even when everything required is
 present.
 
+## Limits
+
+Settings > Limits holds one field per Research ceiling (`research_limits.NAMES`, each from 1 to
+100 × its default), Apply and Restore defaults. Apply refuses a red or empty field and changes
+nothing; otherwise it sets `research_dynamic` at once (the next run uses the values, no restart),
+saves them (`AppSettings.research_limits`) and re-checks every number field, so a Research field
+past its new maximum turns red. Restore defaults puts the defaults in the fields and applies
+them. The ceilings themselves are described in [research.md](research.md#run-ceilings).
+
 ## Refused fields
 
 Settings > General reads number fields in two places, and neither changes the text typed in
@@ -133,7 +142,7 @@ value, as before. The ranges are the ones the setters clamp to: width 16 to 160
 `test_full_backup_hit_paging`, `test_storage_integrate`, `test_benchmark_rows_safety`, `test_machines_backup`, `test_machine_details`, `test_dp_settings`,
 `test_primecount_settings_integration`, `test_env_versions`, `test_pseudosquares_settings`,
 `test_about_tab`, `test_system_info`, `test_wslconfig_edit`, `test_ui_settings`,
-`test_field_refusal_settings_app`.
+`test_field_refusal_settings_app`, `test_research_limits_app` (Limits).
 
 ## Known gaps
 

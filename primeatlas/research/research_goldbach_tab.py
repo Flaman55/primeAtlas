@@ -33,6 +33,7 @@ from ..core import background
 from ..core.base_tab import BaseTab
 from ..core.ui_state import remember
 from ..core.widgets import HeightGrip, StripedTreeview
+from .goldbach_window import BOTH_BASE_PMAX_CEILING
 from .goldbach_paging import GOLDBACH_CASCADE_ROW_CAP, GOLDBACH_DECOMPOSE_ROW_CAP
 from .goldbach_viz_section import GoldbachVizSection
 from .goldbach_decompose_section import GoldbachDecomposeSection
@@ -153,7 +154,9 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
         top.pack(fill="x", padx=6, pady=(10, 4))
         ttk.Label(top, text=T("research_goldbach.field_n")).pack(side="left")
         self.goldbach_n_entry = ttk.Entry(top, width=20)
-        number_field.attach(self.goldbach_n_entry, self.T, "field_tip.goldbach_n", minimum=2)
+        # The maximum is Visualize's; Check window refuses past its mode's ceiling on Run.
+        number_field.attach(self.goldbach_n_entry, self.T, "field_tip.goldbach_n", minimum=2,
+                            maximum=BOTH_BASE_PMAX_CEILING)
         self.goldbach_n_entry.pack(side="left", padx=(6, 16))
         self.goldbach_n_entry.insert(0, "1000")
 
@@ -259,6 +262,10 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
             messagebox.showerror(T("research_goldbach.error_dialog_title"), str(e))
             return
         mode = "touch_once" if self.goldbach_touch_once_var.get() else "all_combinations"
+        refusal = self._goldbach_n_refusal("window", n, mode)
+        if refusal is not None:
+            messagebox.showerror(T("research_goldbach.error_dialog_title"), refusal)
+            return
         self._goldbach_set_busy(True)
         self._goldbach_worker.submit({"op": "window", "n": n, "mode": mode})
 

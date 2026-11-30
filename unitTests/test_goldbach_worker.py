@@ -85,18 +85,29 @@ def _wait_idle(app, goldbach, limit):
     return time.time() - t0
 
 
+def _refusal(entry, ceiling_text, n, field_max):
+    """The text expected for n: the field's own range refusal above its maximum, else the
+    op's ceiling message."""
+    if n > field_max:
+        entry.number_field.refresh(at_once=True)
+        return entry.number_field.problem_text()
+    return ceiling_text
+
+
 def _ceiling_checks(app, goldbach, shown, worker_module):
     """Every Goldbach op refuses an n above its ceiling before sieving or reading
-    storage; n equal to the ceiling still runs (or reaches the storage read)."""
+    storage: an n past the field's maximum by the field itself, a smaller one with the
+    op's ceiling message; n equal to the ceiling still runs (or reaches the storage read)."""
     from primeatlas.core import number_format
     from primeatlas.research import goldbach_window
     T = goldbach.T
     whole = number_format.whole
 
-    check(goldbach_window.WINDOW_N_CEILING == {"touch_once": 10 ** 6,
-                                               "all_combinations": 10 ** 4},
+    from primeatlas.research import research_dynamic
+    check(research_dynamic.WINDOW_N_TOUCH_ONCE == 10 ** 6
+          and research_dynamic.WINDOW_N_ALL_COMBINATIONS == 10 ** 4,
           "Check window ceilings: touch_once 10^6, all_combinations 10^4")
-    check(goldbach_window.DECOMPOSE_N_CEILING == 10 ** 8, "Decompose ceiling: 10^8")
+    check(research_dynamic.DECOMPOSE_N == 10 ** 8, "Decompose ceiling: 10^8")
 
     sieved = []
     original_sieve = worker_module.goldbach_sieve_is_prime
@@ -121,8 +132,11 @@ def _ceiling_checks(app, goldbach, shown, worker_module):
                     _set_entry(goldbach.goldbach_n_entry, n_text)
                     goldbach._on_goldbach_run()
                     took = _wait_idle(app, goldbach, 10)
-                    expected = T("research_goldbach.error_window_n_too_large",
-                                 n=whole(n), ceiling=whole(ceiling))
+                    expected = _refusal(
+                        goldbach.goldbach_n_entry,
+                        T("research_goldbach.error_window_n_too_large",
+                          n=whole(n), ceiling=whole(ceiling)),
+                        n, goldbach_window.BOTH_BASE_PMAX_CEILING)
                     check(any(expected in str(call) for call in shown),
                           f"{mode}: n = {n_text} is refused with the ceiling "
                           f"(attempt {attempt}, got {shown})")
@@ -163,8 +177,11 @@ def _ceiling_checks(app, goldbach, shown, worker_module):
             _set_entry(goldbach.goldbach_n_entry, n_text)
             goldbach._on_goldbach_visualize()
             took = _wait_idle(app, goldbach, 10)
-            expected = T("research_goldbach.error_viz_n_too_large",
-                         n=whole(n), ceiling=whole(ceiling))
+            expected = _refusal(
+                goldbach.goldbach_n_entry,
+                T("research_goldbach.error_viz_n_too_large", n=whole(n),
+                  ceiling=whole(ceiling)),
+                n, ceiling)
             check(any(expected in str(call) for call in shown),
                   f"Visualize: n = {n_text} is refused with the ceiling (got {shown})")
             check(reads == [] and took < 1.0,
@@ -178,15 +195,18 @@ def _ceiling_checks(app, goldbach, shown, worker_module):
               f"Visualize: n = {whole(ceiling)} (the ceiling) reaches the storage read "
               f"(reads {reads})")
 
-        ceiling = goldbach_window.DECOMPOSE_N_CEILING
+        ceiling = research_dynamic.DECOMPOSE_N
         for n_text, n in ((str(ceiling + 2), ceiling + 2), ("10^30", 10 ** 30)):
             shown.clear()
             reads.clear()
             _set_entry(goldbach.goldbach_viz_decompose_entry, n_text)
             goldbach._on_goldbach_viz_decompose()
             took = _wait_idle(app, goldbach, 10)
-            expected = T("research_goldbach.error_decompose_n_too_large",
-                         n=whole(n), ceiling=whole(ceiling))
+            expected = _refusal(
+                goldbach.goldbach_viz_decompose_entry,
+                T("research_goldbach.error_decompose_n_too_large", n=whole(n),
+                  ceiling=whole(ceiling)),
+                n, ceiling)
             check(any(expected in str(call) for call in shown),
                   f"Decompose: n = {n_text} is refused with the ceiling (got {shown})")
             check(reads == [] and took < 1.0,

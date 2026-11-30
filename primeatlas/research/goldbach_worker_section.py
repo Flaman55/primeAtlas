@@ -18,12 +18,11 @@ from .goldbach_window import (
     all_decompositions as goldbach_all_decompositions,
     both_base_window_rows as goldbach_both_base_window_rows,
     BOTH_BASE_PMAX_CEILING as GOLDBACH_BOTH_BASE_PMAX_CEILING,
-    DECOMPOSE_N_CEILING as GOLDBACH_DECOMPOSE_N_CEILING,
-    WINDOW_N_CEILING as GOLDBACH_WINDOW_N_CEILING,
     BOTH_BASE_PMIN as GOLDBACH_BOTH_BASE_PMIN,
     largest_prime_le as goldbach_largest_prime_le,
     sieve_is_prime as goldbach_sieve_is_prime,
 )
+from . import research_dynamic
 from .research_goldbach import read_is_prime_from_storage, MissingStorageRangeError
 from .goldbach_paging import GOLDBACH_CASCADE_ROW_CAP, GOLDBACH_DECOMPOSE_ROW_CAP
 
@@ -143,15 +142,17 @@ class GoldbachWorkerSection:
 
     def _goldbach_n_refusal(self, op, n, mode):
         """The translated refusal of an n above the op's ceiling, or None: Check window
-        per mode (goldbach_window.WINDOW_N_CEILING), Visualize at BOTH_BASE_PMAX_CEILING
-        (Pmax <= n, so every n up to it has a verified Pmax), decompose at
-        DECOMPOSE_N_CEILING. Checked before any sieve or storage read."""
+        per mode (research_dynamic.WINDOW_N_TOUCH_ONCE / WINDOW_N_ALL_COMBINATIONS),
+        Visualize at BOTH_BASE_PMAX_CEILING (Pmax <= n, so every n up to it has a verified
+        Pmax), decompose at research_dynamic.DECOMPOSE_N. Checked before any sieve or
+        storage read."""
         if op == "window":
             key, ceiling = ("research_goldbach.error_window_n_too_large",
-                            GOLDBACH_WINDOW_N_CEILING[mode])
+                            research_dynamic.WINDOW_N_TOUCH_ONCE if mode == "touch_once"
+                            else research_dynamic.WINDOW_N_ALL_COMBINATIONS)
         elif op == "decompose":
             key, ceiling = ("research_goldbach.error_decompose_n_too_large",
-                            GOLDBACH_DECOMPOSE_N_CEILING)
+                            research_dynamic.DECOMPOSE_N)
         else:
             key, ceiling = ("research_goldbach.error_viz_n_too_large",
                             GOLDBACH_BOTH_BASE_PMAX_CEILING)

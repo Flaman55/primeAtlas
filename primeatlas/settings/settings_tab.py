@@ -1,6 +1,6 @@
 """
-settings_tab.py -- SettingsTab, the Settings tab: a 3-tab Notebook (General, Backup,
-Updates; see _build_widgets) composed from one mixin per area:
+settings_tab.py -- SettingsTab, the Settings tab: a 4-tab Notebook (General, Backup,
+Updates, Limits; see _build_widgets) composed from one mixin per area:
 
   - general_section.py            language, theme, readability, ScrollPad width, storage path
   - restore_section.py            metadata backup list, diff against disk, restore job
@@ -8,6 +8,7 @@ Updates; see _build_widgets) composed from one mixin per area:
   - full_backup_section.py        full-data (compressed) backup and restore
   - storage_integrate_section.py  integrate an external storage folder
   - updates_section.py            library/engine installers, environment re-check, self-update
+  - limits_section.py             the adjustable Research ceilings
 
 This class owns the shared state (__init__) and the Notebook layout; the Backup sub-tab's
 layout lives here because it stacks four of the mixins' sections.
@@ -45,11 +46,13 @@ from .full_backup_section import FullBackupSection
 from .storage_integrate_section import StorageIntegrateSection
 from .updates_section import UpdatesSection
 from .pseudosquares_section import PseudosquaresSection
+from .limits_section import LimitsSection
 from ..core.wrap_label import WrapLabel
 
 
 class SettingsTab(GeneralSection, RestoreSection, DeleteSection, FullBackupSection,
-                  StorageIntegrateSection, UpdatesSection, PseudosquaresSection, BaseTab):
+                  StorageIntegrateSection, UpdatesSection, PseudosquaresSection, LimitsSection,
+                  BaseTab):
     def __init__(self, parent, app_settings, wsl_helpers, translator):
         super().__init__(parent, translator)
         self.app_settings = app_settings
@@ -189,15 +192,18 @@ class SettingsTab(GeneralSection, RestoreSection, DeleteSection, FullBackupSecti
         general_tab = ttk.Frame(notebook)
         backup_tab = ttk.Frame(notebook)
         updates_tab = ttk.Frame(notebook)
+        limits_tab = ttk.Frame(notebook)
         notebook.add(general_tab, text=self.T("settings.tab_general"))
         notebook.add(backup_tab, text=self.T("settings.tab_backup"))
         notebook.add(updates_tab, text=self.T("settings.tab_updates"))
+        notebook.add(limits_tab, text=self.T("settings.tab_limits"))
 
         self._scroll_pages = []
         self._scroll_pads = []
         self._build_general_tab(self._make_scrollable_tab(general_tab))
         self._build_backup_tab(self._make_scrollable_tab(backup_tab))
         self._build_updates_tab(self._make_scrollable_tab(updates_tab))
+        self._build_limits_tab(self._make_scrollable_tab(limits_tab))
 
     def _make_scrollable_tab(self, notebook_tab):
         """Wraps a Notebook-tab Frame in a ScrollablePage and returns the frame content is

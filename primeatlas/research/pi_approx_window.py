@@ -40,22 +40,22 @@ module in this project stays a self-contained copy). A THIRD entry point,
 check_pi_approx_range_with_pi_func(), skips the is_prime array entirely --
 it exists for primecount (Kim Walisch's combinatorial prime-counting
 library, see prime_sieve/prime_count_primecount.py), which computes pi(x)
-directly without ever sieving, reaching x far past MAX_SIEVE_BOUND.
+directly without ever sieving, reaching x far past the sieve ceiling
+(research_dynamic.SIEVE_BOUND), up to PRIMECOUNT_MAX_X; pi_in_batches() splits its checkpoints
+into calls of at most PRIMECOUNT_BATCH.
 """
 import math
 
 from ..core import number_format
+from . import research_dynamic
 from .research_ceiling import CeilingError
 
-MAX_SIEVE_BOUND = 200_000_000
-"""Refuses (CeilingError "primes") any check whose largest checkpoint would need a
-fresh in-memory sieve bigger than this (~200MB bytearray) -- same safety
-ceiling and same reasoning as squares_window.py's own constant."""
+PRIMECOUNT_MAX_X = 2 ** 63 - 1
+"""Largest x primecount answers for: prime_sieve/prime_count_primecount.py binds int64."""
 
-MAX_CHECKPOINTS = 10 ** 5
-"""One check has at most this many checkpoints; more are refused (CeilingError
-"checkpoints") before the list is built, on every source. Arbitrary: li(x) and R(x) cost
-about 20 microseconds per checkpoint, recomputed on every page, so about 2 s at the cap."""
+PRIMECOUNT_BATCH = 1000
+"""Checkpoints per primecount call. Each is one wsl.exe command line, which Windows limits to
+32,767 characters; 1000 values of up to 19 digits stay well inside it."""
 
 _EULER_GAMMA = 0.5772156649015328606065120900824024310421593359399235988057672348849
 
@@ -85,7 +85,7 @@ def _ei(z):
     sum_{k=1}^inf z^k/(k*k!). Sums until a term's relative contribution is
     negligible, capped at a generous iteration count -- safe in ordinary
     double precision for every z this tab ever needs (z = ln(x), x bounded
-    by MAX_SIEVE_BOUND, so z never exceeds ~19). li() below only ever calls
+    by the sieve ceiling, so z never exceeds ~19). li() below only ever calls
     this for x > 1, so z > 0 always -- Ei's singularity at z=0 (and its
     different branch for z<0) never comes up here."""
     if z <= 0:
@@ -165,10 +165,12 @@ def _checkpoint_count(x_from, x_to, step):
 
 
 def _checked_checkpoints(x_from, x_to, step):
-    """_build_checkpoints, refused (CeilingError "checkpoints") above MAX_CHECKPOINTS."""
+    """_build_checkpoints, refused (CeilingError "checkpoints") above
+    research_dynamic.CHECKPOINTS."""
     count = _checkpoint_count(x_from, x_to, step)
-    if count > MAX_CHECKPOINTS:
-        raise CeilingError("checkpoints", count, MAX_CHECKPOINTS)
+    ceiling = research_dynamic.CHECKPOINTS
+    if count > ceiling:
+        raise CeilingError("checkpoints", count, ceiling)
     return _build_checkpoints(x_from, x_to, step)
 
 
@@ -251,7 +253,7 @@ def check_pi_approx_range_from_source(x_from, x_to, step, is_prime_source,
     as squares_window.py's own.
 
     Refuses (CeilingError) an x_to above `ceiling` when one is given (the largest
-    number the source can answer for, "primes") and more than MAX_CHECKPOINTS
+    number the source can answer for, "primes") and more than research_dynamic.CHECKPOINTS
     checkpoints ("checkpoints"), both before the checkpoint list is built or
     is_prime_source is called."""
     if x_from < 2 or x_to < x_from:
@@ -276,8 +278,8 @@ def check_pi_approx_range(x_from, x_to, step, row_cap=None, row_offset=0):
     in memory -- see check_pi_approx_range_from_source() above for the
     on-disk-archive-backed alternative.
 
-    Refuses (CeilingError) whenever x_to would require a fresh sieve above
-    MAX_SIEVE_BOUND -- see that constant's own docstring.
+    Refuses (CeilingError "primes") whenever x_to would require a fresh sieve above
+    research_dynamic.SIEVE_BOUND.
 
     Returns {"x_from":, "x_to":, "step":, "segment_size":, "row_offset":,
     "rows": [...], "rows_truncated": bool, "max_li_error": float,
@@ -286,7 +288,7 @@ def check_pi_approx_range(x_from, x_to, step, row_cap=None, row_offset=0):
     means the approximation overshoots the real count)."""
     return check_pi_approx_range_from_source(
         x_from, x_to, step, sieve_is_prime, row_cap=row_cap, row_offset=row_offset,
-        ceiling=MAX_SIEVE_BOUND)
+        ceiling=research_dynamic.SIEVE_BOUND)
 
 
 def check_pi_approx_range_with_pi_func(x_from, x_to, step, pi_func, row_cap=None, row_offset=0):
@@ -302,7 +304,7 @@ def check_pi_approx_range_with_pi_func(x_from, x_to, step, pi_func, row_cap=None
     per row -- a real cost when each round trip is a separate wsl.exe
     process launch.
 
-    Deliberately has NO MAX_SIEVE_BOUND ceiling of its own -- that ceiling
+    Deliberately has NO sieve ceiling of its own -- that ceiling
     is specifically about the cost of building a full is_prime array up to
     x_to; primecount's own algorithm never builds one at all (see
     prime_sieve/prime_count_primecount.py's own module docstring for its
@@ -312,7 +314,7 @@ def check_pi_approx_range_with_pi_func(x_from, x_to, step, pi_func, row_cap=None
     itself (e.g. a WSL round-trip timeout), not to this shared entry point
     -- same "the ceiling decision belongs to the source" reasoning as
     squares_window.check_interval_range_from_source's own docstring. The
-    MAX_CHECKPOINTS cap applies here too: more checkpoints are refused
+    research_dynamic.CHECKPOINTS cap applies here too: more checkpoints are refused
     (CeilingError "checkpoints") before pi_func is called."""
     if x_from < 2 or x_to < x_from:
         raise ValueError("need 2 <= x_from <= x_to")
@@ -324,3 +326,18 @@ def check_pi_approx_range_with_pi_func(x_from, x_to, step, pi_func, row_cap=None
         raise ValueError(
             f"pi_func returned {len(pi_values)} values for {len(checkpoints)} checkpoints")
     return _build_result(checkpoints, pi_values, x_from, x_to, step, row_cap, row_offset)
+
+
+def pi_in_batches(checkpoints, query):
+    """pi(x) for every checkpoint, asking `query` (list[int] -> list[int], same order) for at
+    most PRIMECOUNT_BATCH checkpoints per call, in order. Raises ValueError when a call answers
+    with a different number of values than it was asked."""
+    values = []
+    for start in range(0, len(checkpoints), PRIMECOUNT_BATCH):
+        batch = checkpoints[start:start + PRIMECOUNT_BATCH]
+        answer = list(query(batch))
+        if len(answer) != len(batch):
+            raise ValueError(f"primecount returned {len(answer)} values for {len(batch)} "
+                             f"checkpoints")
+        values.extend(answer)
+    return values

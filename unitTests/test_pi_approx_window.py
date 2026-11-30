@@ -255,16 +255,17 @@ def _test_check_pi_approx_range_with_pi_func():
 
 def _test_check_pi_approx_range_max_sieve_bound_ceiling():
     import primeatlas.research.pi_approx_window as pi_approx_window
+    from primeatlas.research import research_dynamic
 
-    original_ceiling = pi_approx_window.MAX_SIEVE_BOUND
-    pi_approx_window.MAX_SIEVE_BOUND = 50
+    original_ceiling = research_dynamic.SIEVE_BOUND
+    research_dynamic.SIEVE_BOUND = 50
     try:
         pi_approx_window.check_pi_approx_range(10, 1000, 10)
-        check(False, "exceeding MAX_SIEVE_BOUND raises ValueError instead of attempting a huge sieve")
+        check(False, "exceeding the sieve ceiling raises ValueError instead of attempting a huge sieve")
     except ValueError:
-        check(True, "exceeding MAX_SIEVE_BOUND raises ValueError instead of attempting a huge sieve")
+        check(True, "exceeding the sieve ceiling raises ValueError instead of attempting a huge sieve")
     finally:
-        pi_approx_window.MAX_SIEVE_BOUND = original_ceiling
+        research_dynamic.SIEVE_BOUND = original_ceiling
 
 
 def _expect_ceiling(fn, kind, message):
@@ -285,8 +286,9 @@ def _expect_ceiling(fn, kind, message):
 def _test_ceilings_before_checkpoints():
     import time
     import primeatlas.research.pi_approx_window as pw
+    from primeatlas.research import research_dynamic
 
-    check(pw.MAX_CHECKPOINTS == 10 ** 5, "MAX_CHECKPOINTS is 10^5")
+    check(research_dynamic.CHECKPOINTS == 10 ** 5, "CHECKPOINTS is 10^5")
 
     source_calls = []
 
@@ -315,8 +317,8 @@ def _test_ceilings_before_checkpoints():
         _expect_ceiling(build, "checkpoints", "a step of 1 over a huge range is refused")
     check(time.perf_counter() - t0 < 1.0, "both checkpoint refusals come in under 1 s")
 
-    original = pw.MAX_CHECKPOINTS
-    pw.MAX_CHECKPOINTS = 4
+    original = research_dynamic.CHECKPOINTS
+    research_dynamic.CHECKPOINTS = 4
     try:
         pi_calls = []
 
@@ -341,7 +343,7 @@ def _test_ceilings_before_checkpoints():
                         "checkpoints", "primecount: 5 checkpoints are refused")
         check(pi_calls == [], "a refused primecount range never calls pi_func")
     finally:
-        pw.MAX_CHECKPOINTS = original
+        research_dynamic.CHECKPOINTS = original
 
 
 def main():

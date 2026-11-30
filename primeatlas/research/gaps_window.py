@@ -36,17 +36,14 @@ the same fresh-sieve-vs-archive-bridge reason. Unlike squares_window.py's
 first_n_primes (which always sieves fresh, no ceiling of its own until the
 caller's outer check), the "find enough primes" logic here
 (_first_n_primes_from_source) applies its source's own ceiling on EVERY
-retry attempt, so a caller-supplied MAX_SIEVE_BOUND-guarded source refuses
-early rather than after already sieving something huge.
+retry attempt, so a caller-supplied ceiling-guarded source (research_dynamic.SIEVE_BOUND)
+refuses early rather than after already sieving something huge. max_n_to() is the largest
+n_to a ceiling allows, the n_from/n_to fields' maximum.
 """
 import math
 
-from ..core import number_format
-
-MAX_SIEVE_BOUND = 200_000_000
-"""Refuses (ValueError) any check whose largest prime searched for would
-need a fresh in-memory sieve bigger than this (~200MB bytearray) -- same
-safety ceiling and same reasoning as squares_window.py's own constant."""
+from . import research_dynamic
+from .research_ceiling import CeilingError
 
 _OVERLAYS = ("none", "andrica", "firoozbakht", "cramer")
 
@@ -86,6 +83,24 @@ def _nth_prime_upper_bound(n):
     return int(n * (math.log(n) + math.log(math.log(n)))) + 10
 
 
+def max_n_to(ceiling):
+    """The largest n_to whose first sieve bound, _nth_prime_upper_bound(n_to + 1), is at most
+    `ceiling` (0 when even n_to = 1 needs more). That bound is a true upper bound on the prime,
+    so the run never retries past it."""
+    if _nth_prime_upper_bound(2) > ceiling:
+        return 0
+    low, high = 1, 2
+    while _nth_prime_upper_bound(high + 1) <= ceiling:
+        low, high = high, high * 2
+    while high - low > 1:
+        mid = (low + high) // 2
+        if _nth_prime_upper_bound(mid + 1) <= ceiling:
+            low = mid
+        else:
+            high = mid
+    return low
+
+
 def _first_n_primes_from_source(is_prime_source, count):
     """First `count` primes (1-indexed, result[0] == p_1 == 2), found by
     scanning an is_prime array obtained from `is_prime_source(bound)` --
@@ -93,7 +108,7 @@ def _first_n_primes_from_source(is_prime_source, count):
     contains `count` primes, rather than trusting _nth_prime_upper_bound's
     estimate outright (same retry idea as squares_window.first_n_primes,
     generalized to an injectable source instead of always sieving fresh).
-    is_prime_source's own ceiling check (see MAX_SIEVE_BOUND / the fresh-
+    is_prime_source's own ceiling check (see research_dynamic.SIEVE_BOUND / the fresh-
     sieve _source closures below) runs on EVERY attempt here, including the
     first, so an oversized request is refused before ever finding a single
     prime, not just after the fact."""
@@ -194,22 +209,19 @@ def check_gap_range(n_from, n_to, overlay="none", row_cap=None, row_offset=0):
     check_gap_range_from_source() above for the on-disk-archive-backed
     alternative.
 
-    Refuses (ValueError) whenever the largest prime search needed would
-    require a fresh sieve above MAX_SIEVE_BOUND -- see that constant's own
-    docstring.
+    Refuses (CeilingError "primes") whenever the largest prime search needed would
+    require a fresh sieve above research_dynamic.SIEVE_BOUND.
 
     Returns {"overlay":, "n_from":, "n_to":, "segment_size":, "row_offset":,
     "rows": [...], "rows_truncated": bool, "counterexamples": [n, ...],
     "max_gap": int, "max_cramer_ratio": float or None}. Each row is
     {"n":, "p_n":, "p_n1":, "gap":, "overlay_value": float or None,
     "holds": bool or None}."""
+    ceiling = research_dynamic.SIEVE_BOUND
+
     def _source(bound):
-        if bound > MAX_SIEVE_BOUND:
-            raise ValueError(
-                f"the requested range needs a sieve up to {number_format.whole(bound)}, "
-                f"above this tool's {number_format.whole(MAX_SIEVE_BOUND)} ceiling "
-                f"for a fresh in-memory sieve -- "
-                f"reduce n_to")
+        if bound > ceiling:
+            raise CeilingError("primes", bound, ceiling)
         return sieve_is_prime(bound)
 
     return check_gap_range_from_source(

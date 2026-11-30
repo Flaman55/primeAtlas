@@ -221,15 +221,16 @@ def _test_check_polynomial_range_max_sieve_bound_ceiling():
     # Rather than actually sieving hundreds of millions of ints just to prove
     # the refusal path, temporarily lower the ceiling to something Euler's own
     # bounds trivially exceed, then restore it.
-    original_ceiling = polynomials_window.MAX_SIEVE_BOUND
-    polynomials_window.MAX_SIEVE_BOUND = 50
+    from primeatlas.research import research_dynamic
+    original_ceiling = research_dynamic.SIEVE_BOUND
+    research_dynamic.SIEVE_BOUND = 50
     try:
         polynomials_window.check_polynomial_range("euler", 0, 39)
-        check(False, "exceeding MAX_SIEVE_BOUND raises ValueError instead of attempting a huge sieve")
+        check(False, "exceeding the sieve ceiling raises ValueError instead of attempting a huge sieve")
     except ValueError:
-        check(True, "exceeding MAX_SIEVE_BOUND raises ValueError instead of attempting a huge sieve")
+        check(True, "exceeding the sieve ceiling raises ValueError instead of attempting a huge sieve")
     finally:
-        polynomials_window.MAX_SIEVE_BOUND = original_ceiling
+        research_dynamic.SIEVE_BOUND = original_ceiling
 
 
 def _expect_ceiling(fn, kind, message):
@@ -251,7 +252,7 @@ def _test_ceiling_stops_at_first_value():
     import time
     from primeatlas.research.polynomials_window import (
         check_polynomial_range, check_polynomial_range_from_source, sieve_is_prime)
-    from primeatlas.research import research_const
+    from primeatlas.research import research_dynamic
 
     calls = []
 
@@ -261,7 +262,7 @@ def _test_ceiling_stops_at_first_value():
 
     t0 = time.perf_counter()
     e = _expect_ceiling(
-        lambda: check_polynomial_range("custom", 0, research_const.MAX_ROWS - 1,
+        lambda: check_polynomial_range("custom", 0, research_dynamic.MAX_ROWS - 1,
                                        poly_fn=counted_landau),
         "primes", "a range whose f(n) passes 2*10^8 is refused with the primes ceiling")
     check(time.perf_counter() - t0 < 1.0, "the refusal comes in under 1 s")
@@ -299,11 +300,11 @@ def _test_ceiling_stops_at_first_value():
 
 
 def _test_rows_cap():
-    from primeatlas.research import research_const
+    from primeatlas.research import research_dynamic
     from primeatlas.research.polynomials_window import check_polynomial_range
 
-    original = research_const.MAX_ROWS
-    research_const.MAX_ROWS = 5
+    original = research_dynamic.MAX_ROWS
+    research_dynamic.MAX_ROWS = 5
     try:
         calls = []
 
@@ -321,8 +322,8 @@ def _test_rows_cap():
             check(e.needed == 6 and e.ceiling == 5,
                   f"the error names the row count and the cap (got {e.needed}, {e.ceiling})")
     finally:
-        research_const.MAX_ROWS = original
-    check(research_const.MAX_ROWS == 10 ** 6, "MAX_ROWS is 10^6")
+        research_dynamic.MAX_ROWS = original
+    check(research_dynamic.MAX_ROWS == 10 ** 6, "MAX_ROWS is 10^6")
 
 
 def main():
