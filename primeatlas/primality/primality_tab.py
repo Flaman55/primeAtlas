@@ -6,17 +6,17 @@ sub-tab alongside it (primeatlas/primality/primesieve_calc_tab.py) -- these two 
 remaining un-extracted sub-tabs left inline in the app shell after every OTHER tab was
 already split out.
 
-Backend logic (primeatlas.primality.primality: run_all_tests/factorize/try_import_sympy) was
-ALREADY its own module before this extraction -- this file only ever held the UI +
-worker-thread glue, the same split every other tab already has. No WSL round trip here
-at all (see _primality_job's own docstring below) -- everything runs in-process, on
-this tab's own PersistentWorker thread.
+Backend logic (primeatlas.primality.primality: run_all_tests/factorize_pure_python) lives in
+its own module; this file only holds the UI + worker-thread glue. Every job runs in a child
+Python process through primality_runner, which this tab's PersistentWorker thread waits on:
+the child is killed at the time limit field's value, on Stop, or when the tab is destroyed.
 
 Constructor-injected (status_var/translator/totals_progress) exactly like
 PrimesieveCalcTab right next to it -- see that module's own docstring for why these
 three, and not more, are injected (the shared status bar/progress bar and the app's
 Translator instance).
 """
+import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -27,7 +27,7 @@ from ..core.base_tab import BaseTab
 from ..core.ui_state import remember
 from ..core.widgets import HeightGrip, StripedTreeview
 from ..generation.quick_number import _eval_quick_number
-from .primality import run_all_tests as primality_run_all_tests, factorize as primality_factorize
+from . import primality_runner
 from ..core.wrap_label import WrapLabel
 
 
@@ -37,9 +37,15 @@ class PrimalityTab(BaseTab):
         self.status = status_var
         self.totals_progress = totals_progress
         self._primality_busy = False
+        self._primality_stop = threading.Event()
         self._primality_worker = PersistentWorker(
             self, self._primality_job, on_result=self._on_primality_worker_result)
         self._build_ui()
+        self.bind("<Destroy>", self._on_destroy, add="+")
+
+    def _on_destroy(self, event):
+        if event.widget is self:
+            self._primality_stop.set()
 
     def _build_ui(self):
         top = ttk.Frame(self)
@@ -47,15 +53,13 @@ class PrimalityTab(BaseTab):
         ttk.Label(top, text=self.T("primality.field_number")).pack(side="left")
         self.primality_number_entry = ttk.Entry(top, width=32)
         number_field.attach(self.primality_number_entry, self.T, "field_tip.primality_number",
-                            minimum=2)
+                            minimum=2, maximum=primality_runner.MAX_NUMBER)
         self.primality_number_entry.pack(side="left", padx=(6, 16))
 
         self.primality_use_sympy_var = tk.BooleanVar(value=True)
         ttk.Checkbutton(
             top, text=self.T("primality.use_sympy_checkbox"),
             variable=self.primality_use_sympy_var).pack(side="left")
-        remember("primality.number", self.primality_number_entry)
-        remember("primality.use_sympy", self.primality_use_sympy_var)
 
         button_row = ttk.Frame(self)
         button_row.pack(fill="x", padx=6, pady=(0, 8))
@@ -67,6 +71,20 @@ class PrimalityTab(BaseTab):
             button_row, text=self.T("primality.factorize_button"),
             command=self._on_primality_factorize_compute)
         self.primality_factorize_button.pack(side="left", padx=(8, 0))
+        self.primality_stop_button = ttk.Button(
+            button_row, text=self.T("primality.stop_button"),
+            command=self._primality_stop.set, state="disabled")
+        self.primality_stop_button.pack(side="left", padx=(8, 0))
+        ttk.Label(button_row, text=self.T("primality.field_time_limit")).pack(
+            side="left", padx=(16, 0))
+        self.primality_time_entry = ttk.Entry(button_row, width=6)
+        self.primality_time_entry.insert(0, str(primality_runner.DEFAULT_TIME_LIMIT))
+        number_field.attach(self.primality_time_entry, self.T, "field_tip.primality_time_limit",
+                            minimum=1, maximum=primality_runner.MAX_TIME_LIMIT)
+        self.primality_time_entry.pack(side="left", padx=(6, 0))
+        remember("primality.number", self.primality_number_entry)
+        remember("primality.use_sympy", self.primality_use_sympy_var)
+        remember("primality.time_limit", self.primality_time_entry)
 
         WrapLabel(self, text=self.T("primality.hint"),
                   style="Hint.TLabel").pack(
@@ -117,48 +135,49 @@ class PrimalityTab(BaseTab):
     def _primality_parse_number(self):
         """Shared client-side validation for both buttons -- parses the number field
         (via _eval_quick_number, so expressions like 10**5+3 work here too, same as the
-        primesieve calculator's fields), requiring an integer >= 2 (both
-        primality.run_all_tests and primality.factorize document this same floor -- see
-        that module's own docstrings). Raises ValueError with a translated message on
-        failure; returns the parsed int on success."""
+        primesieve calculator's fields), requiring an integer >= 2, and the time limit
+        field, requiring a number of seconds >= 1 (the fields' own ranges cap both).
+        Raises ValueError with a translated message on failure; returns (n, time limit)."""
         n = _eval_quick_number(self.primality_number_entry.get())
         if n is None or n < 2:
             raise ValueError(self.T("primality.error_number_invalid"))
-        return n
+        limit = _eval_quick_number(self.primality_time_entry.get())
+        if limit is None or limit < 1:
+            raise ValueError(self.T("primality.error_time_limit_invalid"))
+        return n, limit
 
     def _primality_refuses(self):
-        """True after refuse_problem showed why the number field holds no usable value."""
-        return number_field.refuse_problem([self.primality_number_entry], self.T,
-                                           self.T("primality.error_dialog_title"))
+        """True after refuse_problem showed why a field holds no usable value."""
+        return number_field.refuse_problem(
+            [self.primality_number_entry, self.primality_time_entry], self.T,
+            self.T("primality.error_dialog_title"))
+
+    def _primality_start(self, job):
+        if self._primality_busy or self._primality_refuses():
+            return
+        try:
+            job["n"], job["time_limit"] = self._primality_parse_number()
+        except ValueError as e:
+            messagebox.showerror(self.T("primality.error_dialog_title"), str(e))
+            return
+        self._primality_stop = threading.Event()
+        self._primality_set_busy(True)
+        self._primality_worker.submit(job)
 
     def _on_primality_check_compute(self):
-        if self._primality_busy or self._primality_refuses():
-            return
-        try:
-            n = self._primality_parse_number()
-        except ValueError as e:
-            messagebox.showerror(self.T("primality.error_dialog_title"), str(e))
-            return
-        self._primality_set_busy(True)
-        self._primality_worker.submit({"op": "check", "n": n})
+        self._primality_start({"op": "check"})
 
     def _on_primality_factorize_compute(self):
-        if self._primality_busy or self._primality_refuses():
-            return
-        try:
-            n = self._primality_parse_number()
-        except ValueError as e:
-            messagebox.showerror(self.T("primality.error_dialog_title"), str(e))
-            return
-        self._primality_set_busy(True)
-        self._primality_worker.submit(
-            {"op": "factorize", "n": n, "use_sympy": self.primality_use_sympy_var.get()})
+        self._primality_start({"op": "factorize",
+                               "use_sympy": self.primality_use_sympy_var.get()})
 
     def _primality_set_busy(self, busy):
         self._primality_busy = busy
         state = "disabled" if busy else "normal"
         self.primality_check_button.configure(state=state)
         self.primality_factorize_button.configure(state=state)
+        self.primality_stop_button.configure(state="normal" if busy else "disabled",
+                                             command=self._primality_stop.set)
         if busy:
             self._start_busy_progress()
             self.status.set(self.T("primality.status_computing"))
@@ -169,18 +188,16 @@ class PrimalityTab(BaseTab):
         """Runs on PersistentWorker's own daemon thread -- single-owner reasoning
         identical to PrimesieveCalcTab._primesieve_calc_job's own docstring
         (self._primality_busy blocks new requests from the GUI side, so only one job is
-        ever in flight). No WSL subprocess here at all -- primeatlas.primality.primality is
-        ordinary in-process pure Python, run directly on this thread. Catches its own
+        ever in flight). primality_runner.run starts the child process and waits on this
+        thread until it finishes, the time limit passes or the job's stop event is set
+        (Stop, or the tab destroyed). Catches its own
         exceptions (per PersistentWorker's fn contract -- see background.py's docstring)
         so a failure surfaces with the right op/n context via a normal error-dialog
         result, instead of falling through to PersistentWorker's own last-resort net
         which has no way to know which request failed."""
         op = job["op"]
         try:
-            if op == "check":
-                rows = primality_run_all_tests(job["n"])
-                return op, job["n"], True, rows
-            result = primality_factorize(job["n"], use_sympy=job["use_sympy"])
+            result = primality_runner.run(job, job["time_limit"], self._primality_stop)
             return op, job["n"], True, result
         except Exception as e:  # noqa: BLE001 -- surface any unexpected failure to the
                                  # GUI as an error dialog instead of silently killing
@@ -201,20 +218,25 @@ class PrimalityTab(BaseTab):
             self.status.set(self.T("primality.status_error"))
             messagebox.showerror(self.T("primality.error_dialog_title"), result_payload)
             return
-        self.status.set(self.T("primality.status_done"))
+        self.status.set(self.T("primality.status_stopped" if result_payload["ended"] == "stopped"
+                               else "primality.status_done"))
         if op == "check":
             self._primality_show_check_results(result_payload)
         else:
             self._primality_show_factorize_result(n, result_payload)
 
-    def _primality_show_check_results(self, rows):
+    def _primality_show_check_results(self, result):
         self.primality_results_tree.delete(*self.primality_results_tree.get_children())
-        for row in rows:
+        for row in result["rows"]:
             verdict = (self.T("primality.verdict_prime") if row["is_prime"]
                        else self.T("primality.verdict_composite"))
             self.primality_results_tree.insert(
                 "", "end",
                 values=(row["method"], verdict, row["certainty"], number_format.decimal(row['seconds'], 4)))
+        unfinished = self.T("primality.verdict_stopped" if result["ended"] == "stopped"
+                            else "primality.verdict_time_limit")
+        for method in result["pending"]:
+            self.primality_results_tree.insert("", "end", values=(method, unfinished, "", ""))
 
     def _primality_show_factorize_result(self, n, result):
         pairs = result["pairs"]
@@ -224,7 +246,9 @@ class PrimalityTab(BaseTab):
                   else self.T("primality.method_pure_python"))
         text = self.T("primality.factor_result", n=number_format.whole(n), factors=factor_str,
                        method=method, seconds=number_format.decimal(result['seconds'], 4))
-        if not result["complete"]:
+        if result.get("ended") == "stopped":
+            text += " " + self.T("primality.factor_result_stopped_note")
+        elif not result["complete"]:
             text += " " + self.T("primality.factor_result_incomplete_note")
         self.primality_factor_result_var.set(text)
         self.primality_factors_only_var.set(factor_str)

@@ -5,23 +5,24 @@ reads and no others; so does every page pager's Go.
 Drives the real app (temp storage, launches stubbed) with test_field_refusal_app's Harness:
   - Constellations: Records Scan (floor from/to), Records PDF and CSV export (export pages
     from/to), Density Scan (floor from/to), the calculator's Compute (exponent, offset),
-    Storage Search; Primality Check and Factorize (N); the primesieve calculator's Compute
+    Storage Search; Primality Check and Factorize (N, time limit); the primesieve calculator's Compute
     with only the selected operation's fields (count: lo/hi, nth: n/start, next and prev: x);
     Prime numbers Search;
   - Go and Enter of every pager (Prime numbers floor and preview, Storage hits and hit file,
     Records detail and detail file, Benchmark) ask about their own page field only; a refused
     page changes nothing, a valid page is shown as before, an empty one does nothing;
   - an empty search field still shows the "enter an integer" error;
-  - each field's minimum is the lower bound its action checks: Primality N 2, primesieve n 1
-    and start 0, a and x 0, b 1, calculator exponent and offset 0; searches 0, export pages
-    and every Go 1;
+  - each field's minimum is the lower bound its action checks: Primality N 2 and time limit 1,
+    primesieve n 1 and start 0, a and x 0, b 1, calculator exponent and offset 0; searches 0,
+    export pages and every Go 1;
   - the primesieve calculator's fields stop at libprimesieve's uint64 range: a, start and x at
     2^64 - 1, b at 2^64, n at pi(2^64); one past is red and Compute refuses it;
   - the constellation calculator's exponent stops at number_text's ceiling, 99 999 (10^e has
     MAX_DIGITS digits), and the offset at 9*10^e - 1 (10^e + offset stays on floor e); one
     past is red and Compute refuses it at once; at both tops Compute lists every number with
     all its digits and Search selected raises nothing;
-  - Factorize shows a number and factors past 4300 digits whole, the factors copyable.
+  - Factorize shows a number at the 2000-digit ceiling and its factors whole, and a factor
+    past 4300 digits whole, the factors copyable.
 Windows, real display:
     python unitTests/test_field_refusal_tools_app.py
 """
@@ -90,7 +91,8 @@ def primality_cases(h, app):
     passed = True
     for name, button in (("Primality Check", pri.primality_check_button),
                          ("Primality Factorize", pri.primality_factorize_button)):
-        passed &= h.case(name, button.invoke, [pri.primality_number_entry],
+        passed &= h.case(name, button.invoke,
+                         [pri.primality_number_entry, pri.primality_time_entry],
                          foreign=[ps.primesieve_calc_n_entry])
     lo_hi = [ps.primesieve_calc_lo_entry, ps.primesieve_calc_hi_entry]
     n_start = [ps.primesieve_calc_n_entry, ps.primesieve_calc_start_entry]
@@ -225,6 +227,7 @@ def minimum_checks(app):
     calc = app.constellations_calc_tab_widget
     rec = app.constellations_records_tab_widget
     lows = [("primality N", pri.primality_number_entry, 2),
+            ("primality time limit", pri.primality_time_entry, 1),
             ("primesieve n", ps.primesieve_calc_n_entry, 1),
             ("primesieve start", ps.primesieve_calc_start_entry, 0),
             ("primesieve a", ps.primesieve_calc_lo_entry, 0),
@@ -379,7 +382,7 @@ def big_factor_checks(h, app):
     pri = app.primality_tab_widget
     errors = _recording_callback_errors(app)
     passed = True
-    old = _set_text(pri.primality_number_entry, "2*10^4999")
+    old = _set_text(pri.primality_number_entry, "2*10^1999")
     pri.primality_factor_result_var.set("")
     pri.primality_factorize_button.invoke()
     deadline = time.monotonic() + 60
@@ -388,10 +391,10 @@ def big_factor_checks(h, app):
         time.sleep(0.02)
     app.update()
     text = pri.primality_factor_result_var.get()
-    passed &= check(pri.primality_factors_only_var.get() == "2^5000 x 5^4999"
-                    and sum(c.isdigit() for c in text.split("=")[0]) == 5000
+    passed &= check(pri.primality_factors_only_var.get() == "2^2000 x 5^1999"
+                    and sum(c.isdigit() for c in text.split("=")[0]) == 2000
                     and not errors and not h.errors,
-                    f"Factorize 2*10^4999: the 5000-digit number in full and its factors "
+                    f"Factorize 2*10^1999: the 2000-digit number at the ceiling in full and its factors "
                     f"({text[-60:]!r}, {errors[:1]} {h.errors[:1]})")
     big = 10 ** 4999 + 9
     errors.clear()

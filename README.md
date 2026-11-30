@@ -30,8 +30,9 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
   - **Primality tests** -- primality testing (Miller-Rabin, Fermat, Solovay-
     Strassen; pure Python, no WSL round trip) and factorization (trial division +
     Pollard's rho by default, or `sympy.factorint()` instead when installed -- see
-    Settings below) for any entered number, with the factor list shown in a copyable
-    field.
+    Settings below) for a number of up to 2000 digits, with the factor list shown in a
+    copyable field. Both run in a child process stopped at a time limit (default 60 s)
+    or by Stop, showing what was found by then.
 - **Constellations** -- an inner notebook of four sub-tabs:
   - **Storage** -- browse detected k-tuple patterns floor by floor, with hit counts,
     offset/record metadata, a paginated preview that reconstructs each hit's full
@@ -2594,6 +2595,11 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   primality.py                 Miller-Rabin/Fermat/Solovay-Strassen primality tests
                               plus factorization (trial division + Pollard's rho, or
                               sympy.factorint() if installed) -- pure Python, no WSL
+  primality_runner.py         runs one Check or Factorize job in a child process,
+                              killed at the time limit or on Stop; the 2000-digit
+                              ceiling and the time limit's default and maximum
+  primality_child.py          the child: runs the job, reports each test row and
+                              factor on its own stdout line, exits when stdin closes
 
   primeatlas/settings/          "Settings" tab (originally the whole point of this
                               package, before it grew into every other tab too -- see
