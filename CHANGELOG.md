@@ -419,6 +419,28 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   WSL”. Pola formuł czytają tylko n, liczby całkowite i działania: 9**9**9 jest odrzucane od
   razu zamiast zawieszać zakładkę, ^ jest potęgą (n^2+1 liczyło się jako n XOR 3), a /
   dzieli dokładnie. Komunikat sufitu w Przerwach jest przetłumaczony.
+### +23 — Generation: field maxima
+
+- English: The number fields of the Generation forms now turn red above the largest value that
+  makes sense, and Run refuses them: engine knobs (segment and region 1 GiB, pieces per thread
+  1024, pt1 chunk 1 GiB, v7 jump gear 10 000 % and 10^6, windows at floor 25 and v7's widest
+  Auto run 100 000), the pipeline form (window width 10^10, windows per iteration the engine's
+  per-run cap, parallel instances at most the windows, batches per worker 1024), the k-tuple
+  form (floor 35, locations 10^6, window, step and fragment within the floor, trial division
+  10^8, MR rounds 64) and the constellation finder's floor 35. A maximum that depends on another
+  field (engine, floor, window) follows it at once. Verify's Width, Split and "Verify now" no
+  longer jump silently to the nearest allowed value: outside their range they turn red. A saved
+  engine setting past its maximum loads as the default.
+- Polski: Pola liczbowe formularzy Generowania czerwienią się powyżej największej sensownej
+  wartości, a Uruchom je odrzuca: pokrętła silników (segment i region 1 GiB, kawałki na wątek
+  1024, chunk pt1 1 GiB, jump gear v7 10 000 % i 10^6, okna na piętrze 25 i najszerszy przebieg
+  Auto v7 100 000), formularz potoku (szerokość okna 10^10, okna na iterację do limitu silnika,
+  równoległe instancje najwyżej tyle co okien, paczki na workera 1024), formularz k-tuple
+  (piętro 35, lokalizacje 10^6, okno, krok i fragment w obrębie piętra, dzielenie próbne 10^8,
+  rundy MR 64) i piętro wyszukiwarki konstelacji 35. Maksimum zależne od innego pola (silnik,
+  piętro, okno) nadąża za nim od razu. Szerokość, Podział i „Weryfikuj teraz” w Verify nie
+  przeskakują już po cichu do najbliższej dozwolonej wartości: poza zakresem czerwienią się.
+  Zapisane ustawienie silnika powyżej maksimum wczytuje się jako domyślne.
 
 ## 1.6.0 — 2026-11-24
 

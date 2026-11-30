@@ -18,7 +18,8 @@ from .engine_argv import build_ktuple_sieve_argv
 from primeatlas.core import ui_state_dynamic
 from .generation_settings import (
     _KTUPLE_STRATEGY_KEYS, generation_key, remember_generation_field, save_generation_settings)
-from .window_planning import recommended_digit_sweep_n_locations
+from .window_planning import QUICK_FLOOR_MAX, recommended_digit_sweep_n_locations
+from . import generation_const as _const
 from .wsl_command import generation_log_paths, build_wsl_logged_command
 from ..core.widgets import FlowRow
 from ..constellations.pattern_picker import PatternPicker
@@ -29,9 +30,38 @@ _KTUPLE_NUMBER_KEYS = ("base_exponent", "n_locations", "window_m", "step", "frag
                        "fragment_start", "deep_prime_limit", "mr_rounds", "pass_counter")
 # 0 here hangs the sieve (window, step) or confirms every candidate (MR rounds).
 _KTUPLE_MIN_ONE_KEYS = ("window_m", "step", "mr_rounds")
+# Fields whose maximum follows the floor's width (and the window, for the start).
+_KTUPLE_FLOOR_TIED_KEYS = ("window_m", "step", "fragment_width", "fragment_start")
 
 
 class KtupleSection:
+    def _ktuple_value(self, key):
+        """The whole number in a k-tuple field, None while it holds no usable one."""
+        field = getattr(self, "_ktuple_fields", {}).get(key)
+        if field is None or field.problem is not None:
+            return None
+        value = field.reading.value
+        return value if isinstance(value, int) else None
+
+    def _ktuple_floor_width(self):
+        """How many numbers the typed floor holds (9 * 10^N), None without a usable floor."""
+        floor = self._ktuple_value("base_exponent")
+        return 9 * 10 ** floor if floor is not None else None
+
+    def _ktuple_start_cap(self):
+        """The last start that leaves room for one window in the floor."""
+        width = self._ktuple_floor_width()
+        if width is None:
+            return None
+        return max(0, width - (self._ktuple_value("window_m") or 1))
+
+    def _refresh_ktuple_caps(self):
+        """Reads the floor and the window first, then the fields whose maximum follows them."""
+        for key in ("base_exponent",) + _KTUPLE_FLOOR_TIED_KEYS:
+            field = self._ktuple_fields.get(key)
+            if field is not None:
+                field.refresh(at_once=True)
+
     def _build_ktuple_section(self, sections):
         """Section C: the k-tuple sieve form, its Run/Auto/Stop row and its console."""
         # --- Section C: ktuple_sieve_v2_2.py (targeted k-tuple candidate sieve) -----
@@ -59,14 +89,25 @@ class KtupleSection:
         ktuple_form.frame.pack(fill="x", padx=8, pady=(0, 4))
 
         self._ktuple_vars = {}
+        self._ktuple_fields = {}
+        # The floor stops at the highest floor every other floor field allows; a window, step
+        # or fragment past the floor's width finds no location in it.
+        maxima = {"base_exponent": QUICK_FLOOR_MAX,
+                  "n_locations": _const.KTUPLE_N_LOCATIONS_MAX,
+                  "deep_prime_limit": _const.KTUPLE_DEEP_PRIME_LIMIT_MAX,
+                  "mr_rounds": _const.KTUPLE_MR_ROUNDS_MAX,
+                  "window_m": self._ktuple_floor_width, "step": self._ktuple_floor_width,
+                  "fragment_width": self._ktuple_floor_width,
+                  "fragment_start": self._ktuple_start_cap}
 
         def add_field_group(form, key, label, width=10):
             group = ttk.Frame(form.frame)
             ttk.Label(group, text=label).pack(side="left", padx=(0, 4), pady=2)
             var = tk.StringVar(value=str(ktuple_settings.get(key, "")))
             entry = ttk.Entry(group, textvariable=var, width=width)
-            number_field.attach(entry, self.T, f"field_tip.ktuple_{key}",
-                                minimum=1 if key in _KTUPLE_MIN_ONE_KEYS else 0)
+            self._ktuple_fields[key] = number_field.attach(
+                entry, self.T, f"field_tip.ktuple_{key}",
+                minimum=1 if key in _KTUPLE_MIN_ONE_KEYS else 0, maximum=maxima.get(key))
             entry.pack(side="left", pady=2)
             form.add(group, padx_left=20)
             self._ktuple_vars[key] = var
@@ -156,6 +197,11 @@ class KtupleSection:
         ktuple_advanced_form.add(offsets_group, padx_left=20)
         self._ktuple_vars["manual_offsets"] = _manual_offsets_var
         remember_generation_field("ktuple", "manual_offsets", _manual_offsets_var)
+        for key in ("base_exponent", "window_m"):
+            # After idle: the entry takes a variable's new text after this trace runs.
+            self._ktuple_vars[key].trace_add(
+                "write", lambda *_: self.after_idle(self._refresh_ktuple_caps))
+        self._refresh_ktuple_caps()
 
         ktuple_btn_row = ttk.Frame(ktuple_outer)
         ktuple_btn_row.pack(fill="x", padx=8, pady=(4, 4))

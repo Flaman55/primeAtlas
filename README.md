@@ -1944,6 +1944,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               engine_options.recommend() and by
                               recommended_max_windows (v4.1)
                               (unitTests/test_run_budget.py)
+  generation_const.py           the ceilings of the Generation forms' number fields
+                              (engine knobs, pipeline form, k-tuple form)
   engine_options.py             sieve engine choice (v4.1 / v5 / v6 / v7 / pt1, default v7) and
                               perf knobs (v5 and v6 each: segment KiB, bucket region KiB,
                               bucket memory MiB, windows per run at floor 25, pieces per

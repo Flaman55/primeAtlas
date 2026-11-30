@@ -8,11 +8,14 @@ It verifies the floor's first island of P files (verify_width.py): the Width fie
 numbers of one verification window (whole files, one file up to the island; for the v7.3 sieve
 up to its RAM cap too), the Split field how many windows the island splits into (the island's
 size next to it); a change of either recounts the other. "Verify now" sets how many of those
-windows a run proves (all of them by default). A width typed outside its range takes the
-nearest end, one between rounds down to whole files (on leaving the field, a floor or method
-change, Run), and it is shown short and exact (verify_width.width_text(): 1e8, 9e7, 2.5e8); its
-arrows and the wheel step by one file. A typed split gives ceil(files / split) files per
-window; its arrows step to the next split that changes the width. Auto picks the width by the
+windows a run proves (all of them by default). The three fields are red outside their range
+(Width: one file up to the island or the RAM cap; Split: the fewest windows the widest width
+allows up to the files; Verify now: up to the windows) and Run refuses them; a floor or method
+change checks them again. A width in its range rounds down to whole files (on leaving the
+field, a floor or method change, Run), and it is shown short and exact
+(verify_width.width_text(): 1e8, 9e7, 2.5e8); its arrows and the wheel step by one file, into
+the range. A typed split gives ceil(files / split) files per window; its arrows step to the
+next split that changes the width. Auto picks the width by the
 method. The free RAM is read by
 Auto and by a v7.3 Run; the last reading also caps the passes of the verification after a pt1
 run.
@@ -41,6 +44,7 @@ from tkinter import ttk, messagebox
 import run_verify
 from primeatlas.core import ui_state_dynamic
 from ..core import cpu_dynamic, number_field, number_format
+from ..core.number_text import plain_number
 from ..core.threads_field import ThreadsField
 from ..core.info_tip import InfoTip
 from ..benchmark.benchmark import read_benchmark_log
@@ -108,7 +112,9 @@ class VerifySection:
         label(form, "width")
         self._verify_width_box = ttk.Spinbox(form, textvariable=self._verify_vars["width"],
                                              width=16)
-        number_field.attach(self._verify_width_box, self.T, "field_tip.verify_width", minimum=1)
+        number_field.attach(self._verify_width_box, self.T, "field_tip.verify_width",
+                            minimum=lambda: self._verify_range("width")[0],
+                            maximum=lambda: self._verify_range("width")[1])
         self._verify_width_box.pack(side="left", padx=(6, 4))
         _bind_steps(self._verify_width_box, self._step_verify_width)
         for event in ("<FocusOut>", "<Return>"):
@@ -127,7 +133,9 @@ class VerifySection:
         self._verify_split_var = tk.StringVar(value="")
         self._verify_split_box = ttk.Spinbox(split_row, textvariable=self._verify_split_var,
                                              width=8)
-        number_field.attach(self._verify_split_box, self.T, "field_tip.verify_split", minimum=1)
+        number_field.attach(self._verify_split_box, self.T, "field_tip.verify_split",
+                            minimum=lambda: self._verify_range("split")[0],
+                            maximum=lambda: self._verify_range("split")[1])
         self._verify_split_box.pack(side="left", padx=(6, 4))
         _bind_steps(self._verify_split_box, self._step_verify_split)
         for event in ("<FocusOut>", "<Return>"):
@@ -143,7 +151,7 @@ class VerifySection:
             count_row, from_=1, to=1, increment=1,
             textvariable=self._verify_vars["max_windows"], width=8)
         number_field.attach(self._verify_windows_box, self.T, "field_tip.verify_max_windows",
-                            minimum=1)
+                            minimum=1, maximum=lambda: self._verify_range("windows")[1])
         self._verify_windows_box.pack(side="left", padx=(6, 4))
         self._verify_total_text = tk.StringVar()
         ttk.Label(count_row, textvariable=self._verify_total_text, style="Hint.TLabel").pack(
@@ -252,31 +260,63 @@ class VerifySection:
         self._refresh_pt1_verify_hint()
         return self._verify_sieve_cap
 
+    def _verify_range(self, key):
+        """(lowest, highest) of the Width, Split or Verify now field on the current island;
+        (1, None) without one."""
+        island = self._verify_island
+        if island is None:
+            return 1, None
+        if key == "width":
+            return verify_width.width_range(island, self._verify_method(),
+                                            self._verify_sieve_cap)
+        if key == "split":
+            return verify_width.split_range(island, self._verify_method(),
+                                            self._verify_sieve_cap)
+        return 1, self._verify_total
+
     def _fitted_verify_width(self, island=None):
-        """The Width field's value fitted to the island's range, None for invalid text."""
-        return verify_width.fit_width(self._verify_vars["width"].get(),
-                                      island or self._verify_island, self._verify_method(),
+        """The Width field's value rounded down to whole files; None for invalid text or a
+        width outside the island's range."""
+        island = island or self._verify_island
+        text = plain_number(self._verify_vars["width"].get() or "")
+        if not text.isdigit():
+            return None
+        low, high = verify_width.width_range(island, self._verify_method(),
+                                             self._verify_sieve_cap)
+        if not low <= int(text) <= high:
+            return None
+        return verify_width.fit_width(text, island, self._verify_method(),
                                       self._verify_sieve_cap)
+
+    def _clipped_verify_width(self):
+        """The Width field's value taken into the range, where an arrow starts from."""
+        island = self._verify_island
+        return (verify_width.fit_width(self._verify_vars["width"].get(), island,
+                                       self._verify_method(), self._verify_sieve_cap)
+                or island.file_width)
 
     def _step_verify_width(self, direction):
         """An arrow: the next round width (verify_width.step_width()), within the range."""
         island = self._verify_island
         if island is not None:
-            current = self._fitted_verify_width() or island.file_width
+            current = self._clipped_verify_width()
             self._verify_vars["width"].set(verify_width.width_text(verify_width.step_width(
                 island, current, direction, self._verify_method(), self._verify_sieve_cap)))
         return "break"
 
     def _commit_verify_split(self):
         """A typed split (leaving the field, Enter): the width it stands for, then a recount
-        shows the split whole files allow. Invalid text stays (red)."""
+        shows the split whole files allow. Invalid text or a split outside its range stays
+        (red)."""
         island = self._verify_island
         if island is None:
             return
-        width = verify_width.width_for_split(self._verify_split_var.get(), island,
-                                             self._verify_method(), self._verify_sieve_cap)
-        if width is None:
+        text = plain_number(self._verify_split_var.get() or "")
+        fewest, most = self._verify_range("split")
+        if not text.isdigit() or not fewest <= int(text) <= most:
             return
+        width = verify_width.width_for_split(text, island, self._verify_method(),
+                                             self._verify_sieve_cap)
         self._verify_vars["width"].set(verify_width.width_text(width))
         self._refresh_verify_count()
 
@@ -284,7 +324,7 @@ class VerifySection:
         """An arrow on the split: the next split that changes the width, within the range."""
         island = self._verify_island
         if island is not None:
-            current = self._fitted_verify_width() or island.file_width
+            current = self._clipped_verify_width()
             self._verify_vars["width"].set(verify_width.width_text(verify_width.step_split(
                 island, current, direction, self._verify_method(), self._verify_sieve_cap)))
         return "break"
@@ -366,7 +406,8 @@ class VerifySection:
     def _refresh_verify_count(self, fit=True):
         """Reads the floor's first island and sets the Windows field to every window of the
         chosen width (a smaller value proves only the first ones); returns that total. fit:
-        the width is fitted into its range (blank: Auto's width). Without a P file there is
+        a width in its range is written rounded to whole files (blank: Auto's width); one
+        outside it stays as typed, red, and the counts stay. Without a P file there is
         nothing to pick: Windows empty and greyed out, "none" beside it, Width, Auto and Run
         greyed out."""
         if self._verify_count_after_id is not None:
@@ -396,22 +437,26 @@ class VerifySection:
             self._verify_width_text.set("")
             self._verify_split_var.set("")
             self._verify_island_text.set("")
-        elif width is not None:
-            self._verify_total = verify_width.window_total(island, width)
-            self._verify_windows_box.configure(to=self._verify_total)
-            self._verify_vars["max_windows"].set(str(self._verify_total))
-            self._verify_split_var.set(str(self._verify_total))
-            self._verify_total_text.set(self.T("gen.verify_windows_total",
-                                               total=number_format.whole(self._verify_total)))
+        else:
             low, high = verify_width.width_range(island, self._verify_method(),
                                                  self._verify_sieve_cap)
             self._verify_island_text.set(self.T(
                 "gen.verify_island", numbers=verify_width.width_text(island.numbers),
                 files=number_format.whole(island.files), low=verify_width.width_text(low),
                 high=verify_width.width_text(high)))
+        if island is not None and width is not None:
+            self._verify_total = verify_width.window_total(island, width)
+            self._verify_windows_box.configure(to=self._verify_total)
+            self._verify_vars["max_windows"].set(str(self._verify_total))
+            self._verify_split_var.set(str(self._verify_total))
+            self._verify_total_text.set(self.T("gen.verify_windows_total",
+                                               total=number_format.whole(self._verify_total)))
             self._verify_width_text.set(self.T(
                 "gen.verify_width_files", files=number_format.whole(width // island.file_width),
                 file_width=verify_width.width_text(island.file_width)))
+        # The ranges follow the island and the method.
+        for box in (self._verify_width_box, self._verify_split_box, self._verify_windows_box):
+            box.number_field.refresh(at_once=True)
         # The field writes above schedule recounts of their own; this one already counts them.
         if self._verify_count_after_id is not None:
             self.after_cancel(self._verify_count_after_id)

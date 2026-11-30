@@ -359,9 +359,13 @@ def _test_verify_section():
                   "verify: the Windows field counts the island's windows")
             tab._verify_vars["width"].set("1e8")
             tab._refresh_verify_count()
-            check(tab._verify_vars["max_windows"].get() == "1"
-                  and tab._verify_vars["width"].get() == "3e7",
-                  "verify: a width above the island becomes the island, one window")
+            launched.clear()
+            tab._on_run_verify()
+            check(tab._verify_vars["max_windows"].get() == "3"
+                  and tab._verify_vars["width"].get() == "1e8"
+                  and tab._verify_runner is None and not launched,
+                  "verify: a width above the island stays as typed, the count stays, "
+                  "Run launches nothing")
             tab._verify_vars["width"].set("1e7")
             tab._refresh_verify_count()
             tab._verify_vars["threads"].set("0")
@@ -402,12 +406,19 @@ def _test_verify_section():
                 lambda timeout=10: ram_reads.append(1) or 1_333_334)
             tab._verify_vars["width"].set("3e7")
             tab._refresh_verify_count()
+            errors.clear()
+            above = tab._verify_values()
+            refused = list(errors)
+            tab._verify_vars["width"].set("2e7")
+            tab._refresh_verify_count()
             values = tab._verify_values()
             wsl_resources.estimate_free_ram_bytes = original_ram
-            check(ram_reads and values is not None and values["method"] == "sieve"
-                  and values["pass_numbers"] == 2 * 10 ** 7 and values["window_m"] == 10 ** 7
+            check(above is None and refused == [tab.T("gen.verify_error_width")]
                   and tab._verify_vars["width"].get() == "2e7",
-                  f"verify: Run reads the free RAM, the v7.3 width clips to its cap and is the "
+                  f"verify: a v7.3 width above its cap is refused, not clipped ({refused})")
+            check(ram_reads and values is not None and values["method"] == "sieve"
+                  and values["pass_numbers"] == 2 * 10 ** 7 and values["window_m"] == 10 ** 7,
+                  f"verify: Run reads the free RAM, the v7.3 width at its cap is the "
                   f"pass ({len(ram_reads)}, {values})")
             text = tab._refresh_verify_estimate()
             check("?" in text and "pt1.1" in text and "v7.3" in text,

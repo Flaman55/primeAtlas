@@ -13,17 +13,23 @@ the free-RAM reading faked):
      Split and Auto greyed out;
   2. a floor with an island and an empty stored width: Auto's width, every window, the
      island's size beside;
-  3. a typed width: any notation, shown short after (1e7, 2.5e8); below one file -> one file, above the island -> the island,
-     between -> whole files; Split and Verify now follow (N = ceil(island / width)); never red;
- 3b. a typed split gives the width (ceil(files / split) files each), outside its range the
-     nearest end; its arrows step the split and stop at both ends; Verify now follows;
+  3. a typed width: any notation, shown short after (1e7, 2.5e8); within one file .. the
+     island (v7.3: .. its RAM cap) -> whole files; Split and Verify now follow
+     (N = ceil(island / width));
+ 3b. a typed split gives the width (ceil(files / split) files each); its arrows step the split
+     and stop at both ends; Verify now follows;
   4. text that is no number turns Width and Split red; Verify now "0", "abc" red too;
+ 4b. outside its range a field turns red and keeps the text, nothing else changes: Width below
+     one file or above the island (v7.3: its cap), Split below the fewest windows the widest
+     width allows or above the files, Verify now above the windows; a method or floor switch
+     that leaves the width outside the new range turns it red too, and back in range it is
+     valid again; Run refuses a red field with one error and launches nothing;
   5. the arrows step by one file and stop at both ends (a small island);
  5b. on a big island (347 files) the arrows and the wheel step to the next round width (2.5e8
      -> 3e8 -> 2e8 -> 1e8 -> 9e7) and stop at the island (3e9 -> 3.47e9);
   6. Auto: pt1.1 one file; v7.3 reads the free RAM and splits the island evenly under the
      cap; twice the same; the width is remembered;
-  7. a method switch only clips the width to the new range; a floor switch the same;
+  7. a method or floor switch keeps a width inside the new range;
   8. the app started on a floor without P files: empty at once, never a problem (red);
   9. Run without P files launches nothing and shows no dialog;
  10. a run that proved the whole island: the recount shows none; part of it: the rest.
@@ -203,8 +209,7 @@ def width_checks(app, gen):
     passed &= _check_some(app, gen, M7, 3, 3, "2: an empty stored width takes Auto's (pt1.1)")
     for text, width, windows, what in (
             ("2e7", 2 * M7, 2, "3: 2e7, the last window holds the rest"),
-            ("100 000 000", 3 * M7, 1, "3: above the island -> the island"),
-            ("1000", M7, 3, "3: below one file -> one file"),
+            ("3e7", 3 * M7, 1, "3: the whole island"),
             ("25000000", 2 * M7, 2, "3: between -> whole files (2)"),
             ("10^7", M7, 3, "3: 10^7")):
         _type_width(app, gen, text)
@@ -300,12 +305,101 @@ def round_step_checks(app, gen):
     return passed
 
 
+def _check_red(app, gen, box, text, what, before):
+    """`box` holds `text`, red, a problem; Width, Split and Verify now otherwise as `before`."""
+    _settle(app)
+    now = (gen._verify_vars["width"].get(), gen._verify_split_var.get(),
+           gen._verify_vars["max_windows"].get())
+    others = tuple(v for v, b in zip(now, (gen._verify_width_box, gen._verify_split_box,
+                                           gen._verify_windows_box)) if b is not box)
+    kept = tuple(v for v, b in zip(before, (gen._verify_width_box, gen._verify_split_box,
+                                            gen._verify_windows_box)) if b is not box)
+    return check(box.get() == text and _red(box) and _problem(gen) is not None
+                 and others == kept,
+                 f"4b: {what}: red, the text {text!r} kept, the other fields unchanged "
+                 f"({box.get()!r}, red={_red(box)}, {now} vs {before})")
+
+
+def _values(gen):
+    return (gen._verify_vars["width"].get(), gen._verify_split_var.get(),
+            gen._verify_vars["max_windows"].get())
+
+
+def range_checks(app, gen, errors):
+    """4b on FLOOR (three files) and SMALL_FLOOR (one file); v7.3's cap is two files."""
+    passed = True
+    _move(app, gen, "base_exponent", FLOOR)
+    _type_width(app, gen, "1e7")
+    passed &= _check_some(app, gen, M7, 3, 3, "4b: start, one file each")
+    width_box, split_box, windows_box = (gen._verify_width_box, gen._verify_split_box,
+                                         gen._verify_windows_box)
+    for text, what in (("100 000 000", "Width above the island"),
+                       ("1000", "Width below one file"),
+                       ("4e7", "Width one file above the island")):
+        before = _values(gen)
+        _type_width(app, gen, text)
+        passed &= _check_red(app, gen, width_box, text, what, before)
+        errors.clear()
+        gen._on_run_verify()
+        app.update()
+        passed &= check(len(errors) == 1 and gen._verify_runner is None,
+                        f"4b: Run with {what}: one error, nothing launched ({errors[:2]})")
+        errors.clear()
+        _type_width(app, gen, "1e7")
+        passed &= _check_some(app, gen, M7, 3, 3, f"4b: after {what}, 1e7 is valid again")
+    for text, what in (("4", "Split above the files"), ("10^30", "Split 10^30")):
+        before = _values(gen)
+        _type_split(app, gen, text)
+        passed &= _check_red(app, gen, split_box, text, what, before)
+        _type_split(app, gen, "3")
+        passed &= _check_some(app, gen, M7, 3, 3, f"4b: after {what}, 3 is valid again")
+    before = _values(gen)
+    windows_box.delete(0, "end")
+    windows_box.insert(0, "4")
+    windows_box.event_generate("<FocusOut>")
+    _idle(app, gen)
+    passed &= _check_red(app, gen, windows_box, "4", "Verify now above the 3 windows", before)
+    errors.clear()
+    gen._on_run_verify()
+    app.update()
+    passed &= check(len(errors) == 1 and gen._verify_runner is None,
+                    f"4b: Run with Verify now 4 of 3: one error, nothing launched ({errors[:2]})")
+    errors.clear()
+    windows_box.delete(0, "end")
+    windows_box.insert(0, "3")
+    _settle(app)
+    passed &= check(not _red(windows_box), "4b: Verify now 3 of 3 is valid again")
+
+    _type_width(app, gen, "3e7")
+    passed &= _check_some(app, gen, 3 * M7, 1, 3, "4b: pt1.1 takes the whole island")
+    before = _values(gen)
+    _pick_method(app, gen, "sieve")
+    passed &= _check_red(app, gen, width_box, "3e7", "v7.3 switch with a width above its cap",
+                         before)
+    _type_split(app, gen, "1")
+    passed &= _check_red(app, gen, split_box, "1", "v7.3 split 1, below the fewest (2)",
+                         _values(gen))
+    _pick_method(app, gen, "proof")
+    passed &= check(not _red(width_box) and not _red(split_box) and _problem(gen) is None,
+                    "4b: back to pt1.1: width 3e7 and split 1 are valid again")
+    _type_width(app, gen, "3e7")
+    passed &= _check_some(app, gen, 3 * M7, 1, 3, "4b: pt1.1, the whole island again")
+    before = _values(gen)
+    _move(app, gen, "base_exponent", SMALL_FLOOR)
+    passed &= check(width_box.get() == "3e7" and _red(width_box),
+                    f"4b: a one-file island leaves 3e7 red, not clipped ({width_box.get()!r})")
+    _move(app, gen, "base_exponent", FLOOR)
+    passed &= _check_some(app, gen, 3 * M7, 1, 3, "4b: back on three files: 3e7 valid again")
+    _type_width(app, gen, "1e7")
+    return passed
+
+
 def split_checks(app, gen):
     passed = True
     for text, width, windows, what in (
             ("2", 2 * M7, 2, "3b: split 2 of 3 files: 2 files each (2 + 1)"),
             ("1", 3 * M7, 1, "3b: split 1: the whole island"),
-            ("5", M7, 3, "3b: split above the files: one file each"),
+            ("3", M7, 3, "3b: split 3: one file each"),
             ("1e0", 3 * M7, 1, "3b: any notation")):
         _type_split(app, gen, text)
         passed &= _check_some(app, gen, width, windows, 3, what)
@@ -348,26 +442,13 @@ def auto_checks(app, gen, ram, store):
                           "6: v7.3 Auto, a cap of 2 files: 2 windows (2 + 1)", high=2 * M7)
     passed &= check(store.get("generation.verify.width") == "2e7",
                     f"6: the width is remembered ({store.get('generation.verify.width')!r})")
-    _type_width(app, gen, "3e7")
-    passed &= _check_some(app, gen, 2 * M7, 2, 3, "3: v7.3 above the cap -> the cap",
-                          high=2 * M7)
-    _type_split(app, gen, "1")
-    passed &= _check_some(app, gen, 2 * M7, 2, 3,
-                          "3b: v7.3 split 1 -> the fewest the cap allows (2)", high=2 * M7)
-
     _pick_method(app, gen, "proof")
     passed &= _check_some(app, gen, 2 * M7, 2, 3, "7: back to pt1.1: the width stays")
-    _type_width(app, gen, "3e7")
-    passed &= _check_some(app, gen, 3 * M7, 1, 3, "7: pt1.1 takes the whole island")
-    _pick_method(app, gen, "sieve")
-    passed &= _check_some(app, gen, 2 * M7, 2, 3, "7: switch to v7.3 clips to the cap",
-                          high=2 * M7)
-    _pick_method(app, gen, "proof")
-    _type_width(app, gen, "3e7")
+    _type_width(app, gen, "1e7")
     _move(app, gen, "base_exponent", SMALL_FLOOR)
-    passed &= _check_some(app, gen, M7, 1, 1, "7: a floor with a one-file island clips the width")
+    passed &= _check_some(app, gen, M7, 1, 1, "7: a one-file island keeps a one-file width")
     _move(app, gen, "base_exponent", FLOOR)
-    passed &= _check_some(app, gen, M7, 3, 3, "7: back: the clipped width stays")
+    passed &= _check_some(app, gen, M7, 3, 3, "7: back: the width stays")
     _move(app, gen, "base_exponent", EMPTY_FLOOR)
     passed &= _check_none(app, gen, "1: a floor without P files")
     _move(app, gen, "base_exponent", FLOOR)
@@ -663,6 +744,7 @@ def main():
         passed &= round_step_checks(app, gen)
         passed &= split_checks(app, gen)
         passed &= auto_checks(app, gen, ram, store)
+        passed &= range_checks(app, gen, errors)
         passed &= run_button_checks(app, gen, errors)
         passed &= after_pt1_checks(app, gen, ram)
         passed &= run_checks(app, gen, paths, errors)
