@@ -1440,8 +1440,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               when invalid, a "Could be" popup with the readings
                               when ambiguous, red outside its range, a hover tip
                               of its purpose (field_tip.* key), range and accepted
-                              forms; whole_value/follow bound a From <= To
-                              pair; refuse_problem stops an action on a
+                              forms; attach_pair makes a From <= To pair
+                              (whole_value/follow); refuse_problem stops an action on a
                               red field it reads, given as variables or
                               widgets (unitTests/test_number_field.py; the
                               Generation and Research actions:
@@ -1497,6 +1497,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               content is laid out for; keep_sash_share() keeps a
                               panedwindow's first pane at its share of the width
                               across resizes (Constellations > Storage);
+                              add_page_nav_group/add_page_nav_row and
+                              attach_goto_field, the page field 1..page count;
                               disable_notebook_wheel()
                               keeps the mouse wheel from switching notebook tabs
                               app-wide; HeightGrip is the app's one
@@ -1868,7 +1870,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               trimming per engine store, range -> whole
                               windows and per-floor launches (plan_storage_fill),
                               one-window Hybrid targets, totals bumps from new
-                              benchmark rows, primesieve/CUDASieve range limits
+                              benchmark rows, primesieve/CUDASieve range limits;
+                              QUICK_FLOOR_MAX and QUICK_NUMBER_MAX (its top number)
   quick_number.py               _eval_quick_number, the value of a number field
                               (core.number_text; unitTests/test_quick_number.py)
   generation_settings.py        the Generation forms' values in the remembered-fields

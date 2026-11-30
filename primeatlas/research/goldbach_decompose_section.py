@@ -13,7 +13,7 @@ from tkinter import ttk, messagebox
 
 from ..core import number_field
 from ..core.number_text import plain_number
-from ..core.widgets import StripedTreeview
+from ..core.widgets import StripedTreeview, attach_goto_field
 from .goldbach_paging import GOLDBACH_DECOMPOSE_ROW_CAP
 
 
@@ -91,16 +91,19 @@ class GoldbachDecomposeSection:
         raw = plain_number(self.goldbach_decompose_goto_entry.get())
         if not raw.isdigit():
             return
-        target = int(raw) - 1
-        if self._goldbach_decompose_last_result is not None:
-            total_pages = max(1, -(
-                -self._goldbach_decompose_last_result["count"]
-                // GOLDBACH_DECOMPOSE_ROW_CAP))
-            target = max(0, min(target, total_pages - 1))
-        else:
-            target = max(0, target)
+        target = max(0, int(raw) - 1)
+        total_pages = self._goldbach_decompose_pages()
+        if total_pages is not None:
+            target = min(target, total_pages - 1)
         self._goldbach_decompose_page = target
         self._goldbach_queue_decompose_page()
+
+    def _goldbach_decompose_pages(self):
+        """The decomposition list's page count of the last result, None before one."""
+        if self._goldbach_decompose_last_result is None:
+            return None
+        return max(1, -(-self._goldbach_decompose_last_result["count"]
+                        // GOLDBACH_DECOMPOSE_ROW_CAP))
 
     def _goldbach_ensure_decompose_window(self):
         """Lazy-create-and-reuse Toplevel for the decomposition detail list, same
@@ -147,8 +150,8 @@ class GoldbachDecomposeSection:
             command=self._on_goldbach_decompose_next, state="disabled")
         self.goldbach_decompose_next_btn.pack(side="left")
         self.goldbach_decompose_goto_entry = ttk.Entry(decompose_nav, width=6)
-        number_field.attach(self.goldbach_decompose_goto_entry, self.T,
-                            "field_tip.goto_page", minimum=1)
+        attach_goto_field(self.goldbach_decompose_goto_entry, self.T,
+                          self.goldbach_decompose_page_label, self._goldbach_decompose_pages)
         self.goldbach_decompose_goto_entry.pack(side="left", padx=(12, 0))
         self.goldbach_decompose_goto_entry.bind(
             "<Return>", lambda _e: self._on_goldbach_decompose_goto())

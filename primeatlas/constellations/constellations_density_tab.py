@@ -26,6 +26,7 @@ from ..core.theme import palette_for
 from ..core.ui_state import remember
 from ..core.widgets import HeightGrip, StripedTreeview
 from ..core.wrap_label import WrapLabel
+from ..generation.window_planning import QUICK_FLOOR_MAX
 from .density_chart import draw_ratio_chart
 from .density_scan import scan_density
 
@@ -80,12 +81,17 @@ class ConstellationsDensityTab(BaseTab):
                                     values=[str(k) for k in pattern_catalog_v1.all_k()])
         self.k_combo.pack(side="left", padx=(6, 16))
         ttk.Label(top_row, text=T("const_records.field_floor_from")).pack(side="left")
-        self.floor_from_entry = ttk.Entry(top_row, width=8)
-        number_field.attach(self.floor_from_entry, self.T, "field_tip.constellation_floor_from")
+        # Text variables: From <= To re-checks each other on every change (attach_pair).
+        floor_from_var = tk.StringVar(master=top_row)
+        floor_to_var = tk.StringVar(master=top_row)
+        self.floor_from_entry = ttk.Entry(top_row, width=8, textvariable=floor_from_var)
         self.floor_from_entry.pack(side="left", padx=(6, 12))
         ttk.Label(top_row, text=T("const_records.field_floor_to")).pack(side="left")
-        self.floor_to_entry = ttk.Entry(top_row, width=8)
-        number_field.attach(self.floor_to_entry, self.T, "field_tip.constellation_floor_to")
+        self.floor_to_entry = ttk.Entry(top_row, width=8, textvariable=floor_to_var)
+        number_field.attach_pair(self.floor_from_entry, floor_from_var, self.floor_to_entry,
+                                 floor_to_var, self.T, "field_tip.constellation_floor_from",
+                                 "field_tip.constellation_floor_to", minimum=0,
+                                 maximum=QUICK_FLOOR_MAX)
         self.floor_to_entry.pack(side="left", padx=(6, 16))
         self.scan_button = ttk.Button(top_row, text=T("const_records.scan_button"),
                                       command=self._on_scan_clicked)

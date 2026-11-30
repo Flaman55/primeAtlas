@@ -442,6 +442,7 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   piętro, okno) nadąża za nim od razu. Szerokość, Podział i „Weryfikuj teraz” w Verify nie
   przeskakują już po cichu do najbliższej dozwolonej wartości: poza zakresem czerwienią się.
   Zapisane ustawienie silnika powyżej maksimum wczytuje się jako domyślne.
+
 ### +24 — Visualization: field ranges
 
 - English: Every number field of the Rings, Sphere and Tree sub-tabs now has the range the
@@ -462,6 +463,26 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   komórek składania jest polem liczbowym (liczba albo auto). Renderer odrzuca te same wartości
   z wiersza poleceń, więc czcionka 0, theta 1e30 czy k = 10^30 nie wywracają ani nie
   zawieszają już okna. Zapisana wartość spoza zakresu wczytuje się tak, jak była, na czerwono.
+### +25 — Pagers, Constellations floors and searches: field ranges
+
+- English: Every "Page:" field (Prime numbers, Constellations Storage and Records, Benchmark,
+  Goldbach) now stops at the page count of the list it shows: a higher page turns red and Go
+  refuses it instead of jumping to the last page, and the field is checked again as soon as the
+  page count changes. The Constellations floor From/To fields take 0-35 and the Records export
+  pages 1 up to the page count of the open pattern; in both pairs From above To turns both
+  fields red at once. The number searches of Prime numbers and Constellations Storage stop at
+  10^36 - 1, the top of the highest floor Generation fills, so they no longer offer to generate
+  a floor that cannot be generated. Go of the Storage hit-file pager with nothing loaded no
+  longer raises an error.
+- Polski: Każde pole „Strona:” (Liczby pierwsze, Storage i Records w Konstelacjach, Benchmark,
+  Goldbach) kończy się teraz na liczbie stron pokazanej listy: wyższa strona czerwieni się, a
+  Idź jej odmawia zamiast skakać na ostatnią, i pole sprawdza się ponownie, gdy tylko zmieni się
+  liczba stron. Pola pięter Od/Do w Konstelacjach przyjmują 0-35, a strony eksportu w Records
+  1 do liczby stron otwartego wzorca; w obu parach Od większe niż Do od razu czerwieni oba
+  pola. Wyszukiwanie liczby w Liczbach pierwszych i w Storage Konstelacji kończy się na
+  10^36 - 1, szczycie najwyższego piętra, jakie wypełnia Generowanie, więc nie proponuje już
+  generowania piętra, którego nie da się wygenerować. Idź w pagerze plików trafień Storage bez
+  wczytanych danych nie rzuca już błędu.
 
 ## 1.6.0 — 2026-11-24
 

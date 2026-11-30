@@ -31,7 +31,7 @@ from ..core import number_field, open_path
 from ..core.number_text import plain_number
 from ..core.base_tab import BaseTab
 from ..core.ui_state import remember
-from ..core.widgets import FitLabel, FlowRow, HeightGrip, StripedTreeview
+from ..core.widgets import FitLabel, FlowRow, HeightGrip, StripedTreeview, attach_goto_field
 from .benchmark import (
     BENCHMARK_PAGE_SIZE, aggregate_benchmark_fair_spw,
     aggregate_benchmark_growth, aggregate_benchmark_sieve_nps,
@@ -194,7 +194,8 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
         goto = ttk.Frame(benchmark_nav.frame)
         ttk.Label(goto, text=T("common.page_prefix")).pack(side="left")
         self.benchmark_goto_entry = ttk.Entry(goto, width=6)
-        number_field.attach(self.benchmark_goto_entry, self.T, "field_tip.goto_page", minimum=1)
+        attach_goto_field(self.benchmark_goto_entry, self.T, self.benchmark_page_label,
+                          self._benchmark_page_count)
         self.benchmark_goto_entry.pack(side="left", padx=(4, 0))
         self.benchmark_goto_entry.bind("<Return>", lambda _e: self._goto_benchmark_page())
         ttk.Button(goto, text=T("common.goto"), command=self._goto_benchmark_page).pack(
@@ -592,6 +593,12 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
         node = self._active_benchmark_node
         if node is not None and self._benchmark_floor_state.get(node):
             self._show_benchmark_page(node, self._benchmark_floor_state[node]["page"] + 1)
+
+    def _benchmark_page_count(self):
+        """The open floor's page count, None while no floor's rows are shown."""
+        node = self._active_benchmark_node
+        state = self._benchmark_floor_state.get(node) if node is not None else None
+        return state["total_pages"] if state else None
 
     def _goto_benchmark_page(self):
         if number_field.refuse_problem([self.benchmark_goto_entry], self.T,

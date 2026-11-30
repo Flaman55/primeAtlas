@@ -49,6 +49,7 @@ from .constellations import (
 from ..core.widgets import (HeightGrip, RevealFrame, StripedTreeview, add_page_nav_row,
                             clamp_pane_min_width, keep_sash_share)
 from ..core.wrap_label import WrapLabel
+from ..generation.window_planning import QUICK_NUMBER_MAX
 
 
 class ConstellationsHitsTab(BaseTab):
@@ -111,7 +112,8 @@ class ConstellationsHitsTab(BaseTab):
         ttk.Label(top, text=T("common.search_label")).pack(side="left")
         self.hits_search_entry = ttk.Entry(top, width=26)
         number_field.attach(self.hits_search_entry, self.T,
-                            "field_tip.constellation_search", minimum=0)
+                            "field_tip.constellation_search", minimum=0,
+                            maximum=QUICK_NUMBER_MAX)
         self.hits_search_entry.pack(side="left", padx=(4, 4))
         self.hits_search_entry.bind("<Return>", lambda _e: self.search_constellation())
         self.hits_search_button = ttk.Button(
@@ -189,7 +191,8 @@ class ConstellationsHitsTab(BaseTab):
         btn_row_frame, self.hits_prev_page_btn, self.hits_next_page_btn, self.hits_goto_entry = (
             add_page_nav_row(
                 nav_rows_frame, T, self.hits_page_label,
-                self._prev_hits_page, self._next_hits_page, self._goto_hits_page))
+                self._prev_hits_page, self._next_hits_page, self._goto_hits_page,
+                page_count=self._hits_page_count))
         btn_row_frame.pack(side="top", fill="x")
 
         # Hit-file page navigation (up to hit_paging.PAGE_SIZE hits per page) --
@@ -205,7 +208,8 @@ class ConstellationsHitsTab(BaseTab):
             nav_rows_frame, T, self.hits_file_page_label,
             self._prev_hit_file_page, self._next_hit_file_page, self._goto_hit_file_page,
             label_width=20,
-            prev_key="const_records.file_page_prev", next_key="const_records.file_page_next")
+            prev_key="const_records.file_page_prev", next_key="const_records.file_page_next",
+            page_count=self._hit_file_pages)
         file_page_row_frame.pack(side="top", fill="x", pady=(4, 0))
 
         # "Export" jumps to the Records table tab instead of exporting locally --
@@ -583,9 +587,13 @@ class ConstellationsHitsTab(BaseTab):
             return
         self._load_hit_file_page(self._hit_file_page_index - 1)
 
+    def _hit_file_pages(self):
+        """The open pattern's hit-file page count, None while no pattern is loaded."""
+        return self._hit_file_page_count if self._hit_rows is not None else None
+
     def _goto_hit_file_page(self):
         raw = plain_number(self.hits_file_goto_entry.get())
-        if not raw.isdigit():
+        if self._hit_file_pages() is None or not raw.isdigit():
             return
         page_index = max(0, min(int(raw) - 1, self._hit_file_page_count - 1))
         self._load_hit_file_page(page_index)
@@ -631,6 +639,10 @@ class ConstellationsHitsTab(BaseTab):
 
     def _next_hits_page(self):
         self._show_hits_page(self._hit_page + 1)
+
+    def _hits_page_count(self):
+        """The hit list's page count, None while no hits are shown."""
+        return self._hit_total_pages if self._hit_rows else None
 
     def _goto_hits_page(self):
         raw = plain_number(self.hits_goto_entry.get())

@@ -363,4 +363,7 @@ CUDASIEVE_MAX_WIDTH_MULT = CUDASIEVE_MAX_STOP // QUICK_GEN_MAX_WINDOW_WIDTH + 1
 # Range the Floor spinboxes step through with their arrows and the mouse wheel; a typed
 # value is not capped by it. primesieve and CUDASieve stop at the floor holding 2**64 - 1.
 QUICK_FLOOR_MAX = 35
+# The top of floor QUICK_FLOOR_MAX: the highest number a field naming a number to generate or
+# look up accepts.
+QUICK_NUMBER_MAX = 10 ** (QUICK_FLOOR_MAX + 1) - 1
 UINT64_FLOOR_MAX = len(str(PRIMESIEVE_MAX_STOP)) - 1

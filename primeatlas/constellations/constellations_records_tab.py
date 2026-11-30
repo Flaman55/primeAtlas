@@ -74,6 +74,7 @@ from .constellations import (
 PDF_EXPORT_ROW_LIMIT = 50_000
 from ..core.widgets import FlowRow, HeightGrip, StripedTreeview, add_page_nav_group
 from ..core.wrap_label import WrapLabel
+from ..generation.window_planning import QUICK_FLOOR_MAX
 
 
 def _iter_with_progress(rows, report_progress, step=100_000):
@@ -149,15 +150,20 @@ class ConstellationsRecordsTab(BaseTab):
         self.k_combo.pack(side="left", padx=(6, 0))
         top_row.add(k_group)
         from_group = ttk.Frame(top_row.frame)
+        to_group = ttk.Frame(top_row.frame)
+        # Text variables: From <= To re-checks each other on every change (attach_pair).
+        floor_from_var = tk.StringVar(master=from_group)
+        floor_to_var = tk.StringVar(master=to_group)
+        self.floor_from_entry = ttk.Entry(from_group, width=8, textvariable=floor_from_var)
+        self.floor_to_entry = ttk.Entry(to_group, width=8, textvariable=floor_to_var)
+        number_field.attach_pair(self.floor_from_entry, floor_from_var, self.floor_to_entry,
+                                 floor_to_var, self.T, "field_tip.constellation_floor_from",
+                                 "field_tip.constellation_floor_to", minimum=0,
+                                 maximum=QUICK_FLOOR_MAX)
         ttk.Label(from_group, text=T("const_records.field_floor_from")).pack(side="left")
-        self.floor_from_entry = ttk.Entry(from_group, width=8)
-        number_field.attach(self.floor_from_entry, self.T, "field_tip.constellation_floor_from")
         self.floor_from_entry.pack(side="left", padx=(6, 0))
         top_row.add(from_group, padx_left=16)
-        to_group = ttk.Frame(top_row.frame)
         ttk.Label(to_group, text=T("const_records.field_floor_to")).pack(side="left")
-        self.floor_to_entry = ttk.Entry(to_group, width=8)
-        number_field.attach(self.floor_to_entry, self.T, "field_tip.constellation_floor_to")
         self.floor_to_entry.pack(side="left", padx=(6, 0))
         top_row.add(to_group, padx_left=12)
         self.scan_button = ttk.Button(
@@ -188,15 +194,22 @@ class ConstellationsRecordsTab(BaseTab):
         # same range-scoping option CSV does.
         range_group = ttk.Frame(top_row.frame)
         ttk.Label(range_group, text=T("const_records.export_range_label")).pack(side="left")
-        self.detail_export_from_entry = ttk.Entry(range_group, width=6)
-        number_field.attach(self.detail_export_from_entry, self.T,
-                            "field_tip.const_records_export_from", minimum=1)
+        # Text variables: From <= To re-checks each other on every change, and both stop at
+        # the open list's page count (number_field.attach_pair).
+        self._detail_export_from_var = tk.StringVar(master=range_group)
+        self._detail_export_to_var = tk.StringVar(master=range_group)
+        self.detail_export_from_entry = ttk.Entry(range_group, width=6,
+                                                  textvariable=self._detail_export_from_var)
+        self.detail_export_to_entry = ttk.Entry(range_group, width=6,
+                                                textvariable=self._detail_export_to_var)
+        number_field.attach_pair(self.detail_export_from_entry, self._detail_export_from_var,
+                                 self.detail_export_to_entry, self._detail_export_to_var, self.T,
+                                 "field_tip.const_records_export_from",
+                                 "field_tip.const_records_export_to", minimum=1,
+                                 maximum=self._detail_page_count)
         self.detail_export_from_entry.pack(side="left", padx=(4, 0))
         ttk.Label(range_group, text=T("const_records.export_range_to")).pack(
             side="left", padx=(4, 0))
-        self.detail_export_to_entry = ttk.Entry(range_group, width=6)
-        number_field.attach(self.detail_export_to_entry, self.T,
-                            "field_tip.const_records_export_to", minimum=1)
         self.detail_export_to_entry.pack(side="left", padx=(4, 0))
         top_row.add(range_group, padx_left=16)
 
@@ -234,7 +247,10 @@ class ConstellationsRecordsTab(BaseTab):
         self.detail_page_label = tk.StringVar(value="")
         self.detail_prev_btn, self.detail_next_btn, self.detail_goto_entry = add_page_nav_group(
             detail_nav, T, self.detail_page_label,
-            self._prev_detail_page, self._next_detail_page, self._goto_detail_page)
+            self._prev_detail_page, self._next_detail_page, self._goto_detail_page,
+            page_count=self._detail_page_count)
+        number_field.follow(self.detail_page_label, self.detail_export_from_entry,
+                            self.detail_export_to_entry)
 
         # Real hit-file page navigation (up to hit_paging.PAGE_SIZE=1,000,000 hits per
         # page) -- separate from detail_nav above, which only paginates WITHIN
@@ -252,7 +268,8 @@ class ConstellationsRecordsTab(BaseTab):
             detail_file_nav, T, self.detail_file_page_label,
             self._prev_detail_file_page, self._next_detail_file_page, self._goto_detail_file_page,
             label_width=20,
-            prev_key="const_records.file_page_prev", next_key="const_records.file_page_next")
+            prev_key="const_records.file_page_prev", next_key="const_records.file_page_next",
+            page_count=self._detail_file_pages)
 
         detail_list_frame = ttk.Frame(detail_frame)
         detail_list_frame.pack(fill="x", padx=4, pady=(0, 4))
@@ -713,6 +730,10 @@ class ConstellationsRecordsTab(BaseTab):
             ctx["base_exponent"], ctx["pattern"]["k"], ctx["pattern"]["id"],
             self._detail_file_page_index + 1)
 
+    def _detail_file_pages(self):
+        """The open pattern's hit-file page count, None while no pattern is open."""
+        return self._detail_file_page_count if self._detail_context is not None else None
+
     def _goto_detail_file_page(self):
         raw = plain_number(self.detail_file_goto_entry.get())
         if self._detail_context is None or not raw.isdigit():
@@ -837,6 +858,10 @@ class ConstellationsRecordsTab(BaseTab):
 
     def _next_detail_page(self):
         self._show_detail_page(self._detail_page + 1)
+
+    def _detail_page_count(self):
+        """The open pattern's list page count, None while no list is shown."""
+        return self._detail_total_pages if self._detail_rows else None
 
     def _goto_detail_page(self):
         raw = plain_number(self.detail_goto_entry.get())

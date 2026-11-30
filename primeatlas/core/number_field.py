@@ -25,7 +25,8 @@ names a field whose text is not a usable value, so a run can refuse it instead o
 back to a default; refuse_problem() is that refusal, called first by every action that reads
 number fields. refresh_all() re-reads every field after a bound changed elsewhere;
 follow(variable, *others) re-checks `others` whenever a field's textvariable changes, and
-whole_value(entry) is the number a bound of theirs reads (a From <= To pair).
+whole_value(entry) is the number a bound of theirs reads; attach_pair builds a From <= To
+pair from both.
 """
 import tkinter as tk
 import weakref
@@ -114,6 +115,31 @@ def follow(variable, *others):
         except tk.TclError:
             pass
     variable.trace_add("write", changed)
+
+
+def attach_pair(from_entry, from_var, to_entry, to_var, T, from_purpose, to_purpose,
+                minimum=None, maximum=None, to_minimum=None):
+    """Makes two entries (with their textvariables) a From <= To pair of number fields:
+    From takes minimum..min(maximum, To), To max(to_minimum, From)..maximum (to_minimum
+    defaults to minimum; bounds may be callables, None is no bound). Each re-checks the other
+    at once on every change, so a From above To turns both red."""
+    if to_minimum is None:
+        to_minimum = minimum
+
+    def from_maximum():
+        limits = [v for v in (_bound(maximum), whole_value(to_entry)) if v is not None]
+        return min(limits) if limits else None
+
+    def to_lowest():
+        limits = [v for v in (_bound(to_minimum), whole_value(from_entry)) if v is not None]
+        return max(limits) if limits else None
+
+    # Kept on the entries: a collected StringVar unsets its Tcl variable and blanks the field.
+    from_entry.number_pair_var, to_entry.number_pair_var = from_var, to_var
+    attach(from_entry, T, from_purpose, minimum=minimum, maximum=from_maximum)
+    attach(to_entry, T, to_purpose, minimum=to_lowest, maximum=maximum)
+    follow(from_var, to_entry)
+    follow(to_var, from_entry)
 
 
 def refuse_problem(variables, T, title):

@@ -92,6 +92,7 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
         # the caller having to thread n and the previous result through again.
         self._goldbach_viz_row_page = 0
         self._goldbach_viz_chip_page = 0
+        self._goldbach_viz_chip_pages = None    # old base page count of the last drawing
         self._goldbach_viz_current_n = None
         self._goldbach_viz_last_result = None
         # "Decompose number" detail Toplevel (all_decompositions of one specific n

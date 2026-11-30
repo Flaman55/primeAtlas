@@ -52,7 +52,10 @@ Each action first refuses a red number field it reads (`number_field.refuse_prob
 Check and Factorize N and the time limit, the primesieve calculator's Compute only the selected
 operation's fields (count lo/hi, nth n/start, next and prev x). An empty field behaves as before.
 The minima are the lower bounds the actions check: Primality N 2 and time limit 1, primesieve n 1
-and start 0, the search number 0. Primality N stops at 10^2000 - 1 and the time limit at 3600.
+and start 0, the search number 0. The search number stops at 10^36 - 1
+(`window_planning.QUICK_NUMBER_MAX`, the top of the highest floor Generation fills), and the floor
+and preview page fields at their list's page count (see [core](core.md)). Primality N stops at
+10^2000 - 1 and the time limit at 3600.
 The primesieve calculator's fields keep to libprimesieve's uint64 range, 0 to 2^64 - 1
 (`window_planning.PRIMESIEVE_MAX_STOP`): lo, start and x from 0 to 2^64 - 1, hi (an open end,
 the library gets hi - 1) from 1 to 2^64, n up to pi(2^64) (`PRIMESIEVE_MAX_NTH`, the largest n
@@ -72,7 +75,8 @@ None of its own (reads prime windows; `DP_PROVEN.txt` / `DP_MISMATCH.txt` are wr
 
 `test_primes_tab`, `test_primes_tab_dp`, `test_primality_worker`, `test_primality_runner`,
 `test_primesieve_calc_worker`,
-`test_search_worker`, `test_field_refusal_tools_app` (refused fields and minima).
+`test_search_worker`, `test_field_refusal_tools_app` (refused fields and minima),
+`test_field_limits_tools_app` (search and page field ranges).
 
 ## Known gaps
 

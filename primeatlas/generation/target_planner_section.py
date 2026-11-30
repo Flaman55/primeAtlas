@@ -23,9 +23,7 @@ from . import engine_options, run_ram, target_plan_costs, target_planner, target
 from .target_plan_text import errors_text, row_values, summary_text
 from .target_planner_view import TargetPlannerView
 from .time_simulation_window import format_long_duration
-from .window_planning import QUICK_FLOOR_MAX, QUICK_GEN_MAX_WINDOW_WIDTH
-
-MAX_NUMBER = 10 ** (QUICK_FLOOR_MAX + 1) - 1
+from .window_planning import QUICK_GEN_MAX_WINDOW_WIDTH, QUICK_NUMBER_MAX
 
 
 class TargetPlannerSection:
@@ -47,7 +45,7 @@ class TargetPlannerSection:
     def _plan_targets(self, text):
         view = self._target_planner_view
         T = self.T
-        parsed = target_planner.parse_targets(text, MAX_NUMBER)
+        parsed = target_planner.parse_targets(text, QUICK_NUMBER_MAX)
         if parsed.errors:
             view.show_message(T("target_planner.errors_header") + "\n"
                               + errors_text(parsed.errors, T))
