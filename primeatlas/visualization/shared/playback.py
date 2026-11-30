@@ -8,8 +8,10 @@ ports StructuralSieveApp's #toggleRunning / #stop / #tick / #setTempo, see each
 function's own doc-comment for the exact JS method it corresponds to.
 """
 
-_TEMPO_MS_MIN = 30
-_TEMPO_MS_MAX = 2000
+# The tempo range: the window keys clamp into it, the forms and the command line refuse a
+# value outside it.
+TEMPO_MS_MIN = 30
+TEMPO_MS_MAX = 2000
 _TEMPO_MS_DEFAULT = 120
 
 
@@ -19,7 +21,7 @@ def clamp_tempo_ms(value):
     that method's own `Math.min(2000, Math.max(30, ...))` line."""
     if value is None:
         value = _TEMPO_MS_DEFAULT
-    return min(_TEMPO_MS_MAX, max(_TEMPO_MS_MIN, int(value)))
+    return min(TEMPO_MS_MAX, max(TEMPO_MS_MIN, int(value)))
 
 
 _ARROW_SCRUB_STEP = 1

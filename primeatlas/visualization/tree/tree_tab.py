@@ -26,9 +26,12 @@ from ...generation.quick_number import _eval_quick_number
 from ...generation.window_planning import find_highest_populated_floor
 from ...generation.generation_console import GenerationConsole
 from ..assembly.assembly_argv import build_assembly_argv
+from ..shared import viz_const as _const
+from ..shared.playback import TEMPO_MS_MAX, TEMPO_MS_MIN
 from ..shared.viz_tab_base import VizTabBase
 from .highlight_layers import LAYERS
 from .tree_layout import AXIS_AUTO, AXIS_KINDS, copy_budget
+from .tree_draw import MAX_STRIPES
 from .tree_mode import TREE_MAX_DEPTH
 from ...core import number_field
 from ...core import number_format
@@ -79,7 +82,8 @@ def build_tree_argv(n, python_executable=None, depth=None, branches=None, height
 
 # Entries: (attribute, label key, saved-params key, first-run default, kind), in form
 # order; kind "int" is parsed with _eval_quick_number, "spin" too (a 1..TREE_MAX_DEPTH
-# spinbox), "float" with float(), "text" is forwarded as typed. Common and tree labels are tree.* keys, assembly labels assembly.*.
+# spinbox), "float" with float(), "spacing" is a fraction or the word auto. Common and tree
+# labels are tree.* keys, assembly labels assembly.*.
 _COMMON_FIELDS = (
     ("max_labels_entry", "max_labels_label", "max_labels", "3000", "int"),
     ("hud_font_size_entry", "hud_font_size_label", "hud_font_size", "35", "int"),
@@ -108,8 +112,35 @@ _ASSEMBLY_FIELDS = (
     ("detail_cells_entry", "detail_cells_label", "detail_cells", "2310", "int"),
     ("max_lanes_entry", "max_lanes_label", "max_lanes", "200000", "int"),
     ("cell_size_entry", "cell_size_label", "cell_size", "12", "float"),
-    ("cell_spacing_entry", "cell_spacing_label", "cell_spacing", "auto", "text"),
+    ("cell_spacing_entry", "cell_spacing_label", "cell_spacing", "auto", "spacing"),
 )
+# (lowest, highest) of every entry by its saved-params key, the ranges the renderer checks
+# (tree_mode, assembly_mode); None = no maximum.
+_RANGES = {
+    "max_labels": (0, _const.MAX_LABELS_MAX),
+    "hud_font_size": (_const.FONT_SIZE_MIN, _const.FONT_SIZE_MAX),
+    "label_font_size": (_const.FONT_SIZE_MIN, _const.FONT_SIZE_MAX),
+    "node_size": (_const.SIZE_MIN, _const.SIZE_MAX),
+    "depth": (1, TREE_MAX_DEPTH),
+    "drawn_branches": (1, None),
+    "n_step": (1, None),
+    "tempo_ms": (TEMPO_MS_MIN, TEMPO_MS_MAX),
+    "max_nodes": (1, _const.TREE_MAX_NODES_MAX),
+    "multiples": (2, _const.TREE_MULTIPLES_MAX),
+    "max_points": (1, _const.TREE_MAX_POINTS_MAX),
+    "height": (1, _const.TREE_HEIGHT_MAX),
+    "max_stripes": (1, MAX_STRIPES),
+    "point_size": (_const.SIZE_MIN, _const.SIZE_MAX),
+    "assembly_depth": (1, _const.ASSEMBLY_DEPTH_MAX),
+    "frames": (1, _const.FRAMES_MAX),
+    "assembly_tempo_ms": (TEMPO_MS_MIN, TEMPO_MS_MAX),
+    "lane_dots": (0, _const.ASSEMBLY_LANE_DOTS_MAX),
+    "detail_cells": (0, _const.ASSEMBLY_DETAIL_CELLS_MAX),
+    "max_lanes": (1, _const.ASSEMBLY_MAX_LANES_MAX),
+    "cell_size": (_const.SIZE_MIN, _const.SIZE_MAX),
+    "cell_spacing": (_const.SIZE_MIN, _const.SIZE_MAX),
+}
+SPACING_AUTO = "auto"
 
 
 def _parse(text, kind):
@@ -120,7 +151,15 @@ def _parse(text, kind):
         return parsed if isinstance(parsed, int) else None
     if kind == "float":
         return fraction_value(text)
-    return text
+    if text.lower() == SPACING_AUTO:
+        return text
+    # A plain decimal goes on as typed; other forms (1/2, 10^1) as the value they read as.
+    try:
+        float(text)
+        return text
+    except ValueError:
+        value = fraction_value(text)
+        return str(value) if value is not None else text
 
 
 class TreeTab(VizTabBase):
@@ -148,15 +187,15 @@ class TreeTab(VizTabBase):
             row = FlowRow(parent)  # the field goes under its label in a narrow window
             row.frame.pack(fill="x", padx=8, pady=(0, 4))
             row.add(ttk.Label(row.frame, text=label(label_key)))
+            low, high = _RANGES[saved_key]
             if kind == "spin":
-                entry = ttk.Spinbox(row.frame, from_=1, to=TREE_MAX_DEPTH, increment=1, width=10)
-                number_field.attach(entry, self.T, f"field_tip.tree_{saved_key}", minimum=1,
-                                    maximum=TREE_MAX_DEPTH)
+                entry = ttk.Spinbox(row.frame, from_=low, to=high, increment=1, width=10)
             else:
                 entry = ttk.Entry(row.frame, width=12)
-                if kind in ("int", "float"):
-                    number_field.attach(entry, self.T, f"field_tip.tree_{saved_key}",
-                                        fraction=kind == "float")
+            number_field.attach(entry, self.T, f"field_tip.tree_{saved_key}",
+                                fraction=kind in ("float", "spacing"),
+                                words=(SPACING_AUTO,) if kind == "spacing" else (),
+                                minimum=low, maximum=high)
             entry.insert(0, saved.get(saved_key, default))
             row.add(entry, padx_left=6)
             setattr(self, attr, entry)
@@ -337,8 +376,7 @@ class TreeTab(VizTabBase):
         """The number fields Start reads: N, the common fields and the mode's own."""
         own = (_TREE_FIELDS + _TREE_APPEARANCE_FIELDS if self.current_mode() == MODE_TREE
                else _ASSEMBLY_FIELDS)
-        return [self.n_entry] + [getattr(self, attr) for attr, *_rest, kind in _COMMON_FIELDS + own
-                                 if kind != "text"]
+        return [self.n_entry] + [getattr(self, attr) for attr, *_rest in _COMMON_FIELDS + own]
 
     def _on_open(self, skip_storage_check=False, bare=False):
         mode = self.current_mode()

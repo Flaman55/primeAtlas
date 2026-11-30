@@ -23,7 +23,9 @@ and why the text is invalid; nothing while the popup is
 open. problem_field(variables)
 names a field whose text is not a usable value, so a run can refuse it instead of falling
 back to a default; refuse_problem() is that refusal, called first by every action that reads
-number fields. refresh_all() re-reads every field after a bound changed elsewhere.
+number fields. refresh_all() re-reads every field after a bound changed elsewhere;
+follow(variable, *others) re-checks `others` whenever a field's textvariable changes, and
+whole_value(entry) is the number a bound of theirs reads (a From <= To pair).
 """
 import tkinter as tk
 import weakref
@@ -82,6 +84,36 @@ def refresh_all():
     for field in list(_FIELDS):
         if field._alive():
             field.refresh(at_once=True)
+
+
+def whole_value(entry):
+    """The whole number `entry`'s text reads as, None for any other text (blank, invalid,
+    ambiguous, a word, a fraction). Its own range is not looked at, so two fields bounded by
+    each other (From <= To) both see a conflicting value and both turn red."""
+    try:
+        reading = read_number(entry.get())
+    except tk.TclError:
+        return None
+    value = reading.value
+    return value if reading.state not in (INVALID, AMBIGUOUS) and isinstance(value, int) else None
+
+
+def follow(variable, *others):
+    """Checks the number fields `others` again whenever `variable` (the textvariable of the
+    field their callable bounds read) changes, typed, pasted or set by code. The check waits
+    for idle: the trace fires before the entry shows the new text."""
+    def recheck():
+        for other in others:
+            field = getattr(other, "number_field", None)
+            if field is not None and field._alive():
+                field.refresh(at_once=True)
+
+    def changed(*_):
+        try:
+            others[0].after_idle(recheck)
+        except tk.TclError:
+            pass
+    variable.trace_add("write", changed)
 
 
 def refuse_problem(variables, T, title):

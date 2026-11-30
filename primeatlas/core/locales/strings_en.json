@@ -1672,6 +1672,7 @@
   "field_tip.tree_assembly_depth": "How many primes 2, 3, 5, ... the assembly builds in, one step each.",
   "field_tip.tree_assembly_tempo_ms": "Time between two animation ticks, in milliseconds; smaller is faster.",
   "field_tip.tree_cell_size": "Size of a grid cell and of a lane dot, in pixels.",
+  "field_tip.tree_cell_spacing": "Distance between grid cells, in pixels; auto fits the grid to the window.",
   "field_tip.tree_depth": "How many consecutive primes the tree goes through, one level each.",
   "field_tip.tree_detail_cells": "Most cells the grid of the q copies may have; 0 turns the grid off.",
   "field_tip.tree_drawn_branches": "How many child copies are drawn under each copy; the rest show as +N.",

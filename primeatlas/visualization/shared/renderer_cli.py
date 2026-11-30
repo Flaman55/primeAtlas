@@ -7,7 +7,9 @@ validation that runs before any prime is loaded.
 import argparse
 
 from primeatlas.visualization.shared.bigint import parse_big_int
-from primeatlas.visualization.shared.playback import _TEMPO_MS_DEFAULT
+from primeatlas.visualization.shared import viz_const as _const
+from primeatlas.visualization.shared.mode import require_range
+from primeatlas.visualization.shared.playback import TEMPO_MS_MAX, TEMPO_MS_MIN, _TEMPO_MS_DEFAULT
 from primeatlas.visualization.shared.hud_text import _HUD_FONT_SIZE_DEFAULT
 from primeatlas.visualization.mode_registry import MODES
 
@@ -100,8 +102,8 @@ def build_parser(description=None):
     # starts/stops playback at this rate, ]/[ adjust it live by +/-10ms per
     # press.
     parser.add_argument("--tempo-ms", type=int, default=_TEMPO_MS_DEFAULT,
-                         help="playback speed in ms/tick, clamped to [30,2000] "
-                              "(Space starts/stops playback, ]/[ adjust it live)")
+                         help="playback speed in ms/tick, 30..2000 "
+                              "(Space starts/stops playback, ]/[ adjust it live within that range)")
     # Which viz-mode runs in this window -- see mode_registry.MODES. Each mode adds
     # its own arguments below (VizMode.add_arguments).
     parser.add_argument("--viz-mode", choices=list(MODES), default="rings",
@@ -179,6 +181,14 @@ def parse_args(description, argv=None):
         if not args.slide_chunk_size or args.slide_chunk_size <= 0:
             parser.error(f"--slide-chunk-size (or --max-load-count, its own default source) must be "
                          f"> 0, got {args.slide_chunk_size}")
+    for flag, value, low, high in (
+            ("--point-size", args.point_size, _const.SIZE_MIN, _const.SIZE_MAX),
+            ("--hit-point-size", args.hit_point_size, _const.SIZE_MIN, _const.SIZE_MAX),
+            ("--hud-font-size", args.hud_font_size, _const.FONT_SIZE_MIN, _const.FONT_SIZE_MAX),
+            ("--tempo-ms", args.tempo_ms, TEMPO_MS_MIN, TEMPO_MS_MAX),
+            ("--n-step", args.n_step, 1, None),
+            ("--max-load-count", args.max_load_count, 1, _const.MAX_LOAD_COUNT_MAX)):
+        require_range(parser, flag, value, low, high)
     for mode_cls in MODES.values():
         mode_cls.validate_arguments(parser, args)
     return args

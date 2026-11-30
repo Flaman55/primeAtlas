@@ -1672,6 +1672,7 @@
   "field_tip.tree_assembly_depth": "Ile liczb pierwszych 2, 3, 5, ... wbudowuje składanie, po jednym kroku na każdą.",
   "field_tip.tree_assembly_tempo_ms": "Czas między dwiema klatkami animacji w milisekundach; mniej znaczy szybciej.",
   "field_tip.tree_cell_size": "Rozmiar komórki siatki i kropki toru w pikselach.",
+  "field_tip.tree_cell_spacing": "Odstęp między komórkami siatki w pikselach; auto dopasowuje siatkę do okna.",
   "field_tip.tree_depth": "Przez ile kolejnych liczb pierwszych przechodzi drzewo, po jednym poziomie na każdą.",
   "field_tip.tree_detail_cells": "Najwięcej komórek siatki q kopii; 0 wyłącza siatkę.",
   "field_tip.tree_drawn_branches": "Ile kopii potomnych jest rysowanych pod każdą kopią; resztę pokazuje +N.",

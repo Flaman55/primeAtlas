@@ -23,7 +23,11 @@ from ...generation.logged_runners import LocalLoggedRunner
 from ...generation.quick_number import _eval_quick_number
 from ...generation.window_planning import find_highest_populated_floor
 from ...generation.generation_console import GenerationConsole
+from ..shared import viz_const as _const
+from ..shared.playback import TEMPO_MS_MAX, TEMPO_MS_MIN
 from ..shared.viz_tab_base import VizTabBase
+from .fibers_mode import MIN_SAMPLES
+from .sphere_mode import MIN_SEGMENTS, SPHERE_MAX_RINGS
 from ...core import number_field
 from ...core.number_text import fraction_value
 from ...core.wrap_label import WrapLabel
@@ -101,6 +105,25 @@ _APPEARANCE_FIELDS = (
 )
 _ALL_FIELDS = _FIELDS + _PERFORMANCE_FIELDS + _APPEARANCE_FIELDS
 _ALL_FIBER_FIELDS = _FIBER_FIELDS + _FIBER_PERFORMANCE_FIELDS
+# (lowest, highest) of every entry by its saved-params key, the ranges the renderer checks
+# (sphere_mode, fibers_mode); None = no maximum.
+_RANGES = {
+    "rings": (1, SPHERE_MAX_RINGS),
+    "frames": (1, _const.FRAMES_MAX),
+    "tempo_ms": (TEMPO_MS_MIN, TEMPO_MS_MAX),
+    "spin": (-_const.SPHERE_SPIN_MAX, _const.SPHERE_SPIN_MAX),
+    "n_step": (1, None),
+    "chunk": (1, _const.SPHERE_CHUNK_MAX),
+    "segments": (MIN_SEGMENTS, _const.SPHERE_SEGMENTS_MAX),
+    "max_curves": (0, _const.SPHERE_MAX_CURVES_MAX),
+    "point_size": (_const.SIZE_MIN, _const.SIZE_MAX),
+    "node_size": (_const.SIZE_MIN, _const.SIZE_MAX),
+    "hud_font_size": (_const.FONT_SIZE_MIN, _const.FONT_SIZE_MAX),
+    "label_font_size": (_const.FONT_SIZE_MIN, _const.FONT_SIZE_MAX),
+    "visible_fibers": (0, _const.SPHERE_VISIBLE_FIBERS_MAX),
+    "pair_cap": (0, _const.SPHERE_PAIR_CAP_MAX),
+    "fiber_samples": (MIN_SAMPLES, _const.SPHERE_FIBER_SAMPLES_MAX),
+}
 
 
 def _parse(text, kind):
@@ -128,7 +151,9 @@ class SphereTab(VizTabBase):
             row.pack(fill="x", padx=8, pady=(0, 4))
             ttk.Label(row, text=self._tk(label_key)).pack(side="left")
             entry = ttk.Entry(row, width=12)
-            number_field.attach(entry, self.T, f"field_tip.sphere_{saved_key}", fraction=kind == "float")
+            low, high = _RANGES[saved_key]
+            number_field.attach(entry, self.T, f"field_tip.sphere_{saved_key}", fraction=kind == "float",
+                                minimum=low, maximum=high)
             entry.insert(0, saved.get(saved_key, default))
             entry.pack(side="left", padx=(6, 0))
             setattr(self, attr, entry)

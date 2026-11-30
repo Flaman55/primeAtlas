@@ -9,7 +9,7 @@ exchange state with it over stdout (HUD JSON) and stdin (RESUME).
 | Part | Files |
 |---|---|
 | Registry | `primeatlas/visualization/mode_registry.py` (`MODES`: rings, line, tree, assembly, sphere, sphere_fibers) |
-| Shared renderer | `shared/renderer.py`, `renderer_cli.py`, `renderer_launch.py`, `renderer_frame.py`, `session.py`, `sources.py`, `range_data.py`, `playback.py`, `hud_text.py`, `draw_primitives.py`, `audio.py`, `stdin_commands.py`, `gl_setup.py`, `viz_tab_base.py` |
+| Shared renderer | `shared/renderer.py`, `renderer_cli.py`, `renderer_launch.py`, `renderer_frame.py`, `session.py`, `sources.py`, `range_data.py`, `playback.py`, `hud_text.py`, `draw_primitives.py`, `audio.py`, `stdin_commands.py`, `gl_setup.py`, `viz_tab_base.py`, `viz_const.py` (the fields' ceilings) |
 | Rings | `rings/rings_tab.py`, `rings/rings_argv.py` (renderer argv), `rings/pattern_source.py` (line mode's pattern switch), `rings/ring/` (geometry, windows, anchors, colors, resonance, tracked, draw, HUD), `rings/line/` (line mode, k-tuple pattern seek) |
 | Tree and assembly | `tree/`, `assembly/` |
 | Sphere | `sphere/` (rings and fibers modes) |
@@ -46,12 +46,36 @@ default):
 |---|---|
 | Rings | N, tempo, point sizes, HUD font size; theta unless the law mode is bertrand/legendre; From, To and max load in range mode; Manual's k and p0 in line mode |
 | Sphere | N and every field; the fiber fields in the fibers mode only |
-| Tree / Assembly | N, the common fields and the mode's own (not the cell spacing text) |
+| Tree / Assembly | N, the common fields and the mode's own (the cell spacing too: a number or auto) |
 
 The empty-storage generate dialog's Generate and Enter refuse a red From or To and stay open
-with what was typed; From > To is still reported inside the dialog. The minima are the lower
-bounds the launch checks: Rings N 2, From/To and max load 0, k 2, p0 3; Sphere N 1; Tree N 0;
-the generate dialog's From 0 and To 2. Other fields turn red only on text that is no number.
+with what was typed.
+
+Every field has the range the renderer accepts; the renderer checks the same ranges
+(`shared/mode.require_range`, parser.error, exit 2), so the command line refuses what the form
+refuses. The arbitrary ceilings live in `shared/viz_const.py`, each far above any value a
+picture gains from; the renderer's own limits stay in their modules (`SPHERE_MAX_RINGS`,
+`MIN_SEGMENTS`, `MIN_SAMPLES`, `TREE_MAX_DEPTH`, `MAX_STRIPES`, `playback.TEMPO_MS_MIN/MAX`):
+
+| Field | Range |
+|---|---|
+| Rings N; Sphere N; Tree N | 2..; 1..; 0.. |
+| Rings From, To | 0..To, From.. (each re-checked at once when the other changes) |
+| Rings max load count | 1..10^8 (8 bytes per prime) |
+| tempo (every tab) | 30..2000 ms; the window's ] and [ keys still clamp into it |
+| Rings theta | 0..1 |
+| point, hit point, node, cell size; cell spacing (or auto) | 1..256 px |
+| HUD and label fonts | 1..500 px (Pillow refuses 0 and past 65535) |
+| Rings pattern k, p0 | 2..100, 3..10^14 (trial division, about 1 s there) |
+| Sphere rings, frames, spin, N step | 1..1 000 000, 1..1000, -360..360, 1.. |
+| Sphere chunk, segments, curves | 1..10^7, 8..1024, 0..10^5 |
+| Sphere visible fibers, pair cap, fiber samples | 0..10^4, 0..10^8, 2..1000 |
+| Tree depth, branches, N step, max nodes, multiples | 1..30, 1.., 1.., 1..10^7, 2..10^6 |
+| Tree max points, height, stripes, labels | 1..10^7, 1..100, 1..6, 0..10^6 |
+| Assembly depth, frames, lane dots, detail cells, max lanes | 1..30, 1..1000, 0..10^6, 0..10^6, 1..10^8 |
+| generate dialog From, To | 0..To, max(2, From)..10^36 - 1 (the top of floor `QUICK_FLOOR_MAX`) |
+
+A saved value outside its range loads as typed and red.
 
 ## Parameters and texts
 
@@ -71,7 +95,8 @@ else From the list.
 `test_ring_viz_session`, `test_ring_viz_pattern_mode`, `test_ring_viz_pattern_offsets`, `test_ring_viz_pattern_seek`,
 `test_ring_viz_pattern_seek_async`, `test_ring_audio`, `test_ring_fullscreen`, `test_tree_*`,
 `test_assembly_*`, `test_sphere_*`, `test_fiber_geometry`, `test_fibers_mode`, `test_world_labels`,
-`test_field_refusal_viz_app` (refused fields and minima).
+`test_field_refusal_viz_app` (refused fields and minima), `test_viz_limits` (the renderer's
+ranges), `test_viz_limits_app` (the forms' ranges).
 
 ## Known gaps
 

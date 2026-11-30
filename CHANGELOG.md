@@ -419,6 +419,7 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   WSL”. Pola formuł czytają tylko n, liczby całkowite i działania: 9**9**9 jest odrzucane od
   razu zamiast zawieszać zakładkę, ^ jest potęgą (n^2+1 liczyło się jako n XOR 3), a /
   dzieli dokładnie. Komunikat sufitu w Przerwach jest przetłumaczony.
+
 ### +23 — Generation: field maxima
 
 - English: The number fields of the Generation forms now turn red above the largest value that
@@ -441,6 +442,26 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   piętro, okno) nadąża za nim od razu. Szerokość, Podział i „Weryfikuj teraz” w Verify nie
   przeskakują już po cichu do najbliższej dozwolonej wartości: poza zakresem czerwienią się.
   Zapisane ustawienie silnika powyżej maksimum wczytuje się jako domyślne.
+### +24 — Visualization: field ranges
+
+- English: Every number field of the Rings, Sphere and Tree sub-tabs now has the range the
+  window can draw, turns red outside it, and Start refuses it: sizes 1-256 px, fonts 1-500 px,
+  tempo 30-2000 ms, theta 0-1, max load count up to 10^8, pattern k up to 100 and p0 up to
+  10^14, sphere chunk 10^7, segments 1024, curves 10^5, fibers 10^4, pair cap 10^8, tree
+  nodes and points 10^7, assembly depth 30 and lanes 10^8, among others. From can no longer
+  exceed To in Rings and in the generate dialog: both turn red at once. The assembly's cell
+  spacing is a number field (a number or auto). The renderer refuses the same values from the
+  command line, so a font size of 0, theta 1e30 or k = 10^30 no longer crash or hang the
+  window. A saved value outside its range loads as typed and red.
+- Polski: Każde pole liczbowe podzakładek Pierścienie, Sfera i Drzewo ma zakres, jaki okno
+  potrafi narysować, czerwieni się poza nim, a Start je odrzuca: rozmiary 1-256 px, czcionki
+  1-500 px, tempo 30-2000 ms, theta 0-1, limit ładowania do 10^8, k wzorca do 100 i p0 do
+  10^14, chunk sfery 10^7, segmenty 1024, krzywe 10^5, włókna 10^4, limit par 10^8, węzły i
+  punkty drzewa 10^7, głębokość składania 30 i tory 10^8 i inne. Od nie może już być większe
+  niż Do w Pierścieniach i w oknie generowania: oba pola czerwienią się od razu. Odstęp
+  komórek składania jest polem liczbowym (liczba albo auto). Renderer odrzuca te same wartości
+  z wiersza poleceń, więc czcionka 0, theta 1e30 czy k = 10^30 nie wywracają ani nie
+  zawieszają już okna. Zapisana wartość spoza zakresu wczytuje się tak, jak była, na czerwono.
 
 ## 1.6.0 — 2026-11-24
 
