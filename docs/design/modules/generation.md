@@ -17,8 +17,9 @@ of its own; the island's files are the first ones the script takes from the grid
 (`storage_kinds.p_windows_on_grid()`). The Width field sets the numbers of one verification
 window in whole files, from one file up to the island, for the v7.3 sieve also up to half the
 free RAM x 30 (`run_budget.DEFAULT_SAFETY_FRACTION`; the RAM is read by Auto and a v7.3 Run,
-10^11 before the first reading); a width outside its range takes the nearest end, one between
-rounds down to whole files, on leaving the field, a floor or method change and Run, and it is
+10^11 before the first reading); a width outside its range is red and stays as typed (a floor
+or method change that leaves it outside turns it red too), one inside it rounds down to whole
+files, on leaving the field, a floor or method change and Run, and it is
 shown short and exact (`verify_width.width_text()`: 1e8, 9e7, 2.5e8; never three digits after
 the point, which also read as a thousands group: 83.34e9); the arrows and the wheel step to the next
 round width (`verify_width.step_width()`: one significant digit, 1e8 -> 2e8, 1e9 -> 9e8 down;
@@ -26,8 +27,9 @@ round width (`verify_width.step_width()`: one significant digit, 1e8 -> 2e8, 1e9
 file. The island text gives the window range (one file up to the island or the v7.3 cap). Auto: one file for the pt1.1 proof (the most windows), the fewest windows
 under the cap split evenly for the v7.3 sieve; a blank stored width takes Auto's. The Split
 field holds ceil(island / width), the island's numbers and files beside it; a typed split sets
-the width to ceil(files / split) files (evenly), its arrows step to the next split that
-changes the width. "Verify now" holds every window, recounted on every change, after any
+the width to ceil(files / split) files (evenly), a split outside its range (the fewest windows
+the widest width allows up to the files) is red and changes nothing, its arrows step to the
+next split that changes the width. "Verify now" holds every window, recounted on every change, after any
 engine's run (it may have written or proved P files) and whenever the main tab holding
 Generation is shown (P files removed in the primes tree, another store folder); a smaller
 value proves only the first windows. The script gets
@@ -218,10 +220,38 @@ candidate; the run checks it too), its other numbers 0; Floor mode's Starting po
 (`QUICK_GEN_MAX_WINDOW_WIDTH`: floors 0..6 hold one window, set by the Floor field). A smaller
 Starting point is no starting point: the Floor field stays editable and empty, the engine
 proposal ignores it, and `_plan_quick_floor` itself refuses it before it reads the floor.
-Upper bounds the engines need: the pipeline form's floor stops at `QUICK_FLOOR_MAX` (35, like
-every other floor field; the v5-v7 base splits into two `c_uint64` and would wrap from floor
-38), and the v5, v6 and v7 bucket memory at `engine_options.BUCKET_MB_MAX` (1 048 576 MiB, an
-arbitrary ceiling that keeps `bucket_mb * 2**20` inside the engines' `c_uint64`).
+
+A field past its maximum is red and refused the same way. The maxima guard against typos; the
+arbitrary ones live in `generation_const.py`, far above any value a run gains from:
+
+| Field | Maximum |
+|---|---|
+| every floor field: pipeline, k-tuple, constellation finder (blank = every floor with data) | `QUICK_FLOOR_MAX` = 35; the v5-v7 base splits into two `c_uint64` and would wrap from floor 38 |
+| v5/v6/v7 segment, region | 1 048 576 KiB; the region is the engines' shift cap (2^33 bits), the segment arbitrary |
+| v5/v6/v7 bucket memory | `engine_options.BUCKET_MB_MAX` = 1 048 576 MiB, keeps `bucket_mb * 2**20` inside `c_uint64` |
+| windows at floor 25, v7's widest Auto run | `MAX_WINDOWS_PER_RUN` (100 000), above it they change nothing |
+| pieces per thread | 1024 |
+| v7 jump threshold, landing cost, block length | 10 000 % |
+| v7 jump block cost | 10^6 |
+| pt1 chunk | 1 048 576 KiB |
+| pt1 B, RAM budget | 2^32 - 1, 100 % |
+| pipeline window width | 10^10 (one window file of about 333 MB) |
+| pipeline windows per iteration | `max_windows_per_run(engine)`: v4.1 1000, the others 100 000 |
+| pipeline parallel instances | the windows per iteration |
+| pipeline batches per worker | 1024 |
+| k-tuple locations | 10^6 |
+| k-tuple window, step, fragment width | the floor's width, 9 x 10^N |
+| k-tuple fragment start | the floor's width minus the window |
+| k-tuple trial-division depth | 10^8 (a bytearray of 100 MB) |
+| k-tuple MR rounds | 64 (error chance below 4^-64) |
+| Verify Width, Split, Verify now | the island's range (above) |
+
+Iterations, the k-tuple pass number and the advisor's BPSW offset have no maximum; thread fields
+follow the CPU count (ThreadsField). A maximum that follows another field is checked again as
+soon as that field changes: the windows per iteration on an engine change, the instances on a
+windows change, the k-tuple fields on a floor or window change, Verify's three fields on a floor
+or method change. A saved knob past its maximum loads as its default, like any invalid saved
+knob (`engine_options.resolve()`).
 
 ## Pipeline form
 
@@ -462,7 +492,9 @@ is copied in once), `.generation_logs/` (logs, exit codes, `ACTIVE_RUN.json`),
 `test_primesieve_native_controls`, `test_generation_ram_guard`, `test_run_eta`, `test_pipeline_form_layout`,
 `test_width_advisor`, `test_width_advice_gui`, `test_quick_auto_split`, `test_target_planner`, `test_target_plan_costs`,
 `test_target_plan_text`, `test_target_planner_gui`, `test_target_planner_example`, `test_quick_number`, `test_cpu_load` (D, E),
-`test_field_refusal_app` (refused fields and minima), `test_number_fields_app` (Starting point).
+`test_field_refusal_app` (refused fields and minima), `test_number_fields_app` (Starting point),
+`test_generation_limits` (knob ranges, form ceilings), `test_generation_limits_app` (maxima in
+the forms).
 
 ## Known gaps
 

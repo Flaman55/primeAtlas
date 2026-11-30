@@ -240,7 +240,7 @@ def check_caps_and_recommend():
     rec = eo.recommend(64 * GB, tuned, 25, W)
     passed &= check(rec.windows == 2000 and rec.bucket_mb == 256,
                     f"knobs reach run_budget ({rec})")
-    rec = eo.recommend(10 ** 13, eo.resolve({"engine": "v5", "v5_windows_at_25": "10000000"}),
+    rec = eo.recommend(10 ** 13, eo.resolve({"engine": "v5", "v5_windows_at_25": "100000"}),
                        25, W)
     passed &= check(rec.windows == eo.max_windows_per_run("v5"),
                     f"recommendation never exceeds the cap ({rec.windows})")
@@ -284,10 +284,10 @@ def check_caps_and_recommend():
 def check_v7_widest_run():
     passed = True
     key = "v7_auto_max_windows"
-    passed &= check(eo.DEFAULT_KNOBS[key] == 10_000 and eo.knob_range(key) == (1, None)
+    passed &= check(eo.DEFAULT_KNOBS[key] == 10_000 and eo.knob_range(key) == (1, 100_000)
                     and key not in eo.KNOB_ENVS["v7"]
                     and all(key not in envs for envs in eo.KNOB_ENVS.values()),
-                    "v7 widest-run knob: default 10,000 windows, 1 or more, no environment "
+                    "v7 widest-run knob: default 10,000 windows, 1 to 100,000, no environment "
                     "variable")
     v7 = eo.resolve({"engine": "v7"})
     passed &= check(eo.widest_run(v7) == 10_000, f"v7 widest run {eo.widest_run(v7)}")
@@ -300,7 +300,7 @@ def check_v7_widest_run():
                     f"v7 @25, 64 GB (RAM and target allow 40,000): Auto stops at 10,000 ({rec})")
     rec = eo.recommend(10 ** 13, v7, 30, W)
     passed &= check(rec.windows == 10_000, f"v7 @30, 10 TB: still 10,000 ({rec})")
-    for knob, want in (("20000", 20_000), ("30", 30), ("500000", 40_000)):
+    for knob, want in (("20000", 20_000), ("30", 30), ("100000", 40_000)):
         choice = eo.resolve({"engine": "v7", key: knob})
         rec = eo.recommend(10 ** 13, choice, 25, W)
         passed &= check(eo.widest_run(choice) == min(int(knob), 100_000)

@@ -23,6 +23,7 @@ from .engine_argv import build_constellation_finder_argv, read_constellation_che
 from primeatlas.core import ui_state_dynamic
 from .generation_settings import remember_generation_field, save_generation_settings
 from .wsl_command import generation_log_paths, build_wsl_logged_command
+from .window_planning import QUICK_FLOOR_MAX
 
 # The constellation finder's WSL process can die mid-run WITHOUT writing an exit code on
 # a large floor (hundreds of thousands of source windows), most likely the
@@ -92,7 +93,9 @@ class ConstellationSection:
             value=str(const_settings.get("base_exponent", "")))
         base_exponent = ttk.Entry(const_form, textvariable=self._const_base_exponent_var,
                                   width=10)
-        number_field.attach(base_exponent, self.T, "field_tip.const_floor", minimum=0)
+        # The highest floor the app generates; blank scans every floor with data.
+        number_field.attach(base_exponent, self.T, "field_tip.const_floor", minimum=0,
+                            maximum=QUICK_FLOOR_MAX)
         base_exponent.pack(side="left", padx=(6, 0))
         remember_generation_field("constellation", "base_exponent", self._const_base_exponent_var)
 

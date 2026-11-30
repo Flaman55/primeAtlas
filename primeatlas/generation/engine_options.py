@@ -24,6 +24,7 @@ from collections import namedtuple
 from ..core.number_text import plain_number
 
 from . import engine_presets, run_budget
+from . import generation_const as _const
 
 ENGINE_V41 = run_budget.ENGINE_V41
 ENGINE_V5 = run_budget.ENGINE_V5
@@ -134,9 +135,6 @@ PT1_MAX_B = 2 ** 32 - 1
 # Bucket memory ceiling in MiB (1 TiB), arbitrary: far above any RAM the runs see, and it keeps
 # bucket_mb * 2**20 inside the engines' c_uint64.
 BUCKET_MB_MAX = 1_048_576
-_MAX_VALUES = {"pt1_b": PT1_MAX_B, RAM_BUDGET_KNOB: 100, **{k: 1 for k in CHECKBOX_KNOBS},
-               **{f"{e}_bucket_mb": BUCKET_MB_MAX for e in BUCKETED_ENGINES}}
-
 # Input ceiling of one run's window count. v4.1 gains nothing from longer tapes; for v5 and
 # v6 the RAM budget is the real limit (1e12 numbers take 62.5 GB in v5, 33 GB in v6); pt1
 # has no fixed cost to amortize and no run-sized buffer, the cap only bounds one run's
@@ -144,6 +142,24 @@ _MAX_VALUES = {"pt1_b": PT1_MAX_B, RAM_BUDGET_KNOB: 100, **{k: 1 for k in CHECKB
 MAX_WINDOWS_PER_RUN = {ENGINE_V41: 1000, ENGINE_V5: 100_000, ENGINE_V6: 100_000,
                        ENGINE_V7: 100_000,
                        ENGINE_PT1: 100_000, ENGINE_PT1_PSS: 100_000}
+
+# The highest value of each knob (none: no fixed one; thread counts follow the CPU count).
+# The run-width knobs stop at the per-run cap, above which they change nothing.
+_MAX_VALUES = {
+    "pt1_b": PT1_MAX_B, "pt1_chunk_kb": _const.PT1_CHUNK_KB_MAX, RAM_BUDGET_KNOB: 100,
+    **{k: 1 for k in CHECKBOX_KNOBS},
+    **{key: value for e in BUCKETED_ENGINES
+       for key, value in ((f"{e}_segment_kb", _const.SEGMENT_KB_MAX),
+                          (f"{e}_region_kb", _const.REGION_KB_MAX),
+                          (f"{e}_bucket_mb", BUCKET_MB_MAX),
+                          (f"{e}_windows_at_25", MAX_WINDOWS_PER_RUN[e]),
+                          (f"{e}_pieces_per_thread", _const.PIECES_PER_THREAD_MAX))},
+    V7_WIDEST_RUN_KNOB: MAX_WINDOWS_PER_RUN[ENGINE_V7],
+    "v7_jump_model_pct": _const.JUMP_PCT_MAX,
+    "v7_jump_block_cost": _const.JUMP_BLOCK_COST_MAX,
+    "v7_jump_landing_cost_pct": _const.JUMP_PCT_MAX,
+    "v7_block_model_pct": _const.JUMP_PCT_MAX,
+}
 
 EngineChoice = namedtuple("EngineChoice", "engine knobs")
 
@@ -173,9 +189,8 @@ def _parse_positive(raw, zero_allowed=False):
 
 
 def parse_knobs(raw):
-    """(knobs, None) with every KNOB_KEYS value as a positive int (pt1_b: 0 or more, at
-    most PT1_MAX_B; ram_budget_pct: at most 100; CHECKBOX_KNOBS: 0 or 1; blank or missing
-    -> default), or
+    """(knobs, None) with every KNOB_KEYS value as an int within knob_range() (blank or
+    missing -> default), or
     (None, key) naming the first invalid value."""
     knobs = {}
     for key in KNOB_KEYS:

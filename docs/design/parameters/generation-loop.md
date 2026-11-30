@@ -17,32 +17,32 @@ Generation tab, Section A: the generation pipeline run (orchestrator_loop_v2.py;
 | `batches_per_worker` | `1` | integer | `generation_settings.py` | Batches / worker (batches_per_worker): |
 | `window_m` | `10000000` | integer | `generation_settings.py` | Window width (window_m): |
 | `engine` | `v7` | one of v4.1, v5, v6, v7, pt1, pt1-pss | `engine_options.py` | Sieve engine: |
-| `v5_segment_kb` | `2048` | integer >= 1 | `engine_options.py` | v5 segment (KiB): |
-| `v5_region_kb` | `1024` | integer >= 1 | `engine_options.py` | v5 bucket region (KiB): |
+| `v5_segment_kb` | `2048` | integer >= 1, <= 1,048,576 | `engine_options.py` | v5 segment (KiB): |
+| `v5_region_kb` | `1024` | integer >= 1, <= 1,048,576 | `engine_options.py` | v5 bucket region (KiB): |
 | `v5_bucket_mb` | `8192` | integer >= 1, <= 1,048,576 | `engine_options.py` | v5 bucket memory (MiB): |
-| `v5_windows_at_25` | `20000` | integer >= 1 | `engine_options.py` | v5 windows / run @ floor 25: |
-| `v5_pieces_per_thread` | `16` | integer >= 1 | `engine_options.py` | v5 prime pieces / thread: |
+| `v5_windows_at_25` | `20000` | integer >= 1, <= 100,000 | `engine_options.py` | v5 windows / run @ floor 25: |
+| `v5_pieces_per_thread` | `16` | integer >= 1, <= 1,024 | `engine_options.py` | v5 prime pieces / thread: |
 | `v5_write_threads` | `8` | integer 1..WSL's CPU count (a larger one becomes the count) | `engine_options.py` | v5 write threads: |
-| `v6_segment_kb` | `2048` | integer >= 1 | `engine_options.py` | v6 segment (KiB): |
-| `v6_region_kb` | `1024` | integer >= 1 | `engine_options.py` | v6 bucket region (KiB): |
+| `v6_segment_kb` | `2048` | integer >= 1, <= 1,048,576 | `engine_options.py` | v6 segment (KiB): |
+| `v6_region_kb` | `1024` | integer >= 1, <= 1,048,576 | `engine_options.py` | v6 bucket region (KiB): |
 | `v6_bucket_mb` | `8192` | integer >= 1, <= 1,048,576 | `engine_options.py` | v6 bucket memory (MiB): |
-| `v6_windows_at_25` | `40000` | integer >= 1 | `engine_options.py` | v6 windows / run @ floor 25: |
-| `v6_pieces_per_thread` | `16` | integer >= 1 | `engine_options.py` | v6 prime pieces / thread: |
+| `v6_windows_at_25` | `40000` | integer >= 1, <= 100,000 | `engine_options.py` | v6 windows / run @ floor 25: |
+| `v6_pieces_per_thread` | `16` | integer >= 1, <= 1,024 | `engine_options.py` | v6 prime pieces / thread: |
 | `v6_write_threads` | `8` | integer 1..WSL's CPU count (a larger one becomes the count) | `engine_options.py` | v6 write threads: |
-| `v7_segment_kb` | `2048` | integer >= 1 | `engine_options.py` | v7 segment (KiB): |
-| `v7_region_kb` | `1024` | integer >= 1 | `engine_options.py` | v7 bucket region (KiB): |
+| `v7_segment_kb` | `2048` | integer >= 1, <= 1,048,576 | `engine_options.py` | v7 segment (KiB): |
+| `v7_region_kb` | `1024` | integer >= 1, <= 1,048,576 | `engine_options.py` | v7 bucket region (KiB): |
 | `v7_bucket_mb` | `8192` | integer >= 1, <= 1,048,576 | `engine_options.py` | v7 bucket memory (MiB): |
-| `v7_windows_at_25` | `40000` | integer >= 1 | `engine_options.py` | v7 windows / run @ floor 25: |
-| `v7_pieces_per_thread` | `16` | integer >= 1 | `engine_options.py` | v7 prime pieces / thread: |
+| `v7_windows_at_25` | `40000` | integer >= 1, <= 100,000 | `engine_options.py` | v7 windows / run @ floor 25: |
+| `v7_pieces_per_thread` | `16` | integer >= 1, <= 1,024 | `engine_options.py` | v7 prime pieces / thread: |
 | `v7_write_threads` | `8` | integer 1..WSL's CPU count (a larger one becomes the count) | `engine_options.py` | v7 write threads: |
 | `pt1_b` | `0` | integer >= 0, <= 4,294,967,295 | `engine_options.py` | pt1 sieve limit B (0 = N^1/4): |
-| `pt1_chunk_kb` | `4096` | integer >= 1 | `engine_options.py` | pt1 chunk (KiB): |
+| `pt1_chunk_kb` | `4096` | integer >= 1, <= 1,048,576 | `engine_options.py` | pt1 chunk (KiB): |
 | `pt1_verify` | `0` | checkbox: 0 off, 1 on | `engine_options.py` | Verify P -> D after the run: |
-| `v7_jump_model_pct` | `100` | integer >= 0 | `engine_options.py` | v7 jump threshold (% of model): |
-| `v7_jump_block_cost` | `300` | integer >= 1 | `engine_options.py` | v7 jump block cost (a): |
-| `v7_jump_landing_cost_pct` | `10` | integer >= 0 | `engine_options.py` | v7 jump landing cost (b, %): |
-| `v7_block_model_pct` | `100` | integer >= 1 | `engine_options.py` | v7 jump block (% of model): |
-| `v7_auto_max_windows` | `10000` | integer >= 1 | `engine_options.py` | v7 Auto: widest run (windows): |
+| `v7_jump_model_pct` | `100` | integer >= 0, <= 10,000 | `engine_options.py` | v7 jump threshold (% of model): |
+| `v7_jump_block_cost` | `300` | integer >= 1, <= 1,000,000 | `engine_options.py` | v7 jump block cost (a): |
+| `v7_jump_landing_cost_pct` | `10` | integer >= 0, <= 10,000 | `engine_options.py` | v7 jump landing cost (b, %): |
+| `v7_block_model_pct` | `100` | integer >= 1, <= 10,000 | `engine_options.py` | v7 jump block (% of model): |
+| `v7_auto_max_windows` | `10000` | integer >= 1, <= 100,000 | `engine_options.py` | v7 Auto: widest run (windows): |
 | `ram_budget_pct` | `50` | integer >= 1, <= 100 | `engine_options.py` | RAM budget (% of free RAM, WSL/Windows): |
 | `v5_preset` | `auto` | one of auto, old, new, mid, custom | `engine_presets.py` | Knob profile: |
 | `v6_preset` | `auto` | one of auto, old, new, mid, custom | `engine_presets.py` | Knob profile: |

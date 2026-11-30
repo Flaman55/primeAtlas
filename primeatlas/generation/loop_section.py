@@ -21,6 +21,7 @@ from ..core.storage import bump_floor_total, load_totals_cache, save_totals_cach
 from ..benchmark.benchmark import read_benchmark_log
 from .generation_console import GenerationConsole
 from . import engine_options, time_model, wsl_resources
+from . import generation_const as _const
 from .engine_fields import EngineFields
 from .engine_argv import build_loop_argv
 from primeatlas.core import ui_state_dynamic
@@ -31,6 +32,23 @@ from .wsl_command import generation_log_paths, build_wsl_logged_command
 
 
 class LoopSection:
+    def _loop_windows_cap(self):
+        """The selected engine's per-run window cap (none before the engine fields exist)."""
+        fields = getattr(self, "_engine_fields", None)
+        return engine_options.max_windows_per_run(fields.engine()) if fields else None
+
+    def _refresh_loop_caps(self):
+        for key in ("window_count_per_run", "n_instances"):
+            self._loop_fields[key].refresh(at_once=True)
+
+    def _loop_instances_cap(self):
+        """The windows per iteration, none while that field holds no usable value."""
+        field = getattr(self, "_loop_fields", {}).get("window_count_per_run")
+        if field is None or field.problem is not None:
+            return None
+        value = field.reading.value
+        return value if isinstance(value, int) else None
+
     def _build_loop_section(self, sections):
         """Section A: the pipeline form, its Run/Stop row and its console."""
         # --- Section A: orchestrator_loop_v2.py (generation pipeline) ------------
@@ -76,7 +94,16 @@ class LoopSection:
             self._loop_groups[name] = group
 
         self._loop_vars = {}
+        self._loop_fields = {}
         loop_settings = self._generation_settings["loop"]
+        # The lowest values _collect_loop_settings_from_form accepts and the highest each
+        # field allows: the floor stops at the highest floor every other floor field allows,
+        # the windows per iteration at the engine's per-run cap, the instances at the windows
+        # per iteration (an instance without a window does nothing).
+        maxima = {"base_exponent": QUICK_FLOOR_MAX, "window_m": _const.LOOP_WINDOW_M_MAX,
+                  "batches_per_worker": _const.LOOP_BATCHES_PER_WORKER_MAX,
+                  "window_count_per_run": self._loop_windows_cap,
+                  "n_instances": self._loop_instances_cap}
 
         def add_loop_field(group, row, col, key, label, width=10):
             """Label and entry in field slot `col` (0 or 1) of `row`; returns the entry's
@@ -93,12 +120,9 @@ class LoopSection:
                                      purpose=f"field_tip.loop_{key}")
             else:
                 entry = ttk.Entry(cell, textvariable=var, width=width)
-                # The lowest values _collect_loop_settings_from_form accepts; the floor
-                # stops at the highest floor every other floor field allows.
-                floor = key == "base_exponent"
-                number_field.attach(entry, self.T, f"field_tip.loop_{key}",
-                                    minimum=0 if floor else 1,
-                                    maximum=QUICK_FLOOR_MAX if floor else None)
+                self._loop_fields[key] = number_field.attach(
+                    entry, self.T, f"field_tip.loop_{key}",
+                    minimum=0 if key == "base_exponent" else 1, maximum=maxima.get(key))
             entry.pack(side="left")
             self._loop_vars[key] = var
             remember_generation_field("loop", key, var)
@@ -160,6 +184,12 @@ class LoopSection:
                                            row=0)
         self._engine_fields.on_engine_change(self._sync_quick_width_caps)
         self._sync_quick_width_caps()
+        # The windows field is read first: the instances' cap comes from its value.
+        self._engine_fields.on_engine_change(self._refresh_loop_caps)
+        # After idle: the entry takes a variable's new text after this trace runs.
+        self._loop_vars["window_count_per_run"].trace_add(
+            "write", lambda *_: self.after_idle(self._refresh_loop_caps))
+        self._refresh_loop_caps()
         # Auto profile fields show the set of the run width edited last: Windows / iteration,
         # or the Quick-gen Floor / Exploration Width it is copied from at launch.
         for width_var in (self._loop_vars["window_count_per_run"],
