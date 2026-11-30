@@ -24,7 +24,7 @@ from ...core import number_format
 from ...core.base_tab import BaseTab
 from ...core.widgets import ScrollablePage
 from ...generation.quick_number import _eval_quick_number
-from ...generation.window_planning import QUICK_FLOOR_MAX
+from ...generation.window_planning import QUICK_NUMBER_MAX
 from .window_mode import center_tk_window
 from ...core.wrap_label import WrapLabel
 
@@ -40,9 +40,6 @@ _HUD_STATE_PREFIX = "HUD_STATE:"
 # there's no data to carry, only a state transition to react to.
 _RING_VIZ_PAUSED_LINE = "RING_VIZ_PAUSED"
 _RING_VIZ_RESUMED_LINE = "RING_VIZ_RESUMED"
-
-# The generate dialog's To stops at the top of the highest floor Generation fills.
-GENERATE_TO_MAX = 10 ** (QUICK_FLOOR_MAX + 1) - 1
 
 
 def parse_generate_range(raw_from, raw_to):
@@ -117,21 +114,16 @@ class VizTabBase(BaseTab):
         WrapLabel(body, text=self._tk("empty_storage_message")).grid(
             row=0, column=0, columnspan=2, sticky="w", pady=(0, 10))
         ttk.Label(body, text=self._tk("empty_storage_from")).grid(row=1, column=0, sticky="w")
-        # Text variables: From <= To re-checks each other on every change (number_field.follow).
+        # Text variables: From <= To re-checks each other on every change (number_field.attach_pair).
         from_var, to_var = tk.StringVar(master=dialog), tk.StringVar(master=dialog)
         from_entry = ttk.Entry(body, width=30, textvariable=from_var)
         to_entry = ttk.Entry(body, width=30, textvariable=to_var)
-        number_field.attach(from_entry, self.T, "field_tip.viz_generate_from", minimum=0,
-                            maximum=lambda: number_field.whole_value(to_entry))
+        number_field.attach_pair(from_entry, from_var, to_entry, to_var, self.T,
+                                 "field_tip.viz_generate_from", "field_tip.viz_generate_to",
+                                 minimum=0, maximum=QUICK_NUMBER_MAX, to_minimum=2)
         from_entry.insert(0, default_from)
         from_entry.grid(row=1, column=1, sticky="w", padx=(6, 0), pady=2)
         ttk.Label(body, text=self._tk("empty_storage_to")).grid(row=2, column=0, sticky="w")
-        number_field.attach(to_entry, self.T, "field_tip.viz_generate_to",
-                            minimum=lambda: max(2, number_field.whole_value(from_entry) or 0),
-                            maximum=GENERATE_TO_MAX)
-        # From <= To: each field's bound follows the other at once.
-        number_field.follow(from_var, to_entry)
-        number_field.follow(to_var, from_entry)
         to_entry.insert(0, default_to)
         to_entry.grid(row=2, column=1, sticky="w", padx=(6, 0), pady=2)
         WrapLabel(body, text=self._tk("empty_storage_hint"), style="Hint.TLabel").grid(

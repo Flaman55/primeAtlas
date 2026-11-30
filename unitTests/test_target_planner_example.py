@@ -30,7 +30,7 @@ def check(value, message):
 
 
 def text_checks(tp, example):
-    from primeatlas.generation.target_planner_section import MAX_NUMBER
+    from primeatlas.generation.window_planning import QUICK_NUMBER_MAX as MAX_NUMBER
     passed = True
     text = example.example_text()
     parsed = tp.parse_targets(text, MAX_NUMBER)

@@ -53,6 +53,7 @@ from ..core.widgets import (FitLabel, FlowRow, HeightGrip, RevealFrame, StripedT
                             add_page_nav_row, clamp_pane_min_width, flow_group,
                             sash_gap)
 from ..core.wrap_label import WrapLabel
+from ..generation.window_planning import QUICK_NUMBER_MAX
 
 _BASE_DISPLAY_COLUMNS = ("count", "cumulative", "files", "size", "timer")
 _CELL_PAD = 16  # px around a cell's text (ttk Treeview cell padding + a margin)
@@ -203,7 +204,8 @@ class PrimesTab(BaseTab):
         search = flow_group(top, 6)
         ttk.Label(search, text=T("common.search_label")).pack(side="left")
         self.search_entry = ttk.Entry(search, width=26)
-        number_field.attach(self.search_entry, self.T, "field_tip.primes_search", minimum=0)
+        number_field.attach(self.search_entry, self.T, "field_tip.primes_search", minimum=0,
+                            maximum=QUICK_NUMBER_MAX)
         self.search_entry.pack(side="left", padx=(4, 4))
         self.search_entry.bind("<Return>", lambda _e: self._search_prime())
         self.search_button = ttk.Button(
@@ -239,7 +241,8 @@ class PrimesTab(BaseTab):
         self.floor_page_label = tk.StringVar(value="")
         self.floor_prev_btn, self.floor_next_btn, self.floor_goto_entry = add_page_nav_group(
             self.floor_nav, T, self.floor_page_label, self._prev_floor_page,
-            self._next_floor_page, on_goto=self._goto_floor_page)
+            self._next_floor_page, on_goto=self._goto_floor_page,
+            page_count=self._floor_page_count)
 
         # Page subtotal (instant -- sums the headers this page already had to read to
         # display the file list, no extra I/O) alongside the floor's OVERALL total,
@@ -345,7 +348,8 @@ class PrimesTab(BaseTab):
         preview_nav_row, self.prev_page_btn, self.next_page_btn, self.preview_goto_entry = (
             add_page_nav_row(
                 self._preview_area, T, self.preview_page_label,
-                self._prev_preview_page, self._next_preview_page, self._goto_preview_page))
+                self._prev_preview_page, self._next_preview_page, self._goto_preview_page,
+                page_count=self._preview_page_count))
         preview_nav_row.pack(anchor="w", padx=6, fill="x")
 
         # The detail pane is never narrower than the row's wider group (the jump group
@@ -770,6 +774,11 @@ class PrimesTab(BaseTab):
         if node is not None and self._floor_state.get(node):
             self._show_floor_page(node, self._floor_state[node]["page"] + 1)
 
+    def _floor_page_count(self):
+        """The active floor's page count, None while no floor's pages are shown."""
+        state = self._floor_state.get(self._active_floor_node)
+        return state["total_pages"] if state else None
+
     def _goto_floor_page(self):
         raw = plain_number(self.floor_goto_entry.get())
         if not raw.isdigit():
@@ -851,6 +860,10 @@ class PrimesTab(BaseTab):
 
     def _next_preview_page(self):
         self._show_preview_page(self._preview_page + 1)
+
+    def _preview_page_count(self):
+        """The preview's page count, None while no file is previewed."""
+        return self._preview_total_pages if self._preview_primes else None
 
     def _goto_preview_page(self):
         raw = plain_number(self.preview_goto_entry.get())

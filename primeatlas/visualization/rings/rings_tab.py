@@ -220,21 +220,18 @@ class RingsTab(VizTabBase):
         range_row = ttk.Frame(position_frame)
         range_row.pack(fill="x", padx=8, pady=(0, 6))
         ttk.Label(range_row, text=self.T("rings.load_range_label")).pack(side="left")
-        # Text variables: From <= To re-checks each other on every change (number_field.follow).
+        # Text variables: From <= To re-checks each other on every change (number_field.attach_pair).
         self._load_range_from_var = tk.StringVar(master=range_row)
         self._load_range_to_var = tk.StringVar(master=range_row)
         self.load_range_from_entry = ttk.Entry(range_row, width=16, textvariable=self._load_range_from_var)
-        number_field.attach(self.load_range_from_entry, self.T, "field_tip.rings_load_range_from",
-                            minimum=0, maximum=self._range_to_value)
         self.load_range_from_entry.insert(0, saved_params.get("load_range_from", ""))
         self.load_range_from_entry.pack(side="left", padx=(6, 6))
         ttk.Label(range_row, text=self.T("rings.load_range_to_label")).pack(side="left")
         self.load_range_to_entry = ttk.Entry(range_row, width=16, textvariable=self._load_range_to_var)
-        number_field.attach(self.load_range_to_entry, self.T, "field_tip.rings_load_range_to",
-                            minimum=lambda: max(0, number_field.whole_value(self.load_range_from_entry) or 0))
-        # From <= To: each field's bound follows the other at once.
-        number_field.follow(self._load_range_from_var, self.load_range_to_entry)
-        number_field.follow(self._load_range_to_var, self.load_range_from_entry)
+        number_field.attach_pair(self.load_range_from_entry, self._load_range_from_var,
+                                 self.load_range_to_entry, self._load_range_to_var, self.T,
+                                 "field_tip.rings_load_range_from",
+                                 "field_tip.rings_load_range_to", minimum=0)
         self.load_range_to_entry.insert(0, saved_params.get("load_range_to", ""))
         self.load_range_to_entry.pack(side="left", padx=(6, 0))
 
@@ -573,11 +570,6 @@ class RingsTab(VizTabBase):
             return
         floor = storage.digit_count_floor(n) if n > 0 else 0
         self.n_hint_var.set(self.T("rings.hint_floor", floor=floor))
-
-    def _range_to_value(self):
-        """Load Range From's maximum: the number in To (None while To holds none)."""
-        to_entry = getattr(self, "load_range_to_entry", None)
-        return number_field.whole_value(to_entry) if to_entry is not None else None
 
     def _restore_last_n(self, n):
         """VizTabBase hook: puts the last N the renderer reported back into the N field

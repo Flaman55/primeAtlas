@@ -14,6 +14,7 @@ from tkinter import ttk, messagebox
 from ..core import number_format
 from ..core.number_text import plain_number
 from ..core import number_field
+from ..core.widgets import attach_goto_field
 from ..core.ui_state import remember
 from . import research_dynamic
 from .goldbach_window import BOTH_BASE_PMAX_CEILING
@@ -149,16 +150,25 @@ class GoldbachVizSection:
         raw = plain_number(self.goldbach_viz_row_goto_entry.get())
         if not raw.isdigit():
             return
-        target = int(raw) - 1
-        if self._goldbach_viz_last_result is not None:
-            total_row_pages = max(
-                1, -(-self._goldbach_viz_last_result["segment_size"]
-                     // GOLDBACH_CASCADE_ROW_CAP))
-            target = max(0, min(target, total_row_pages - 1))
-        else:
-            target = max(0, target)
+        target = max(0, int(raw) - 1)
+        total_row_pages = self._goldbach_viz_row_pages()
+        if total_row_pages is not None:
+            target = min(target, total_row_pages - 1)
         self._goldbach_viz_row_page = target
         self._goldbach_queue_viz(self._goldbach_viz_current_n, reset_page=False)
+
+    def _goldbach_viz_row_pages(self):
+        """The sums rows' page count of the last result, None before one is drawn."""
+        if self._goldbach_viz_last_result is None:
+            return None
+        return max(1, -(-self._goldbach_viz_last_result["segment_size"]
+                        // GOLDBACH_CASCADE_ROW_CAP))
+
+    def _goldbach_viz_chip_page_count(self):
+        """The old base page count of the last drawing, None before one is drawn."""
+        if self._goldbach_viz_last_result is None:
+            return None
+        return self._goldbach_viz_chip_pages
 
     def _on_goldbach_viz_chip_prev(self):
         """OLD BASE "Previous" -- purely client-side: old_base_primes is
@@ -312,8 +322,8 @@ class GoldbachVizSection:
             command=self._on_goldbach_viz_chip_next, state="disabled")
         self.goldbach_viz_chip_next_btn.pack(side="left", padx=(4, 0))
         self.goldbach_viz_chip_goto_entry = ttk.Entry(chip_nav, width=6)
-        number_field.attach(self.goldbach_viz_chip_goto_entry, self.T,
-                            "field_tip.goto_page", minimum=1)
+        attach_goto_field(self.goldbach_viz_chip_goto_entry, self.T,
+                          self.goldbach_viz_chip_page_label, self._goldbach_viz_chip_page_count)
         self.goldbach_viz_chip_goto_entry.pack(side="left", padx=(12, 0))
         self.goldbach_viz_chip_goto_entry.bind(
             "<Return>", lambda _e: self._on_goldbach_viz_chip_goto())
@@ -336,8 +346,8 @@ class GoldbachVizSection:
             command=self._on_goldbach_viz_row_next, state="disabled")
         self.goldbach_viz_row_next_btn.pack(side="left", padx=(4, 0))
         self.goldbach_viz_row_goto_entry = ttk.Entry(row_nav, width=6)
-        number_field.attach(self.goldbach_viz_row_goto_entry, self.T,
-                            "field_tip.goto_page", minimum=1)
+        attach_goto_field(self.goldbach_viz_row_goto_entry, self.T,
+                          self.goldbach_viz_row_page_label, self._goldbach_viz_row_pages)
         self.goldbach_viz_row_goto_entry.pack(side="left", padx=(12, 0))
         self.goldbach_viz_row_goto_entry.bind(
             "<Return>", lambda _e: self._on_goldbach_viz_row_goto())
@@ -449,6 +459,7 @@ class GoldbachVizSection:
         # the rest.
         chip_page_size = chip_cols * GOLDBACH_VIZ_CHIP_ROWS_PER_PAGE
         total_chip_pages = max(1, -(-len(chips) // chip_page_size)) if chips else 1
+        self._goldbach_viz_chip_pages = total_chip_pages
         self._goldbach_viz_chip_page = max(
             0, min(self._goldbach_viz_chip_page, total_chip_pages - 1))
         chip_start = self._goldbach_viz_chip_page * chip_page_size

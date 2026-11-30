@@ -88,10 +88,13 @@ decimal mark, and only whole results count: one -> ok, several -> ambiguous with
 `number_field.attach(entry, T, purpose, fraction=, words=, minimum=, maximum=)` makes an Entry or a
 Spinbox a number field (`purpose` is the locale key, `field_tip.*`, that says what the field is for): a whole number by default, a fraction with `fraction=True`, also one
 of `words` ("Auto", "Max"), within an optional range (a callable maximum follows a changing
-cap, e.g. the engine's per-run windows). For a pair bounded by each other (From <= To) the
-bounds read `whole_value(entry)`, the other field's number whatever its own range, so both turn
-red on a conflict, and `follow(variable, *others)` re-checks `others` whenever the field's
-textvariable changes (typed, pasted or set by code). It follows the entry's text (typed, pasted, or set through its
+cap, e.g. the engine's per-run windows). `attach_pair(from_entry, from_var, to_entry, to_var,
+...)` makes a From <= To pair: From's maximum is the smaller of the pair's maximum and To, To's
+minimum the larger of its minimum and From, each read with `whole_value(entry)` (the other
+field's number whatever its own range), so both turn red on a conflict; `follow(variable,
+*others)` re-checks `others` whenever a textvariable changes (typed, pasted or set by code).
+Every From/To pair uses it: Rings Load Range, the Visualization generate dialog, the
+Constellations floors and Records export pages. It follows the entry's text (typed, pasted, or set through its
 textvariable, also one added later by `remember()`). A whole number or an empty field clears
 everything at once; red (`Invalid.TEntry` / `Invalid.TSpinbox`, palette `invalid_bg`, also
 out of range) and the ambiguous popup wait
@@ -121,7 +124,11 @@ generate dialog (see [visualization](visualization.md#refused-fields)), every ac
 Constellations tab (see [constellations](constellations.md#refused-fields)), of the Prime
 numbers, Primality and primesieve calculator tabs (see [primes](primes.md#refused-fields)), the
 Benchmark Go and the page Go of the shared pagers: `widgets._build_goto_group` refuses a red
-page field on Go and Enter before the caller's `on_goto` runs; Settings > General's Apply and
+page field on Go and Enter before the caller's `on_goto` runs. Every page field
+(`widgets.attach_goto_field`, also used by the Benchmark and Goldbach pagers that build their own
+row) takes 1..the page count of the list it shows (`page_count`, a callable of the caller; no
+maximum while nothing is shown) and is checked again whenever its "Page X / Y" label changes, so
+a page past a new count turns red at once; Settings > General's Apply and
 the ScrollPad width's Enter and arrows (see [settings](settings.md#refused-fields)).
 
 `unitTests/test_number_field_coverage.py` requires every `ttk.Entry` and `ttk.Spinbox` in

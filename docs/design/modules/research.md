@@ -174,7 +174,9 @@ no window:
 
 A field's minimum is the lowest value its action accepts: Gaps and Squares 1, Polynomials 0,
 pi(x) x from/to 2 and step 1, Goldbach n and the window's "to" 2, the window's "from" and
-decompose 4, every page field 1. The maxima are in Field maxima above. A Visualize window opened by Visualize reads its "from" from
+decompose 4, every page field 1. The maxima are in Field maxima above; the Goldbach page fields
+(old base, rows, decomposition list) stop at the page count of the last result (see
+[core](core.md)), with no maximum before one. A Visualize window opened by Visualize reads its "from" from
 its remembered text; `_goldbach_queue_viz` checks that value with its own message.
 
 In Irreducibility, Enter in a field runs the same command as its button

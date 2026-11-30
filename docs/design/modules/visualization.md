@@ -73,7 +73,7 @@ picture gains from; the renderer's own limits stay in their modules (`SPHERE_MAX
 | Tree depth, branches, N step, max nodes, multiples | 1..30, 1.., 1.., 1..10^7, 2..10^6 |
 | Tree max points, height, stripes, labels | 1..10^7, 1..100, 1..6, 0..10^6 |
 | Assembly depth, frames, lane dots, detail cells, max lanes | 1..30, 1..1000, 0..10^6, 0..10^6, 1..10^8 |
-| generate dialog From, To | 0..To, max(2, From)..10^36 - 1 (the top of floor `QUICK_FLOOR_MAX`) |
+| generate dialog From, To | 0..To, max(2, From)..10^36 - 1 (`window_planning.QUICK_NUMBER_MAX`, the top of floor `QUICK_FLOOR_MAX`) |
 
 A saved value outside its range loads as typed and red.
 
