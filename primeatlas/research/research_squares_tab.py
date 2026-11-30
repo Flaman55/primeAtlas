@@ -12,7 +12,7 @@ Provides:
     re-export of research_goldbach.py's own reader -- see that module's own
     docstring for why reuse, not a duplicate copy, is the right call for
     THIS specific piece, unlike the deliberately-duplicated sieve_is_prime).
-    Still capped by squares_window.MAX_SIEVE_BOUND (same ceiling, applied
+    Still capped by research_dynamic.SIEVE_BOUND (same ceiling, applied
     here at the tab level instead of inside squares_window.py's own
     check_interval_range -- see _squares_job's own docstring for why: the
     ceiling is about the size of the in-memory is_prime ARRAY itself, which
@@ -29,12 +29,9 @@ this project stays free-standing rather than importing across conjecture
 boundaries, so a change to one can never accidentally ripple into an
 unrelated one.
 
-Custom-formula evaluation (_eval_formula below) is a RESTRICTED eval (no
-builtins, only a bound `n`) -- same "personal desktop tool, not a network-
-facing service, but no reason to allow arbitrary code execution just to
-parse a typed formula" reasoning as quick_number.py's own _eval_quick_number,
-which this module does not reuse directly since that helper has no `n`
-variable to substitute.
+Custom a(n), b(n) formulas are read by research_formula.compile_formula: only n, whole
+numbers and arithmetic, with every value capped in size, so a typed formula can neither
+run code nor hang the tab.
 """
 import csv
 import datetime
@@ -48,8 +45,10 @@ from ..core import background
 from ..core.base_tab import BaseTab
 from ..core.ui_state import remember
 from ..core.widgets import HeightGrip, StripedTreeview
+from . import research_dynamic
+from .research_formula import FormulaError, compile_formula, formula_message
 from .squares_window import (
-    check_interval_range, check_interval_range_from_source, MAX_SIEVE_BOUND, PRESETS,
+    check_interval_range, check_interval_range_from_source, max_n, PRESETS,
 )
 from .research_squares import read_is_prime_from_storage, MissingStorageRangeError
 from .research_ceiling import CeilingError, ceiling_message
@@ -63,25 +62,6 @@ squares_window.check_interval_range's own row_cap/row_offset."""
 _PRESET_IDS = ("legendre", "oppermann", "brocard", "custom")
 
 
-def _eval_formula(formula, n):
-    """Evaluates a user-typed a(n)/b(n) formula string with `n` bound to the
-    given integer -- restricted eval (no builtins), same reasoning as
-    generation._eval_quick_number (see this module's own docstring). Raises
-    ValueError (not whatever raw exception type eval() itself produced) on
-    anything that doesn't evaluate to a plain int, so callers can show one
-    consistent error dialog regardless of what specifically went wrong."""
-    formula = (formula or "").strip()
-    if not formula:
-        raise ValueError("empty formula")
-    try:
-        value = eval(formula, {"__builtins__": {}}, {"n": n})
-        return int(value)
-    except ValueError:
-        raise
-    except Exception as e:
-        raise ValueError(str(e))
-
-
 class ResearchSquaresTab(BaseTab):
     def __init__(self, parent, translator, totals_progress, eval_quick_number,
                  get_portal_folder, status_var):
@@ -91,8 +71,8 @@ class ResearchSquaresTab(BaseTab):
         eval_quick_number: PortalBrowserApp's shared numeric-field parser
         (generation._eval_quick_number), used for the plain integer n_from/
         n_to/required_count fields -- NOT for the custom a(n)/b(n) formulas,
-        which need an `n` variable substituted per-row instead (see
-        _eval_formula above). get_portal_folder/status_var: same as
+        which need an `n` variable substituted per-row instead
+        (research_formula.compile_formula). get_portal_folder/status_var: same as
         ResearchGoldbachTab's own (get_portal_folder is read fresh at check
         time, not captured once, so a Settings-tab storage-path change takes
         effect on the next check without this tab needing its own change-
@@ -138,12 +118,14 @@ class ResearchSquaresTab(BaseTab):
         range_row.pack(fill="x", padx=6, pady=(0, 4))
         ttk.Label(range_row, text=T("research_squares.n_from_label")).pack(side="left")
         self.squares_n_from_entry = ttk.Entry(range_row, width=12)
-        number_field.attach(self.squares_n_from_entry, self.T, "field_tip.squares_n_from", minimum=1)
+        number_field.attach(self.squares_n_from_entry, self.T, "field_tip.squares_n_from", minimum=1,
+                            maximum=self._squares_max_n)
         self.squares_n_from_entry.insert(0, "1")
         self.squares_n_from_entry.pack(side="left", padx=(6, 16))
         ttk.Label(range_row, text=T("research_squares.n_to_label")).pack(side="left")
         self.squares_n_to_entry = ttk.Entry(range_row, width=12)
-        number_field.attach(self.squares_n_to_entry, self.T, "field_tip.squares_n_to", minimum=1)
+        number_field.attach(self.squares_n_to_entry, self.T, "field_tip.squares_n_to", minimum=1,
+                            maximum=self._squares_max_n)
         self.squares_n_to_entry.insert(0, "100")
         self.squares_n_to_entry.pack(side="left", padx=(6, 0))
         self._squares_range_row = range_row
@@ -245,12 +227,19 @@ class ResearchSquaresTab(BaseTab):
     def _current_preset_id(self):
         return _PRESET_IDS[self.squares_preset_combo.current()]
 
+    def _squares_max_n(self):
+        """The n_from/n_to maximum of the selected preset under the sieve ceiling; none for
+        custom formulas."""
+        return max_n(self._current_preset_id(), research_dynamic.SIEVE_BOUND)
+
     def _on_squares_preset_changed(self, _event=None):
         preset = self._current_preset_id()
         self._set_custom_fields_visible(preset == "custom")
         default_required = PRESETS.get(preset, {}).get("required_count", 1)
         self.squares_required_count_entry.delete(0, "end")
         self.squares_required_count_entry.insert(0, str(default_required))
+        for entry in (self.squares_n_from_entry, self.squares_n_to_entry):
+            entry.number_field.refresh(at_once=True)
 
     def _parse_positive_int(self, entry, field_name_key):
         T = self.T
@@ -280,10 +269,14 @@ class ResearchSquaresTab(BaseTab):
             if preset == "custom":
                 custom_a = self.squares_custom_a_entry.get()
                 custom_b = self.squares_custom_b_entry.get()
-                # Validate against n_from right away, so a typo shows an error
+                # Read and computed at n_from right away, so a typo shows an error
                 # immediately instead of only once the worker thread hits it.
-                _eval_formula(custom_a, n_from)
-                _eval_formula(custom_b, n_from)
+                compile_formula(custom_a)(n_from)
+                compile_formula(custom_b)(n_from)
+        except FormulaError as e:
+            messagebox.showerror(T("research_squares.error_dialog_title"),
+                                 formula_message(T, e))
+            return
         except ValueError as e:
             messagebox.showerror(T("research_squares.error_dialog_title"), str(e))
             return
@@ -337,23 +330,23 @@ class ResearchSquaresTab(BaseTab):
 
         job["source"] picks between the two check_interval_range_from_source
         is_prime sources -- "sieve" uses check_interval_range() directly
-        (its own internal MAX_SIEVE_BOUND-guarded fresh sieve); "storage"
+        (its own internal research_dynamic.SIEVE_BOUND-guarded fresh sieve); "storage"
         reads from the real on-disk archive instead (read_is_prime_from_
-        storage), with the SAME MAX_SIEVE_BOUND ceiling applied explicitly
+        storage), with the SAME ceiling applied explicitly
         here -- that ceiling bounds the size of the in-memory is_prime
         ARRAY, which is identical either way, only how it gets filled
         differs. A MissingStorageRangeError there (this floor isn't
         generated yet) surfaces as its own translated message rather than a
         raw exception string."""
         preset = job["preset"]
-        if preset == "custom":
-            custom_a, custom_b = job["custom_a"], job["custom_b"]
-
-            def bounds_fn(n, _a=custom_a, _b=custom_b):
-                return [(_eval_formula(_a, n), _eval_formula(_b, n))]
-        else:
-            bounds_fn = None
         try:
+            if preset == "custom":
+                a_of, b_of = compile_formula(job["custom_a"]), compile_formula(job["custom_b"])
+
+                def bounds_fn(n):
+                    return [(a_of(n), b_of(n))]
+            else:
+                bounds_fn = None
             if job["source"] == "storage":
                 portal_folder = self._get_portal_folder()
 
@@ -364,7 +357,7 @@ class ResearchSquaresTab(BaseTab):
                     preset, job["n_from"], job["n_to"], source,
                     required_count=job["required_count"], bounds_fn=bounds_fn,
                     row_cap=SQUARES_ROW_CAP, row_offset=job["page"] * SQUARES_ROW_CAP,
-                    ceiling=MAX_SIEVE_BOUND)
+                    ceiling=research_dynamic.SIEVE_BOUND)
             else:
                 result = check_interval_range(
                     preset, job["n_from"], job["n_to"],
@@ -377,6 +370,8 @@ class ResearchSquaresTab(BaseTab):
             return True, result
         except CeilingError as e:
             return False, ceiling_message(self.T, e)
+        except FormulaError as e:
+            return False, formula_message(self.T, e)
         except MissingStorageRangeError as e:
             T = self.T
             return False, T("research_squares.error_storage_missing",

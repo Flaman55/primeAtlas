@@ -20,12 +20,8 @@ polynomials_window.py's own module docstring for why: Landau's and Euler's
 conjectures are about an infinite tail, which no finite range check can
 ever confirm or refute).
 
-Custom-formula evaluation (_eval_formula below) is a RESTRICTED eval (no
-builtins, only a bound `n`) -- same reasoning, and literally the same
-implementation, as research_squares_tab.py's own _eval_formula; kept as an
-independent copy here rather than imported, per this project's own
-duplicate-small-primitives-across-conjecture-modules convention (see
-research_squares_tab.py's own docstring).
+A custom f(n) is read by research_formula.compile_formula, shared with the Squares tab:
+only n, whole numbers and arithmetic, with every value capped in size.
 """
 import csv
 import datetime
@@ -39,9 +35,11 @@ from ..core import background
 from ..core.base_tab import BaseTab
 from ..core.ui_state import remember
 from ..core.widgets import HeightGrip, StripedTreeview
+from . import research_dynamic
 from .polynomials_window import (
-    check_polynomial_range, check_polynomial_range_from_source, MAX_SIEVE_BOUND,
+    check_polynomial_range, check_polynomial_range_from_source, max_n,
 )
+from .research_formula import FormulaError, compile_formula, formula_message
 from .research_polynomials import read_is_prime_from_storage, MissingStorageRangeError
 from .research_ceiling import CeilingError, ceiling_message
 from ..core.wrap_label import WrapLabel
@@ -54,25 +52,6 @@ squares_window.check_interval_range's own row_cap/row_offset."""
 _PRESET_IDS = ("landau", "euler", "custom")
 
 
-def _eval_formula(formula, n):
-    """Evaluates a user-typed f(n) formula string with `n` bound to the
-    given integer -- restricted eval (no builtins), same reasoning as
-    research_squares_tab._eval_formula/generation._eval_quick_number. Raises
-    ValueError (not whatever raw exception type eval() itself produced) on
-    anything that doesn't evaluate to a plain int, so callers can show one
-    consistent error dialog regardless of what specifically went wrong."""
-    formula = (formula or "").strip()
-    if not formula:
-        raise ValueError("empty formula")
-    try:
-        value = eval(formula, {"__builtins__": {}}, {"n": n})
-        return int(value)
-    except ValueError:
-        raise
-    except Exception as e:
-        raise ValueError(str(e))
-
-
 class ResearchPolynomialsTab(BaseTab):
     def __init__(self, parent, translator, totals_progress, eval_quick_number,
                  get_portal_folder, status_var):
@@ -81,7 +60,7 @@ class ResearchPolynomialsTab(BaseTab):
         eval_quick_number is used for the plain integer n_from/n_to fields
         (which may legitimately be 0 -- Euler's own famous run starts
         there), NOT for the custom f(n) formula, which needs an `n`
-        variable substituted per-row instead (see _eval_formula above)."""
+        variable substituted per-row instead (research_formula.compile_formula)."""
         super().__init__(parent, translator)
         self.totals_progress = totals_progress
         self._eval_quick_number = eval_quick_number
@@ -112,12 +91,14 @@ class ResearchPolynomialsTab(BaseTab):
         range_row.pack(fill="x", padx=6, pady=(0, 4))
         ttk.Label(range_row, text=T("research_polynomials.n_from_label")).pack(side="left")
         self.poly_n_from_entry = ttk.Entry(range_row, width=12)
-        number_field.attach(self.poly_n_from_entry, self.T, "field_tip.polynomials_n_from", minimum=0)
+        number_field.attach(self.poly_n_from_entry, self.T, "field_tip.polynomials_n_from", minimum=0,
+                            maximum=self._poly_max_n)
         self.poly_n_from_entry.insert(0, "0")
         self.poly_n_from_entry.pack(side="left", padx=(6, 16))
         ttk.Label(range_row, text=T("research_polynomials.n_to_label")).pack(side="left")
         self.poly_n_to_entry = ttk.Entry(range_row, width=12)
-        number_field.attach(self.poly_n_to_entry, self.T, "field_tip.polynomials_n_to", minimum=0)
+        number_field.attach(self.poly_n_to_entry, self.T, "field_tip.polynomials_n_to", minimum=0,
+                            maximum=self._poly_max_n)
         self.poly_n_to_entry.insert(0, "100")
         self.poly_n_to_entry.pack(side="left", padx=(6, 0))
         self._poly_range_row = range_row
@@ -206,9 +187,16 @@ class ResearchPolynomialsTab(BaseTab):
     def _current_preset_id(self):
         return _PRESET_IDS[self.poly_preset_combo.current()]
 
+    def _poly_max_n(self):
+        """The n_from/n_to maximum of the selected preset under the sieve ceiling; none for a
+        custom formula."""
+        return max_n(self._current_preset_id(), research_dynamic.SIEVE_BOUND)
+
     def _on_poly_preset_changed(self, _event=None):
         preset = self._current_preset_id()
         self._set_custom_field_visible(preset == "custom")
+        for entry in (self.poly_n_from_entry, self.poly_n_to_entry):
+            entry.number_field.refresh(at_once=True)
 
     def _parse_int(self, entry, field_name_key, min_value):
         T = self.T
@@ -234,9 +222,13 @@ class ResearchPolynomialsTab(BaseTab):
             custom_formula = None
             if preset == "custom":
                 custom_formula = self.poly_custom_formula_entry.get()
-                # Validate against n_from right away, so a typo shows an error
+                # Read and computed at n_from right away, so a typo shows an error
                 # immediately instead of only once the worker thread hits it.
-                _eval_formula(custom_formula, n_from)
+                compile_formula(custom_formula)(n_from)
+        except FormulaError as e:
+            messagebox.showerror(T("research_polynomials.error_dialog_title"),
+                                 formula_message(T, e))
+            return
         except ValueError as e:
             messagebox.showerror(T("research_polynomials.error_dialog_title"), str(e))
             return
@@ -281,18 +273,13 @@ class ResearchPolynomialsTab(BaseTab):
         """Runs on PersistentWorker's own daemon thread -- see
         ResearchSquaresTab._squares_job's own docstring for the single-
         owner-thread contract this relies on and why job["source"] picking
-        between "sieve"/"storage" applies the SAME MAX_SIEVE_BOUND ceiling
+        between "sieve"/"storage" applies the SAME research_dynamic.SIEVE_BOUND ceiling
         either way (it bounds the size of the in-memory is_prime ARRAY,
         identical regardless of how it got filled)."""
         preset = job["preset"]
-        if preset == "custom":
-            custom_formula = job["custom_formula"]
-
-            def poly_fn(n, _f=custom_formula):
-                return _eval_formula(_f, n)
-        else:
-            poly_fn = None
         try:
+            poly_fn = (compile_formula(job["custom_formula"]) if preset == "custom"
+                       else None)
             if job["source"] == "storage":
                 portal_folder = self._get_portal_folder()
 
@@ -302,7 +289,7 @@ class ResearchPolynomialsTab(BaseTab):
                 result = check_polynomial_range_from_source(
                     preset, job["n_from"], job["n_to"], source, poly_fn=poly_fn,
                     row_cap=POLYNOMIALS_ROW_CAP, row_offset=job["page"] * POLYNOMIALS_ROW_CAP,
-                    ceiling=MAX_SIEVE_BOUND)
+                    ceiling=research_dynamic.SIEVE_BOUND)
             else:
                 result = check_polynomial_range(
                     preset, job["n_from"], job["n_to"], poly_fn=poly_fn,
@@ -313,6 +300,8 @@ class ResearchPolynomialsTab(BaseTab):
             return True, result
         except CeilingError as e:
             return False, ceiling_message(self.T, e)
+        except FormulaError as e:
+            return False, formula_message(self.T, e)
         except MissingStorageRangeError as e:
             T = self.T
             return False, T("research_polynomials.error_storage_missing",

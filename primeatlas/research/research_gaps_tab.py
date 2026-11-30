@@ -27,7 +27,9 @@ from ..core import background
 from ..core.base_tab import BaseTab
 from ..core.ui_state import remember
 from ..core.widgets import HeightGrip, StripedTreeview
-from .gaps_window import check_gap_range, check_gap_range_from_source, MAX_SIEVE_BOUND
+from . import research_dynamic
+from .gaps_window import check_gap_range, check_gap_range_from_source, max_n_to
+from .research_ceiling import CeilingError, ceiling_message
 from .research_gaps import read_is_prime_from_storage, MissingStorageRangeError
 from ..core.wrap_label import WrapLabel
 
@@ -76,12 +78,14 @@ class ResearchGapsTab(BaseTab):
         range_row.pack(fill="x", padx=6, pady=(0, 4))
         ttk.Label(range_row, text=T("research_gaps.n_from_label")).pack(side="left")
         self.gaps_n_from_entry = ttk.Entry(range_row, width=12)
-        number_field.attach(self.gaps_n_from_entry, self.T, "field_tip.gaps_n_from", minimum=1)
+        number_field.attach(self.gaps_n_from_entry, self.T, "field_tip.gaps_n_from", minimum=1,
+                            maximum=self._gaps_max_n)
         self.gaps_n_from_entry.insert(0, "1")
         self.gaps_n_from_entry.pack(side="left", padx=(6, 16))
         ttk.Label(range_row, text=T("research_gaps.n_to_label")).pack(side="left")
         self.gaps_n_to_entry = ttk.Entry(range_row, width=12)
-        number_field.attach(self.gaps_n_to_entry, self.T, "field_tip.gaps_n_to", minimum=1)
+        number_field.attach(self.gaps_n_to_entry, self.T, "field_tip.gaps_n_to", minimum=1,
+                            maximum=self._gaps_max_n)
         self.gaps_n_to_entry.insert(0, "100")
         self.gaps_n_to_entry.pack(side="left", padx=(6, 0))
 
@@ -150,6 +154,11 @@ class ResearchGapsTab(BaseTab):
         self.gaps_results_tree.pack(side="left", fill="both", expand=True)
         svsb.pack(side="right", fill="y")
 
+    @staticmethod
+    def _gaps_max_n():
+        """The n_from/n_to maximum: the largest n_to the sieve ceiling allows."""
+        return max_n_to(research_dynamic.SIEVE_BOUND)
+
     def _current_overlay_id(self):
         return _OVERLAY_IDS[self.gaps_overlay_combo.current()]
 
@@ -216,19 +225,17 @@ class ResearchGapsTab(BaseTab):
         """Runs on PersistentWorker's own daemon thread -- see
         ResearchSquaresTab._squares_job's own docstring for the single-
         owner-thread contract this relies on and why job["source"] picking
-        between "sieve"/"storage" applies the SAME MAX_SIEVE_BOUND ceiling
+        between "sieve"/"storage" applies the SAME research_dynamic.SIEVE_BOUND ceiling
         either way."""
         overlay = job["overlay"]
         try:
             if job["source"] == "storage":
                 portal_folder = self._get_portal_folder()
 
-                def source(bound, _folder=portal_folder):
-                    if bound > MAX_SIEVE_BOUND:
-                        raise ValueError(
-                            f"the requested range needs data up to {number_format.whole(bound)}, "
-                            f"above this tool's {number_format.whole(MAX_SIEVE_BOUND)} ceiling -- "
-                            f"reduce n_to")
+                def source(bound, _folder=portal_folder,
+                           _ceiling=research_dynamic.SIEVE_BOUND):
+                    if bound > _ceiling:
+                        raise CeilingError("primes", bound, _ceiling)
                     return read_is_prime_from_storage(_folder, bound)
 
                 result = check_gap_range_from_source(
@@ -241,6 +248,8 @@ class ResearchGapsTab(BaseTab):
             result["source"] = job["source"]
             result["page"] = job["page"]
             return True, result
+        except CeilingError as e:
+            return False, ceiling_message(self.T, e)
         except MissingStorageRangeError as e:
             T = self.T
             return False, T("research_gaps.error_storage_missing",

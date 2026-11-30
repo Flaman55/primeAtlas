@@ -248,16 +248,6 @@ def all_decompositions(is_prime, n, pmax=None, cap=None, offset=0):
     }
 
 
-WINDOW_N_CEILING = {"touch_once": 10 ** 6, "all_combinations": 10 ** 4}
-"""Check window (check_window) refuses an n above this, per mode, before any sieve.
-Arbitrary: check_window keeps one row per even number and touch_once is linear (about 3 s
-and 250 MB at 10^6), all_combinations quadratic (about 4 s at 10^4)."""
-
-DECOMPOSE_N_CEILING = 10 ** 8
-"""Show all decompositions (all_decompositions) refuses an n above this before reading
-storage. Arbitrary: the scan is linear (about 0.35 s at 10^7) and runs again on every
-page, and is_prime up to n takes n bytes."""
-
 BOTH_BASE_PMAX_CEILING = 1_000_000_000
 """Both-base coverage ([4, Pmax+BOTH_BASE_PMIN], both p and q <= Pmax) has been
 verified gap-free, this session, for: every order of magnitude 10^2..10^9

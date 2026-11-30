@@ -131,7 +131,7 @@ def _test_containers():
     try:
         app.geometry("1050x500")
         app.update()
-        check(len(app.settings_tab._scroll_pads) == 3, "each of the three Settings sub-tabs has a pad")
+        check(len(app.settings_tab._scroll_pads) == 4, "each of the four Settings sub-tabs has a pad")
         expected = app.settings_tab.T("common.scroll_pad")
         check(expected != "common.scroll_pad", f"locale has common.scroll_pad ({expected!r})")
         for label, pad in _pages(app):

@@ -398,6 +398,28 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   liczyła się 16 s). Liczby powyżej 2000 cyfr są odrzucane. Wyniki w ramach limitu są
   takie same jak wcześniej.
 
+### +22 — Research: adjustable ceilings, field maxima and safe formulas
+
+- English: A new Settings > Limits sub-tab holds the Research ceilings (largest number looked
+  up, values of n, Squares interval total, pi checkpoints, Goldbach window and decompose n),
+  each adjustable from 1 to 100 times its default; Apply takes effect on the next run without
+  a restart. The range fields of Gaps, Polynomials, Squares, pi(x) and Goldbach now turn red
+  above the largest value their tool can run, which follows the preset, mode, source and
+  ceilings. primecount answers in batches of 1000 checkpoints, so a long run no longer fails
+  with "Could not launch WSL". Formula fields read only n, whole numbers and arithmetic:
+  9**9**9 is refused at once instead of hanging the tab, ^ is a power (n^2+1 was computed as
+  n XOR 3), and / divides exactly. The Gaps ceiling message is translated.
+- Polski: Nowa podzakładka Ustawienia > Limity zawiera sufity narzędzi badawczych (największa
+  sprawdzana liczba, wartości n, suma przedziałów w Kwadratach, punkty kontrolne π, okno
+  Goldbacha i n rozkładu), każdy regulowany od 1 do 100 razy wartości domyślnej; Zastosuj
+  działa od następnego uruchomienia, bez restartu. Pola zakresów w Przerwach, Wielomianach,
+  Kwadratach, π(x) i Goldbachu czerwienią się powyżej największej wartości, jaką narzędzie
+  może policzyć; maksimum zależy od presetu, trybu, źródła i sufitów. primecount dostaje
+  punkty w paczkach po 1000, więc długi przebieg nie kończy się już błędem „Could not launch
+  WSL”. Pola formuł czytają tylko n, liczby całkowite i działania: 9**9**9 jest odrzucane od
+  razu zamiast zawieszać zakładkę, ^ jest potęgą (n^2+1 liczyło się jako n XOR 3), a /
+  dzieli dokładnie. Komunikat sufitu w Przerwach jest przetłumaczony.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

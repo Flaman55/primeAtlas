@@ -21,7 +21,7 @@ A. ScrollablePage alone:
      following the width a moment late) leaves the scrollbar shown instead of showing
      and hiding it for ever; the content shrinking to another height then hides it.
 B. The app: every page uses it -- Primes (Storage, primesieve, Primality), Constellations
-   (Storage, Calculator, Records), Research (five sub-tabs), Benchmark, About, the three
+   (Storage, Calculator, Records), Research (five sub-tabs), Benchmark, About, the four
    Settings sub-tabs, Generation and the visualization tabs; the three old copies of the
    canvas/scrollbar code are gone; at 1050x680 each shown page has its scrollbar exactly
    when its content is taller than the viewport, and the Benchmark page (three charts one
@@ -388,8 +388,8 @@ def _test_app():
             check(isinstance(pages.get(name), cls) if cls else False,
                   f"{name} is a ScrollablePage")
         settings_pages = getattr(app.settings_tab, "_scroll_pages", [])
-        check(len(settings_pages) == 3 and all(isinstance(p, cls) for p in settings_pages)
-              if cls else False, "the three Settings sub-tabs are ScrollablePages")
+        check(len(settings_pages) == 4 and all(isinstance(p, cls) for p in settings_pages)
+              if cls else False, "the four Settings sub-tabs are ScrollablePages")
         others = {"generation": app.generation_tab_widget}
         for name in ("rings_tab_widget", "tree_tab_widget", "sphere_tab_widget"):
             if getattr(app, name, None) is not None:

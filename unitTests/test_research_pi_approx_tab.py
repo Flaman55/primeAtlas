@@ -56,7 +56,8 @@ def _tab_ceiling_checks(app, shown, tab, run, last, button, tree, names, module,
     """Criteria 9 and 10 on a Research tab: each case (field texts, locale key, needed,
     ceiling) is refused with that translated message on every source, before any storage
     read, twice in a row; Run is enabled again and the previous result, its rows and the
-    field texts stay. `module` holds read_is_prime_from_storage."""
+    field texts stay. A case whose field is past its maximum is refused by that field's own
+    range message instead. `module` holds read_is_prime_from_storage."""
     from primeatlas.core import number_format
     T = tab.T
     reads = []
@@ -72,8 +73,8 @@ def _tab_ceiling_checks(app, shown, tab, run, last, button, tree, names, module,
         for source in sources:
             source_var.set(source)
             for texts, key, needed, ceiling in cases:
-                expected = T(key, needed=number_format.whole(needed),
-                             ceiling=number_format.whole(ceiling))
+                ceiling_text = T(key, needed=number_format.whole(needed),
+                                 ceiling=number_format.whole(ceiling))
                 before = last()
                 before_rows = [tree.item(i)["values"] for i in tree.get_children()]
                 for attempt in (1, 2):
@@ -81,6 +82,7 @@ def _tab_ceiling_checks(app, shown, tab, run, last, button, tree, names, module,
                         _set_entry(getattr(tab, name), text)
                     shown.clear()
                     reads.clear()
+                    expected = ceiling_text
                     t0 = time.time()
                     run()
                     while getattr(tab, names["busy"]) and time.time() - t0 < 10:
@@ -89,6 +91,10 @@ def _tab_ceiling_checks(app, shown, tab, run, last, button, tree, names, module,
                     app.update()
                     took = time.time() - t0
                     label = f"{source}, {texts}, attempt {attempt}"
+                    red = [getattr(tab, n).number_field for n in texts
+                           if getattr(tab, n).number_field.problem is not None]
+                    if red:
+                        expected = red[0].problem_text()
                     check(len(shown) == 1 and expected in str(shown[0]),
                           f"refused with the translated ceiling message ({label}; "
                           f"expected {expected!r}, got {shown!r})")

@@ -28,7 +28,7 @@ primeatlas/generation/engine_argv.py and wsl_blocking.py alongside their CUDASie
 counterparts -- see those modules' own docstrings). Unlike the sieve/storage modes, this one needs no
 is_prime array at all -- primecount computes pi(x) directly via a
 combinatorial algorithm (see prime_sieve/prime_count_primecount.py's own
-module docstring), so it reaches x far past MAX_SIEVE_BOUND (e.g. pi(10**15) in
+module docstring), so it reaches x far past the sieve ceiling (e.g. pi(10**15) in
 ~0.1s on a 24-core WSL machine). Wired into pi_approx_window.
 check_pi_approx_range_with_pi_func(), the third entry point that skips the
 is_prime array entirely.
@@ -65,8 +65,9 @@ from ..generation.wsl_blocking import (run_primecount_wsl_blocking,
                                        run_primecount_install_wsl_blocking)
 from .pi_approx_window import (
     check_pi_approx_range, check_pi_approx_range_from_source,
-    check_pi_approx_range_with_pi_func, MAX_SIEVE_BOUND,
+    check_pi_approx_range_with_pi_func, pi_in_batches, PRIMECOUNT_MAX_X,
 )
+from . import research_dynamic
 from .research_pi_approx import read_is_prime_from_storage, MissingStorageRangeError
 from .research_ceiling import CeilingError, ceiling_message
 from ..core.wrap_label import WrapLabel
@@ -120,12 +121,14 @@ class ResearchPiApproxTab(BaseTab):
         range_row.pack(fill="x", padx=6, pady=(10, 4))
         ttk.Label(range_row, text=T("research_pi_approx.x_from_label")).pack(side="left")
         self.pi_x_from_entry = ttk.Entry(range_row, width=14)
-        number_field.attach(self.pi_x_from_entry, self.T, "field_tip.pi_x_from", minimum=2)
+        number_field.attach(self.pi_x_from_entry, self.T, "field_tip.pi_x_from", minimum=2,
+                            maximum=self._pi_max_x)
         self.pi_x_from_entry.insert(0, "100")
         self.pi_x_from_entry.pack(side="left", padx=(6, 16))
         ttk.Label(range_row, text=T("research_pi_approx.x_to_label")).pack(side="left")
         self.pi_x_to_entry = ttk.Entry(range_row, width=14)
-        number_field.attach(self.pi_x_to_entry, self.T, "field_tip.pi_x_to", minimum=2)
+        number_field.attach(self.pi_x_to_entry, self.T, "field_tip.pi_x_to", minimum=2,
+                            maximum=self._pi_max_x)
         self.pi_x_to_entry.insert(0, "100000")
         self.pi_x_to_entry.pack(side="left", padx=(6, 16))
         ttk.Label(range_row, text=T("research_pi_approx.step_label")).pack(side="left")
@@ -151,6 +154,7 @@ class ResearchPiApproxTab(BaseTab):
         remember("research.pi.x_to", self.pi_x_to_entry)
         remember("research.pi.step", self.pi_step_entry)
         remember("research.pi.source", self.pi_source_var)
+        self.pi_source_var.trace_add("write", lambda *_a: self._pi_refresh_x_fields())
 
         button_row = ttk.Frame(self)
         button_row.pack(fill="x", padx=6, pady=(0, 8))
@@ -262,12 +266,23 @@ class ResearchPiApproxTab(BaseTab):
         else:
             self._stop_busy_progress()
 
+    def _pi_max_x(self):
+        """The x_from/x_to maximum of the selected source: primecount's int64 limit, else the
+        sieve ceiling (a fresh sieve and storage both build is_prime up to x_to)."""
+        if self.pi_source_var.get() == "primecount":
+            return PRIMECOUNT_MAX_X
+        return research_dynamic.SIEVE_BOUND
+
+    def _pi_refresh_x_fields(self):
+        for entry in (self.pi_x_from_entry, self.pi_x_to_entry):
+            entry.number_field.refresh(at_once=True)
+
     def _pi_job(self, job, _report_progress):
         """Runs on PersistentWorker's own daemon thread -- see
         ResearchSquaresTab._squares_job's own docstring for the single-
         owner-thread contract this relies on and why job["source"] picking
         between "sieve"/"storage"/"primecount" applies the SAME
-        MAX_SIEVE_BOUND ceiling to the first two either way ("primecount"
+        research_dynamic.SIEVE_BOUND ceiling to the first two either way ("primecount"
         has none of its own, see pi_approx_window.check_pi_approx_range_
         with_pi_func's own docstring). Returns a (kind, ok, data) 3-tuple:
         "run" for an ordinary checkpoint sweep (data is the same result
@@ -293,11 +308,11 @@ class ResearchPiApproxTab(BaseTab):
                 result = check_pi_approx_range_from_source(
                     job["x_from"], job["x_to"], job["step"], source,
                     row_cap=PI_APPROX_ROW_CAP, row_offset=job["page"] * PI_APPROX_ROW_CAP,
-                    ceiling=MAX_SIEVE_BOUND)
+                    ceiling=research_dynamic.SIEVE_BOUND)
             elif job["source"] == "primecount":
                 portal_folder = self._get_portal_folder()
 
-                def pi_func(checkpoints, _folder=portal_folder):
+                def query(checkpoints, _folder=portal_folder):
                     argv = build_primecount_query_argv("pi_batch", *checkpoints)
                     ok, payload = run_primecount_wsl_blocking(argv, _folder, timeout=600)
                     if not ok:
@@ -307,6 +322,9 @@ class ResearchPiApproxTab(BaseTab):
                                    else str(payload))
                         raise ValueError(message)
                     return payload
+
+                def pi_func(checkpoints):
+                    return pi_in_batches(checkpoints, query)
 
                 result = check_pi_approx_range_with_pi_func(
                     job["x_from"], job["x_to"], job["step"], pi_func,

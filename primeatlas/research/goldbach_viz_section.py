@@ -15,6 +15,8 @@ from ..core import number_format
 from ..core.number_text import plain_number
 from ..core import number_field
 from ..core.ui_state import remember
+from . import research_dynamic
+from .goldbach_window import BOTH_BASE_PMAX_CEILING
 from .goldbach_paging import (
     GOLDBACH_CASCADE_ROW_CAP, GOLDBACH_VIZ_MAX_COLS, GOLDBACH_VIZ_ROWS_PER_COL)
 from ..core.wrap_label import WrapLabel
@@ -223,14 +225,16 @@ class GoldbachVizSection:
         ttk.Label(top, text=T("research_goldbach.viz_range_label")).pack(side="left")
         self.goldbach_viz_range_from_entry = ttk.Entry(top, width=16)
         number_field.attach(self.goldbach_viz_range_from_entry, self.T,
-                            "field_tip.goldbach_viz_from", minimum=4)
+                            "field_tip.goldbach_viz_from", minimum=4,
+                            maximum=BOTH_BASE_PMAX_CEILING - 2)
         self.goldbach_viz_range_from_entry.pack(side="left", padx=(6, 12))
         self.goldbach_viz_range_from_entry.insert(0, "4")
         self.goldbach_viz_range_from_entry.bind(
             "<Return>", lambda _e: self._on_goldbach_viz_refresh())
         ttk.Label(top, text=T("research_goldbach.viz_range_to_label")).pack(side="left")
         self.goldbach_viz_n_entry = ttk.Entry(top, width=16)
-        number_field.attach(self.goldbach_viz_n_entry, self.T, "field_tip.goldbach_viz_to", minimum=2)
+        number_field.attach(self.goldbach_viz_n_entry, self.T, "field_tip.goldbach_viz_to", minimum=2,
+                            maximum=BOTH_BASE_PMAX_CEILING)
         self.goldbach_viz_n_entry.pack(side="left", padx=(6, 12))
         self.goldbach_viz_n_entry.insert(0, self.goldbach_n_entry.get() or "1000")
         self.goldbach_viz_n_entry.bind(
@@ -275,7 +279,8 @@ class GoldbachVizSection:
             side="left")
         self.goldbach_viz_decompose_entry = ttk.Entry(decompose_row, width=16)
         number_field.attach(self.goldbach_viz_decompose_entry, self.T,
-                            "field_tip.goldbach_decompose_n", minimum=4)
+                            "field_tip.goldbach_decompose_n", minimum=4,
+                            maximum=lambda: research_dynamic.DECOMPOSE_N)
         self.goldbach_viz_decompose_entry.pack(side="left", padx=(6, 12))
         self.goldbach_viz_decompose_entry.bind(
             "<Return>", lambda _e: self._on_goldbach_viz_decompose())

@@ -23,7 +23,7 @@ and why the text is invalid; nothing while the popup is
 open. problem_field(variables)
 names a field whose text is not a usable value, so a run can refuse it instead of falling
 back to a default; refuse_problem() is that refusal, called first by every action that reads
-number fields.
+number fields. refresh_all() re-reads every field after a bound changed elsewhere.
 """
 import tkinter as tk
 import weakref
@@ -74,6 +74,14 @@ def problem_field(variables):
             if name in shown and field.problem is not None:
                 return field
     return None
+
+
+def refresh_all():
+    """Reads every live number field again, so a field whose callable bound moved (a ceiling
+    changed elsewhere) shows its new state without an edit."""
+    for field in list(_FIELDS):
+        if field._alive():
+            field.refresh(at_once=True)
 
 
 def refuse_problem(variables, T, title):

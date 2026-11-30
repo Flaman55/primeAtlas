@@ -234,6 +234,17 @@ class AppSettings:
         self.save()
 
     @property
+    def research_limits(self):
+        """The Research ceilings saved by Settings > Limits, {name: int}, as stored: the
+        research package checks and falls back (research_limits.apply_saved())."""
+        stored = self._data.get("research_limits")
+        return dict(stored) if isinstance(stored, dict) else {}
+
+    def set_research_limits(self, values):
+        self._data["research_limits"] = dict(values)
+        self.save()
+
+    @property
     def cudasieve_status(self):
         """Last known result of the Settings > Updates CUDASieve status probe
         (see updates_section.py's _on_check_cudasieve_status()) -- {"ok": bool,
