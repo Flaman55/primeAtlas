@@ -382,6 +382,22 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   module bliskim 10^12 zajmowały 3 s, a maksima pól nie kończyły się nigdy; teraz trwa to
   chwilę i około 1,4 s. Pokazywane liczby są takie same jak wcześniej.
 
+### +21 — Primality tests: a time limit, Stop and a 2000-digit ceiling
+
+- English: Check primality and Factorize run in a separate process that ends at a time
+  limit (a new field, default 60 s) or when you click Stop, and show what they found by
+  then: the finished tests, or the factors found with the unfactored remainder last.
+  Before, a large number kept the tab busy for hours: sympy had no limit at all and the
+  pure-Python limit was not kept (a 30-digit number with a 3 s limit took 16 s). Numbers
+  above 2000 digits are refused. Results within the limit are the same as before.
+- Polski: Sprawdź pierwszość i Faktoryzuj działają w osobnym procesie, który kończy się po
+  limicie czasu (nowe pole, domyślnie 60 s) albo po kliknięciu Zatrzymaj, i pokazują to,
+  co dotąd znalazły: ukończone testy albo znalezione czynniki z nierozłożoną resztą na
+  końcu. Wcześniej duża liczba zajmowała zakładkę godzinami: sympy nie miało żadnego
+  limitu, a limitu czystego Pythona nie dotrzymywano (liczba 30-cyfrowa z limitem 3 s
+  liczyła się 16 s). Liczby powyżej 2000 cyfr są odrzucane. Wyniki w ramach limitu są
+  takie same jak wcześniej.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

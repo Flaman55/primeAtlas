@@ -191,23 +191,30 @@ def solovay_strassen_test(n, rounds=40):
     return True, f"probabilistic ({rounds} rounds)"
 
 
-def run_all_tests(n, rounds=40):
+# The three tests in the results table's display order.
+TESTS = (
+    ("Miller-Rabin", miller_rabin_test),
+    ("Fermat", fermat_test),
+    ("Solovay-Strassen", solovay_strassen_test),
+)
+
+
+def run_all_tests(n, rounds=40, on_row=None):
     """Runs all three tests above against the SAME n, timing each individually. Returns
     a list of dicts (one per method, in a fixed display order):
     {"method": "Miller-Rabin"|"Fermat"|"Solovay-Strassen", "is_prime": bool,
     "certainty": str, "seconds": float} -- exactly what the Primality tests tab's
-    results table needs, one row per method, no further transformation."""
+    results table needs, one row per method, no further transformation. on_row(row) is
+    called with each row as soon as its method finishes."""
     rows = []
-    for method_name, fn in (
-        ("Miller-Rabin", miller_rabin_test),
-        ("Fermat", fermat_test),
-        ("Solovay-Strassen", solovay_strassen_test),
-    ):
+    for method_name, fn in TESTS:
         t0 = time.perf_counter()
         is_prime, certainty = fn(n, rounds=rounds)
         seconds = time.perf_counter() - t0
         rows.append({"method": method_name, "is_prime": is_prime, "certainty": certainty,
                      "seconds": seconds})
+        if on_row is not None:
+            on_row(rows[-1])
     return rows
 
 
@@ -256,7 +263,7 @@ def _pollard_rho(n):
     return None if g == n else g
 
 
-def factorize_pure_python(n, trial_limit=100_000, time_budget=10.0):
+def factorize_pure_python(n, trial_limit=100_000, time_budget=10.0, on_factor=None):
     """Returns (factors, complete) -- factors is a sorted list of prime factors WITH
     multiplicity (e.g. 12 -> [2, 2, 3]), complete is False only if time_budget (wall-
     clock seconds, Pollard's rho phase only -- trial division always runs to
@@ -264,13 +271,21 @@ def factorize_pure_python(n, trial_limit=100_000, time_budget=10.0):
     still stuck on the end of the list AS-IS (not necessarily prime) -- this is a GUI
     calculator, not a batch job, so a pathological input (e.g. two huge close-together
     prime factors, Pollard's rho's known weak case) times out gracefully rather than
-    hanging the UI indefinitely. n must be >= 2."""
+    hanging the UI indefinitely. The budget is checked between rho attempts, not inside
+    one, so a single attempt can run past it; primality_runner bounds a run by killing
+    its child process instead. on_factor(f) is called with each item as it joins the
+    list. n must be >= 2."""
     if n < 2:
         raise ValueError("n must be >= 2")
     factors = []
+
+    def found(f):
+        factors.append(f)
+        if on_factor is not None:
+            on_factor(f)
     for p in range(2, min(trial_limit, math.isqrt(n)) + 1):
         while n % p == 0:
-            factors.append(p)
+            found(p)
             n //= p
         if p * p > n:
             break
@@ -286,21 +301,21 @@ def factorize_pure_python(n, trial_limit=100_000, time_budget=10.0):
             continue
         quick = _trial_division_quick(m)
         if quick is True:
-            factors.append(m)
+            found(m)
             continue
         if time.perf_counter() > deadline:
-            factors.append(m)  # un-factored remainder, appended as-is
+            found(m)  # un-factored remainder, appended as-is
             complete = False
             continue
         is_prime, _certainty = miller_rabin_test(m)
         if is_prime:
-            factors.append(m)
+            found(m)
             continue
         d = None
         while d is None and time.perf_counter() <= deadline:
             d = _pollard_rho(m)
         if d is None:
-            factors.append(m)  # rho kept degenerating and the budget ran out
+            found(m)  # rho kept degenerating and the budget ran out
             complete = False
             continue
         stack.append(d)
