@@ -21,7 +21,8 @@ import time
 
 import numpy as np
 
-from primeatlas.visualization.shared.mode import VizMode
+from primeatlas.visualization.shared import viz_const as _const
+from primeatlas.visualization.shared.mode import VizMode, require_range
 from primeatlas.visualization.tree.highlight_layers import LAYERS, make_layers
 from primeatlas.visualization.tree.tree_colors import parse_color_map
 from primeatlas.visualization.tree.tree_draw import MAX_STRIPES, TreeStyle, build_tree_draw_data
@@ -121,22 +122,19 @@ class TreeMode(VizMode):
 
     @classmethod
     def validate_arguments(cls, parser, args):
-        if not 1 <= args.tree_depth <= TREE_MAX_DEPTH:
-            parser.error(f"--tree-depth must be in 1..{TREE_MAX_DEPTH}, got {args.tree_depth}")
-        if args.tree_branches < 1:
-            parser.error(f"--tree-branches must be >= 1, got {args.tree_branches}")
-        if args.tree_height < 1:
-            parser.error(f"--tree-height must be >= 1, got {args.tree_height}")
-        if args.tree_max_nodes < 1:
-            parser.error(f"--tree-max-nodes must be >= 1, got {args.tree_max_nodes}")
-        if args.tree_multiples < 2:
-            parser.error(f"--tree-multiples must be >= 2, got {args.tree_multiples}")
-        if args.tree_max_points < 1:
-            parser.error(f"--tree-max-points must be >= 1, got {args.tree_max_points}")
-        if args.tree_max_labels < 0:
-            parser.error(f"--tree-max-labels must be >= 0, got {args.tree_max_labels}")
-        if not 1 <= args.tree_max_stripes <= MAX_STRIPES:
-            parser.error(f"--tree-max-stripes must be in 1..{MAX_STRIPES}, got {args.tree_max_stripes}")
+        for flag, value, low, high in (
+                ("--tree-depth", args.tree_depth, 1, TREE_MAX_DEPTH),
+                ("--tree-branches", args.tree_branches, 1, None),
+                ("--tree-height", args.tree_height, 1, _const.TREE_HEIGHT_MAX),
+                ("--tree-max-nodes", args.tree_max_nodes, 1, _const.TREE_MAX_NODES_MAX),
+                ("--tree-multiples", args.tree_multiples, 2, _const.TREE_MULTIPLES_MAX),
+                ("--tree-max-points", args.tree_max_points, 1, _const.TREE_MAX_POINTS_MAX),
+                ("--tree-max-labels", args.tree_max_labels, 0, _const.MAX_LABELS_MAX),
+                ("--tree-max-stripes", args.tree_max_stripes, 1, MAX_STRIPES),
+                ("--tree-node-size", args.tree_node_size, _const.SIZE_MIN, _const.SIZE_MAX),
+                ("--tree-label-font-size", args.tree_label_font_size, _const.FONT_SIZE_MIN,
+                 _const.FONT_SIZE_MAX)):
+            require_range(parser, flag, value, low, high)
         try:
             parse_color_map(args.tree_colors)
         except ValueError as e:

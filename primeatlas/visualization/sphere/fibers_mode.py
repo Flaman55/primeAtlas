@@ -37,6 +37,8 @@ from primeatlas.visualization.sphere.fiber_geometry import (
 )
 from primeatlas.visualization.sphere.sphere_draw import _subset
 from primeatlas.visualization.sphere.sphere_geometry import project, residues, ring_points, view_matrix
+from primeatlas.visualization.shared import viz_const as _const
+from primeatlas.visualization.shared.mode import require_range
 from primeatlas.visualization.sphere.sphere_mode import SphereMode
 
 FIBERS_RESONANCE = "resonance"
@@ -49,7 +51,7 @@ _DEFAULTS = {
     "sphere_pair_cap": 2_000_000,
     "sphere_fiber_samples": 30,
 }
-_MIN_SAMPLES = 2
+MIN_SAMPLES = 2
 # Click tolerance in pixels around a point marker's radius, and outside the sphere.
 _PICK_SLOP_PX = 4.0
 _OUTSIDE_SLOP_PX = 3.0
@@ -102,12 +104,12 @@ class FibersMode(SphereMode):
     def validate_arguments(cls, parser, args):
         if args.sphere_fibers not in FIBER_KINDS:
             parser.error(f"--sphere-fibers must be one of {', '.join(FIBER_KINDS)}, got {args.sphere_fibers!r}")
-        for flag, value in (("--sphere-visible-fibers", args.sphere_visible_fibers),
-                            ("--sphere-pair-cap", args.sphere_pair_cap)):
-            if value < 0:
-                parser.error(f"{flag} must be >= 0, got {value}")
-        if args.sphere_fiber_samples < _MIN_SAMPLES:
-            parser.error(f"--sphere-fiber-samples must be >= {_MIN_SAMPLES}, got {args.sphere_fiber_samples}")
+        for flag, value, low, high in (
+                ("--sphere-visible-fibers", args.sphere_visible_fibers, 0, _const.SPHERE_VISIBLE_FIBERS_MAX),
+                ("--sphere-pair-cap", args.sphere_pair_cap, 0, _const.SPHERE_PAIR_CAP_MAX),
+                ("--sphere-fiber-samples", args.sphere_fiber_samples, MIN_SAMPLES,
+                 _const.SPHERE_FIBER_SAMPLES_MAX)):
+            require_range(parser, flag, value, low, high)
 
     @classmethod
     def prepare_launch(cls, args, launch):

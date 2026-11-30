@@ -23,7 +23,8 @@ _PRIME_SIEVE_DIR = os.path.join(_REPO_ROOT, "prime_sieve")
 if _PRIME_SIEVE_DIR not in sys.path:
     sys.path.insert(0, _PRIME_SIEVE_DIR)
 
-from primeatlas.visualization.shared.mode import VizMode
+from primeatlas.visualization.shared import viz_const as _const
+from primeatlas.visualization.shared.mode import VizMode, require_range
 from primeatlas.visualization.shared.draw_primitives import (
     split_hit_normal_vertex_data, decay_flash, flash_overlay_rgba,
 )
@@ -104,6 +105,8 @@ class RingMode(VizMode):
 
     @classmethod
     def validate_arguments(cls, parser, args):
+        require_range(parser, "--general-law-theta", args.general_law_theta, _const.THETA_MIN,
+                      _const.THETA_MAX)
         valid_families = {"bertrand", "legendre", "generalLaw"}
         requested_families = {f.strip() for f in args.windows.split(",") if f.strip()}
         unknown = requested_families - valid_families

@@ -34,6 +34,8 @@ from ...generation.quick_number import _eval_quick_number
 from ...generation.window_planning import find_highest_populated_floor
 from ...generation.generation_console import GenerationConsole
 from ...core import number_field
+from ..shared import viz_const as _const
+from ..shared.playback import TEMPO_MS_MAX, TEMPO_MS_MIN
 from ...core.number_text import plain_number
 from ...core import storage
 from ..shared.audio import INSTRUMENTS
@@ -218,15 +220,21 @@ class RingsTab(VizTabBase):
         range_row = ttk.Frame(position_frame)
         range_row.pack(fill="x", padx=8, pady=(0, 6))
         ttk.Label(range_row, text=self.T("rings.load_range_label")).pack(side="left")
-        self.load_range_from_entry = ttk.Entry(range_row, width=16)
+        # Text variables: From <= To re-checks each other on every change (number_field.follow).
+        self._load_range_from_var = tk.StringVar(master=range_row)
+        self._load_range_to_var = tk.StringVar(master=range_row)
+        self.load_range_from_entry = ttk.Entry(range_row, width=16, textvariable=self._load_range_from_var)
         number_field.attach(self.load_range_from_entry, self.T, "field_tip.rings_load_range_from",
-                            minimum=0)
+                            minimum=0, maximum=self._range_to_value)
         self.load_range_from_entry.insert(0, saved_params.get("load_range_from", ""))
         self.load_range_from_entry.pack(side="left", padx=(6, 6))
         ttk.Label(range_row, text=self.T("rings.load_range_to_label")).pack(side="left")
-        self.load_range_to_entry = ttk.Entry(range_row, width=16)
+        self.load_range_to_entry = ttk.Entry(range_row, width=16, textvariable=self._load_range_to_var)
         number_field.attach(self.load_range_to_entry, self.T, "field_tip.rings_load_range_to",
-                            minimum=0)
+                            minimum=lambda: max(0, number_field.whole_value(self.load_range_from_entry) or 0))
+        # From <= To: each field's bound follows the other at once.
+        number_field.follow(self._load_range_from_var, self.load_range_to_entry)
+        number_field.follow(self._load_range_to_var, self.load_range_from_entry)
         self.load_range_to_entry.insert(0, saved_params.get("load_range_to", ""))
         self.load_range_to_entry.pack(side="left", padx=(6, 0))
 
@@ -244,7 +252,7 @@ class RingsTab(VizTabBase):
         ttk.Label(max_load_row, text=self.T("rings.max_load_count_label")).pack(side="left")
         self.max_load_count_entry = ttk.Entry(max_load_row, width=16)
         number_field.attach(self.max_load_count_entry, self.T, "field_tip.rings_max_load_count",
-                            minimum=0)
+                            minimum=1, maximum=_const.MAX_LOAD_COUNT_MAX)
         self.max_load_count_entry.insert(0, saved_params.get("max_load_count", ""))
         self.max_load_count_entry.pack(side="left", padx=(6, 0))
 
@@ -276,7 +284,8 @@ class RingsTab(VizTabBase):
         tempo_row.pack(fill="x", padx=8, pady=(0, 8))
         ttk.Label(tempo_row, text=self.T("rings.tempo_label")).pack(side="left")
         self.tempo_ms_entry = ttk.Entry(tempo_row, width=8)
-        number_field.attach(self.tempo_ms_entry, self.T, "field_tip.rings_tempo_ms")
+        number_field.attach(self.tempo_ms_entry, self.T, "field_tip.rings_tempo_ms",
+                            minimum=TEMPO_MS_MIN, maximum=TEMPO_MS_MAX)
         self.tempo_ms_entry.insert(0, saved_params.get("tempo_ms", "120"))
         self.tempo_ms_entry.pack(side="left", padx=(6, 0))
 
@@ -370,7 +379,7 @@ class RingsTab(VizTabBase):
         ttk.Label(general_law_row, text=self.T("rings.general_law_theta_label")).pack(side="left")
         self.general_law_theta_entry = ttk.Entry(general_law_row, width=6)
         number_field.attach(self.general_law_theta_entry, self.T, "field_tip.rings_general_law_theta",
-                            fraction=True)
+                            fraction=True, minimum=_const.THETA_MIN, maximum=_const.THETA_MAX)
         self.general_law_theta_entry.insert(0, saved_params.get("general_law_theta", "0.5"))
         self.general_law_theta_entry.pack(side="left", padx=(6, 16))
         ttk.Label(general_law_row, text=self.T("rings.general_law_mode_label")).pack(side="left")
@@ -419,7 +428,8 @@ class RingsTab(VizTabBase):
         point_size_row.pack(fill="x", padx=8, pady=(6, 6))
         ttk.Label(point_size_row, text=self.T("rings.point_size_label")).pack(side="left")
         self.point_size_entry = ttk.Entry(point_size_row, width=8)
-        number_field.attach(self.point_size_entry, self.T, "field_tip.rings_point_size", fraction=True)
+        number_field.attach(self.point_size_entry, self.T, "field_tip.rings_point_size", fraction=True,
+                            minimum=_const.SIZE_MIN, maximum=_const.SIZE_MAX)
         self.point_size_entry.insert(0, saved_params.get("point_size", "15"))
         self.point_size_entry.pack(side="left", padx=(6, 0))
 
@@ -435,7 +445,7 @@ class RingsTab(VizTabBase):
         ttk.Label(hit_point_size_row, text=self.T("rings.hit_point_size_label")).pack(side="left")
         self.hit_point_size_entry = ttk.Entry(hit_point_size_row, width=8)
         number_field.attach(self.hit_point_size_entry, self.T, "field_tip.rings_hit_point_size",
-                            fraction=True)
+                            fraction=True, minimum=_const.SIZE_MIN, maximum=_const.SIZE_MAX)
         self.hit_point_size_entry.insert(0, saved_params.get("hit_point_size", "20"))
         self.hit_point_size_entry.pack(side="left", padx=(6, 0))
 
@@ -443,7 +453,8 @@ class RingsTab(VizTabBase):
         hud_font_size_row.pack(fill="x", padx=8, pady=(0, 8))
         ttk.Label(hud_font_size_row, text=self.T("rings.hud_font_size_label")).pack(side="left")
         self.hud_font_size_entry = ttk.Entry(hud_font_size_row, width=8)
-        number_field.attach(self.hud_font_size_entry, self.T, "field_tip.rings_hud_font_size", minimum=1)
+        number_field.attach(self.hud_font_size_entry, self.T, "field_tip.rings_hud_font_size",
+                            minimum=_const.FONT_SIZE_MIN, maximum=_const.FONT_SIZE_MAX)
         self.hud_font_size_entry.insert(0, saved_params.get("hud_font_size", "35"))
         self.hud_font_size_entry.pack(side="left", padx=(6, 0))
 
@@ -562,6 +573,11 @@ class RingsTab(VizTabBase):
             return
         floor = storage.digit_count_floor(n) if n > 0 else 0
         self.n_hint_var.set(self.T("rings.hint_floor", floor=floor))
+
+    def _range_to_value(self):
+        """Load Range From's maximum: the number in To (None while To holds none)."""
+        to_entry = getattr(self, "load_range_to_entry", None)
+        return number_field.whole_value(to_entry) if to_entry is not None else None
 
     def _restore_last_n(self, n):
         """VizTabBase hook: puts the last N the renderer reported back into the N field

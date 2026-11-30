@@ -1440,7 +1440,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               when invalid, a "Could be" popup with the readings
                               when ambiguous, red outside its range, a hover tip
                               of its purpose (field_tip.* key), range and accepted
-                              forms; refuse_problem stops an action on a
+                              forms; whole_value/follow bound a From <= To
+                              pair; refuse_problem stops an action on a
                               red field it reads, given as variables or
                               widgets (unitTests/test_number_field.py; the
                               Generation and Research actions:
@@ -2144,6 +2145,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               mode and force a rebuild when it handles them. Ring/line
                               config keys have defaults and any other mode's keys pass
                               through to the mode config
+    viz_const.py                   the ceilings of the Visualization tabs' number fields,
+                              read by the tabs and by the renderer's argument checks
     viz_tab_base.py                VizTabBase(BaseTab) -- the Tk side every visualization
                               sub-tab shares: launching renderer.py via LocalLoggedRunner,
                               the live console, the HUD panel fed by HUD_STATE lines, live

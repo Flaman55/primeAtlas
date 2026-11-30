@@ -9,9 +9,10 @@ Drives the real app (temp storage, launches stubbed) with test_field_refusal_app
     pattern; Sphere N and its fields, the fiber ones only in the fibers mode; Tree N, the
     common fields and the active mode's own;
   - the empty-storage generate dialog's Generate and Enter refuse a red From/To and stay
-    open with what was typed; From > To is still reported inside the dialog;
-  - each field's minimum is the lower bound its action checks: Rings N 2, From/To and max
-    load 0, k 2, p0 3; Sphere N 1; Tree N 0; the generate dialog's From 0 and To 2.
+    open with what was typed; From > To is a red pair, refused the same way;
+  - each field's minimum is the lower bound its action checks: Rings N 2, From 0, To 0 with
+    a blank From, max load 1, k 2, p0 3; Sphere N 1; Tree N 0; the generate dialog's From 0
+    and To 2.
 Windows, real display:
     python unitTests/test_field_refusal_viz_app.py
 """
@@ -199,10 +200,12 @@ def generate_dialog_cases(h, app):
             h.errors.clear()
             generate.invoke()
             dialog.update()
-            return list(h.errors), dialog.winfo_exists()
-        result, (errors, open_) = _run_dialog(tab, "500", "100", order_script)
-        passed &= check(not errors and open_ and result is None,
-                        f"{name} generate dialog: From > To is reported inside the dialog")
+            return list(h.errors), dialog.winfo_exists(), from_entry.get(), to_entry.get()
+        result, (errors, open_, got_from, got_to) = _run_dialog(tab, "500", "100", order_script)
+        passed &= check(len(errors) == 1 and refusal in errors[0] and open_ and result is None
+                        and (got_from, got_to) == ("500", "100"),
+                        f"{name} generate dialog: From > To is refused, the dialog stays open "
+                        f"with what was typed ({errors[:1]} open {open_})")
 
         def valid_script(dialog, from_entry, to_entry, generate):
             generate.invoke()
@@ -225,17 +228,19 @@ def minimum_checks(app):
     rings, sphere, tree = app.rings_tab_widget, app.sphere_tab_widget, app.tree_tab_widget
     lows = [("rings N", rings.n_entry, 2), ("rings From", rings.load_range_from_entry, 0),
             ("rings To", rings.load_range_to_entry, 0),
-            ("rings max load", rings.max_load_count_entry, 0),
+            ("rings max load", rings.max_load_count_entry, 1),
             ("rings pattern k", rings.pattern_source.k_entry, 2),
             ("rings pattern p0", rings.pattern_source.p0_entry, 3),
             ("sphere N", sphere.n_entry, 1), ("tree N", tree.n_entry, 0)]
     passed = True
+    old_from = _set_text(rings.load_range_from_entry, "")  # To's minimum is From
     for label, entry, low in lows:
         old = entry.get()
         below = _problem(entry, str(low - 1)) == "range"
         at = _problem(entry, str(low)) is None
         _problem(entry, old)
         passed &= check(below and at, f"{label}: minimum {low}")
+    _set_text(rings.load_range_from_entry, old_from)
 
     def dialog_script(dialog, from_entry, to_entry, generate):
         return [(f"generate dialog {label}", _problem(entry, str(low - 1)) == "range"

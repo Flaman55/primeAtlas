@@ -88,7 +88,10 @@ decimal mark, and only whole results count: one -> ok, several -> ambiguous with
 `number_field.attach(entry, T, purpose, fraction=, words=, minimum=, maximum=)` makes an Entry or a
 Spinbox a number field (`purpose` is the locale key, `field_tip.*`, that says what the field is for): a whole number by default, a fraction with `fraction=True`, also one
 of `words` ("Auto", "Max"), within an optional range (a callable maximum follows a changing
-cap, e.g. the engine's per-run windows). It follows the entry's text (typed, pasted, or set through its
+cap, e.g. the engine's per-run windows). For a pair bounded by each other (From <= To) the
+bounds read `whole_value(entry)`, the other field's number whatever its own range, so both turn
+red on a conflict, and `follow(variable, *others)` re-checks `others` whenever the field's
+textvariable changes (typed, pasted or set by code). It follows the entry's text (typed, pasted, or set through its
 textvariable, also one added later by `remember()`). A whole number or an empty field clears
 everything at once; red (`Invalid.TEntry` / `Invalid.TSpinbox`, palette `invalid_bg`, also
 out of range) and the ambiguous popup wait

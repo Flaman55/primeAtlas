@@ -24,7 +24,8 @@ import time
 
 import numpy as np
 
-from primeatlas.visualization.shared.mode import VizMode
+from primeatlas.visualization.shared import viz_const as _const
+from primeatlas.visualization.shared.mode import VizMode, require_range
 from primeatlas.visualization.sphere.prime_window import ArchiveStorage, PrimeWindow
 from primeatlas.visualization.sphere.sphere_draw import CurveCache, SphereStyle, build_sphere_draw_data
 from primeatlas.visualization.sphere.sphere_geometry import (
@@ -51,7 +52,7 @@ STEP_P = "p"
 STEP_KINDS = (STEP_N, STEP_P)
 
 SPHERE_MAX_RINGS = 1_000_000
-_MIN_SEGMENTS = 8
+MIN_SEGMENTS = 8
 # Start view (degrees) and the rotation per dragged pixel.
 _START_YAW = 38.0
 _START_PITCH = 23.0
@@ -138,22 +139,20 @@ class SphereMode(VizMode):
 
     @classmethod
     def validate_arguments(cls, parser, args):
-        if not 1 <= args.sphere_rings <= SPHERE_MAX_RINGS:
-            parser.error(f"--sphere-rings must be in 1..{SPHERE_MAX_RINGS}, got {args.sphere_rings}")
-        for flag, value in (("--sphere-frames", args.sphere_frames), ("--sphere-chunk", args.sphere_chunk),
-                            ("--sphere-label-font-size", args.sphere_label_font_size)):
-            if value < 1:
-                parser.error(f"{flag} must be >= 1, got {value}")
-        if args.sphere_segments < _MIN_SEGMENTS:
-            parser.error(f"--sphere-segments must be >= {_MIN_SEGMENTS}, got {args.sphere_segments}")
+        for flag, value, low, high in (
+                ("--sphere-rings", args.sphere_rings, 1, SPHERE_MAX_RINGS),
+                ("--sphere-frames", args.sphere_frames, 1, _const.FRAMES_MAX),
+                ("--sphere-spin", args.sphere_spin, -_const.SPHERE_SPIN_MAX, _const.SPHERE_SPIN_MAX),
+                ("--sphere-chunk", args.sphere_chunk, 1, _const.SPHERE_CHUNK_MAX),
+                ("--sphere-segments", args.sphere_segments, MIN_SEGMENTS, _const.SPHERE_SEGMENTS_MAX),
+                ("--sphere-max-curves", args.sphere_max_curves, 0, _const.SPHERE_MAX_CURVES_MAX),
+                ("--sphere-point-size", args.sphere_point_size, _const.SIZE_MIN, _const.SIZE_MAX),
+                ("--sphere-node-size", args.sphere_node_size, _const.SIZE_MIN, _const.SIZE_MAX),
+                ("--sphere-label-font-size", args.sphere_label_font_size, _const.FONT_SIZE_MIN,
+                 _const.FONT_SIZE_MAX)):
+            require_range(parser, flag, value, low, high)
         if args.sphere_step not in STEP_KINDS:
             parser.error(f"--sphere-step must be one of {', '.join(STEP_KINDS)}, got {args.sphere_step!r}")
-        if args.sphere_max_curves < 0:
-            parser.error(f"--sphere-max-curves must be >= 0, got {args.sphere_max_curves}")
-        for flag, value in (("--sphere-point-size", args.sphere_point_size),
-                            ("--sphere-node-size", args.sphere_node_size)):
-            if not value > 0:
-                parser.error(f"{flag} must be > 0, got {value}")
 
     @classmethod
     def prepare_launch(cls, args, launch):

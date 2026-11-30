@@ -15,6 +15,14 @@ merging the returned dicts into RenderSession's launch config.
 """
 
 
+def require_range(parser, flag, value, low, high=None):
+    """parser.error unless low <= value (<= high when given): the renderer refuses what the
+    Visualization forms refuse (viz_const.py)."""
+    if value < low or (high is not None and value > high):
+        bound = f"in {low}..{high}" if high is not None else f">= {low}"
+        parser.error(f"{flag} must be {bound}, got {value}")
+
+
 class LaunchAborted(Exception):
     """Raised by a mode's prepare_launch when the window must not open; the message
     is printed by the renderer."""

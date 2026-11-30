@@ -24,7 +24,8 @@ import numpy as np
 from primeatlas.visualization.assembly.assembly_draw import AssemblyStyle, build_assembly_draw_data
 from primeatlas.visualization.assembly.assembly_hud import assembly_hud_lines
 from primeatlas.visualization.assembly.assembly_layout import PHASE_PRIME, Timeline, build_steps
-from primeatlas.visualization.shared.mode import VizMode
+from primeatlas.visualization.shared import viz_const as _const
+from primeatlas.visualization.shared.mode import VizMode, require_range
 from primeatlas.visualization.tree.tree_colors import parse_color_map
 
 _DEFAULTS = {
@@ -102,21 +103,24 @@ class AssemblyMode(VizMode):
 
     @classmethod
     def validate_arguments(cls, parser, args):
-        if args.assembly_depth < 1:
-            parser.error(f"--assembly-depth must be >= 1, got {args.assembly_depth}")
-        if args.assembly_frames < 1:
-            parser.error(f"--assembly-frames must be >= 1, got {args.assembly_frames}")
-        for flag, value in (("--assembly-lane-dots", args.assembly_lane_dots),
-                            ("--assembly-detail-cells", args.assembly_detail_cells),
-                            ("--assembly-max-labels", args.assembly_max_labels)):
-            if value < 0:
-                parser.error(f"{flag} must be >= 0, got {value}")
-        if args.assembly_max_lanes < 1:
-            parser.error(f"--assembly-max-lanes must be >= 1, got {args.assembly_max_lanes}")
+        for flag, value, low, high in (
+                ("--assembly-depth", args.assembly_depth, 1, _const.ASSEMBLY_DEPTH_MAX),
+                ("--assembly-frames", args.assembly_frames, 1, _const.FRAMES_MAX),
+                ("--assembly-lane-dots", args.assembly_lane_dots, 0, _const.ASSEMBLY_LANE_DOTS_MAX),
+                ("--assembly-detail-cells", args.assembly_detail_cells, 0, _const.ASSEMBLY_DETAIL_CELLS_MAX),
+                ("--assembly-max-labels", args.assembly_max_labels, 0, _const.MAX_LABELS_MAX),
+                ("--assembly-max-lanes", args.assembly_max_lanes, 1, _const.ASSEMBLY_MAX_LANES_MAX),
+                ("--assembly-node-size", args.assembly_node_size, _const.SIZE_MIN, _const.SIZE_MAX),
+                ("--assembly-cell-size", args.assembly_cell_size, _const.SIZE_MIN, _const.SIZE_MAX),
+                ("--assembly-label-font-size", args.assembly_label_font_size, _const.FONT_SIZE_MIN,
+                 _const.FONT_SIZE_MAX)):
+            require_range(parser, flag, value, low, high)
         try:
-            _spacing_value(args.assembly_cell_spacing)
+            spacing = _spacing_value(args.assembly_cell_spacing)
         except ValueError as e:
             parser.error(f"--assembly-cell-spacing: {e}")
+        if spacing is not None:
+            require_range(parser, "--assembly-cell-spacing", spacing, _const.SIZE_MIN, _const.SIZE_MAX)
         try:
             parse_color_map(args.assembly_colors)
         except ValueError as e:

@@ -34,12 +34,12 @@ def check(condition, message):
 
 def _test_clamp_tempo_ms():
     from primeatlas.visualization.shared.playback import (
-        clamp_tempo_ms, _TEMPO_MS_DEFAULT, _TEMPO_MS_MIN, _TEMPO_MS_MAX,
+        clamp_tempo_ms, _TEMPO_MS_DEFAULT, TEMPO_MS_MIN, TEMPO_MS_MAX,
     )
 
     check(clamp_tempo_ms(120) == 120, "a value already inside [30,2000] passes through unchanged")
-    check(clamp_tempo_ms(5) == _TEMPO_MS_MIN, f"a too-low value clamps up to the min ({_TEMPO_MS_MIN})")
-    check(clamp_tempo_ms(9999) == _TEMPO_MS_MAX, f"a too-high value clamps down to the max ({_TEMPO_MS_MAX})")
+    check(clamp_tempo_ms(5) == TEMPO_MS_MIN, f"a too-low value clamps up to the min ({TEMPO_MS_MIN})")
+    check(clamp_tempo_ms(9999) == TEMPO_MS_MAX, f"a too-high value clamps down to the max ({TEMPO_MS_MAX})")
     check(clamp_tempo_ms(30) == 30, "the min boundary itself is accepted as-is")
     check(clamp_tempo_ms(2000) == 2000, "the max boundary itself is accepted as-is")
     check(clamp_tempo_ms(None) == _TEMPO_MS_DEFAULT, f"a missing value falls back to the JS's own default ({_TEMPO_MS_DEFAULT})")

@@ -25,7 +25,8 @@ _PRIME_SIEVE_DIR = os.path.join(_REPO_ROOT, "prime_sieve")
 if _PRIME_SIEVE_DIR not in sys.path:
     sys.path.insert(0, _PRIME_SIEVE_DIR)
 
-from primeatlas.visualization.shared.mode import VizMode, LaunchAborted
+from primeatlas.visualization.shared import viz_const as _const
+from primeatlas.visualization.shared.mode import VizMode, LaunchAborted, require_range
 from primeatlas.core import number_format
 from primeatlas.visualization.shared.bigint import parse_big_int
 from primeatlas.visualization.shared.draw_primitives import (
@@ -188,10 +189,9 @@ class LineMode(VizMode):
         if args.pattern_seed_k is not None:
             if args.viz_mode != cls.name:
                 parser.error("--pattern-seed-k/--pattern-seed-start require --viz-mode line")
-            if args.pattern_seed_k < 2:
-                parser.error(f"--pattern-seed-k must be >= 2, got {args.pattern_seed_k}")
-            if args.pattern_seed_start <= 2:
-                parser.error(f"--pattern-seed-start must be > 2, got {args.pattern_seed_start}")
+            require_range(parser, "--pattern-seed-k", args.pattern_seed_k, 2, _const.PATTERN_K_MAX)
+            require_range(parser, "--pattern-seed-start", args.pattern_seed_start, 3,
+                          _const.PATTERN_P0_MAX)
         offsets = args.pattern_offsets
         if offsets is not None:
             if args.viz_mode != cls.name:
