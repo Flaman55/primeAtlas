@@ -35,8 +35,8 @@ Deliberately decoupled from two things this module is NOT responsible for:
          -- the real per-load wall-clock ceiling at extreme N is still
          unmeasured against a real archive, see load_archive's own docstring
          for what to expect. The loaded buffer also TRAVELS with N during
-         playback/scrubbing (extend_buffer_if_needed, called once per frame
-         from run()): once N closes to within one launch-time margin's worth
+         playback/scrubbing (extend_buffer_if_needed, called once per frame by
+         Scene.step): once N closes to within one launch-time margin's worth
          of the loaded ceiling, another chunk is fetched automatically, so
          the sequential-mode "ceiling wall" only actually stops anything
          once the archive itself has no more data past that point -- not
@@ -71,9 +71,10 @@ Architecture:
   - FPS and ring count are both written to the window title every frame.
 
 Module layout: renderer_cli.py parses and validates the command line,
-renderer_launch.py loads the primes and builds the RenderSession,
-renderer_frame.py issues one frame's draw calls; this file keeps the sys.path
-bootstrap, the GLFW window, its input callbacks and the main loop.
+renderer_launch.py loads the primes and builds the RenderSession, scene.py holds its GPU
+state and steps and draws one frame with no window (renderer_frame.py issues the draw
+calls), renderer_input.py maps the keys to session actions; this file keeps the sys.path
+bootstrap, the GLFW window, its mouse callbacks, the pause protocol and the main loop.
 
 Usage -- run as a PLAIN SCRIPT PATH, not `python -m primeatlas.visualization.shared.renderer`:
     pip install moderngl glfw numpy
@@ -177,21 +178,19 @@ _PRIME_SIEVE_DIR = os.path.join(_REPO_ROOT, "prime_sieve")
 if _PRIME_SIEVE_DIR not in sys.path:
     sys.path.insert(0, _PRIME_SIEVE_DIR)
 
-from primeatlas.visualization.shared.hud_text import hud_quad_vertex_data
-from primeatlas.visualization.shared.world_labels import build_label_atlas, LabelLayout
 from primeatlas.visualization.shared.stdin_commands import start_stdin_command_reader
-from primeatlas.visualization.shared.gl_setup import setup_gl_resources
+from primeatlas.visualization.shared.gl_setup import create_window, setup_gl_resources
+from primeatlas.visualization.shared.renderer_input import handle_key
 from primeatlas.visualization.shared.renderer_cli import parse_args
 from primeatlas.visualization.shared.renderer_launch import build_session
 from primeatlas.visualization.mode_registry import MODES
 from primeatlas.core import number_format
 from primeatlas.core.app_settings import AppSettings
 
-# Shaders (shaders.py), GL resources (gl_setup.py), pure geometry
-# (draw_primitives.py, the modes' own *_draw.py), HUD text (hud_text.py and the
-# modes' *_hud.py) and playback rules (playback.py) contain no GL calls outside
-# gl_setup.py and renderer_frame.py; this file wires them into the GLFW
-# callbacks and main loop.
+# Shaders (shaders.py), pure geometry (draw_primitives.py, the modes' own *_draw.py),
+# HUD text (hud_text.py and the modes' *_hud.py) and playback rules (playback.py) make no
+# GL calls; gl_setup.py, scene.py and renderer_frame.py do. This file wires a Scene into
+# the GLFW window, its callbacks and the main loop.
 
 
 def run(args):
@@ -213,109 +212,42 @@ def run(args):
             audio.close()
 
 
+def _key_names(glfw):
+    """GLFW key -> renderer_input key name."""
+    return {
+        glfw.KEY_UP: "up", glfw.KEY_DOWN: "down", glfw.KEY_PAGE_UP: "page_up",
+        glfw.KEY_PAGE_DOWN: "page_down", glfw.KEY_LEFT: "left", glfw.KEY_RIGHT: "right",
+        glfw.KEY_BACKSPACE: "backspace", glfw.KEY_HOME: "home", glfw.KEY_SPACE: "space",
+        glfw.KEY_R: "r", glfw.KEY_ESCAPE: "escape", glfw.KEY_F11: "f11",
+        # '+' / '-' are aliases for ']' / '[' where a keyboard layout does not deliver
+        # the brackets.
+        glfw.KEY_RIGHT_BRACKET: "faster", glfw.KEY_EQUAL: "faster",
+        glfw.KEY_LEFT_BRACKET: "slower", glfw.KEY_MINUS: "slower",
+    }
+
+
 def _run_visualization(args, audio=None):
     import glfw
     import moderngl
 
-    from primeatlas.visualization.shared.renderer_frame import draw_frame
+    from primeatlas.visualization.shared.scene import Scene
+    from primeatlas.visualization.shared.window_mode import FullscreenToggle
 
-    # Window/context/every shader program/VAO/VBO live on one GLResources
-    # instance, `gl`, built by setup_gl_resources(). Every reference to
-    # those objects below is `gl.xxx`.
-    gl = setup_gl_resources(args, MODES[args.viz_mode].window_title)
-
+    # The session first: a mode that refuses to open (LaunchAborted) opens no window.
     session = build_session(args)
     if session is None:
         return
+    window = create_window(args, MODES[args.viz_mode].window_title)
+    gl = setup_gl_resources(moderngl.create_context(), args)
+    scene = Scene(gl, session, args, now=time.perf_counter(), audio=audio)
 
-    def _apply_hud_refresh():
-        """Prints the HUD JSON snapshot and uploads a fresh on-canvas HUD
-        texture, using session.refresh_hud()'s own pure computation for
-        both (see that method's own doc-comment) -- only the actual GL
-        upload (ctx.texture, hud_tex_holder release, hud_quad_vbo.write)
-        stays here, since session.py has no GL dependency at all."""
-        json_line, rgba, w, h = session.refresh_hud(args.hud_font_size)
-        print(json_line)
-        if gl.hud_quad_vao is None:
-            return
-        if gl.hud_tex_holder["tex"] is not None:
-            gl.hud_tex_holder["tex"].release()
-            gl.hud_tex_holder["tex"] = None
-        if rgba is None:
-            return
-        tex = gl.ctx.texture((w, h), 4, rgba.tobytes())
-        tex.filter = (moderngl.NEAREST, moderngl.NEAREST)
-        gl.hud_tex_holder["tex"] = tex
-        gl.hud_quad_vbo.write(hud_quad_vertex_data(w, h).tobytes())
-
-    # The active mode's own world-space draw data (VizMode.marker_data/segment_data/
-    # world_labels), rebuilt together with the ring buffers.
-    mode_draw = {"marker_vao": None, "marker_count": 0, "segment_vao": None, "segment_count": 0,
-                 "labels": None, "label_vbo": None, "label_vao": None}
-
-    def _upload_mode_draw_data():
-        markers = session.mode.marker_data()
-        segments = session.mode.segment_data()
-        for key in ("marker_vao", "segment_vao", "label_vao"):
-            if mode_draw[key] is not None:
-                mode_draw[key].release()
-                mode_draw[key] = None
-        if mode_draw["label_vbo"] is not None:
-            mode_draw["label_vbo"].release()
-            mode_draw["label_vbo"] = None
-        mode_draw["marker_count"] = 0 if markers is None else len(markers)
-        if mode_draw["marker_count"]:
-            mode_draw["marker_vao"] = gl.make_marker_vao(gl.ctx.buffer(markers.astype("f4").tobytes()))
-        mode_draw["segment_count"] = 0 if segments is None else len(segments)
-        if mode_draw["segment_count"]:
-            mode_draw["segment_vao"] = gl.make_segment_vao(gl.ctx.buffer(segments.astype("f4").tobytes()))
-        if gl.label_tex_holder["tex"] is not None:
-            gl.label_tex_holder["tex"].release()
-            gl.label_tex_holder["tex"] = None
-        mode_draw["labels"] = None
-        labels = session.mode.world_labels()
-        if labels and gl.prog_text is not None:
-            rgba, sizes, rects = build_label_atlas(labels, session.mode.label_font_size)
-            if rgba is not None:
-                tex = gl.ctx.texture((rgba.shape[1], rgba.shape[0]), 4, rgba.tobytes())
-                tex.filter = (moderngl.NEAREST, moderngl.NEAREST)
-                gl.label_tex_holder["tex"] = tex
-                mode_draw["labels"] = LabelLayout(labels, sizes, rects)
-                mode_draw["label_vbo"] = gl.ctx.buffer(reserve=max(1, len(labels)) * 6 * 4 * 4)
-                mode_draw["label_vao"] = gl.ctx.vertex_array(
-                    gl.prog_text, [(mode_draw["label_vbo"], "2f 2f", "in_pos", "in_uv")])
-
-    def rebuild_buffer(n_value, prev_ring_count=None, advancing=False):
-        """GL-side half of session.rebuild(): uploads its returned vertex
-        data into two fresh VBOs (see split_hit_normal_vertex_data's own
-        doc-comment, in draw_primitives.py, for why there are two) and
-        refreshes the HUD. Everything N-dependent (geometry/colors, HUD lines,
-        outline draws, flash triggers) is computed by the active mode's own
-        rebuild, see session.rebuild."""
-        data_normal, data_hit, count, count_hit = session.rebuild(
-            n_value, prev_ring_count=prev_ring_count, advancing=advancing, audio=audio
-        )
-        normal_bytes = data_normal.tobytes()
-        vbo_normal = gl.ctx.buffer(normal_bytes) if normal_bytes else gl.ctx.buffer(reserve=20)
-        hit_bytes = data_hit.tobytes()
-        vbo_hit = gl.ctx.buffer(hit_bytes) if hit_bytes else gl.ctx.buffer(reserve=20)
-        _upload_mode_draw_data()
-        _apply_hud_refresh()
-        return vbo_normal, vbo_hit, count, count_hit
-
-    vbo_normal, vbo_hit, ring_count, ring_count_hit = rebuild_buffer(session.n)
-    vao_normal = gl.make_ring_vao(vbo_normal)
-    vao_hit = gl.make_ring_vao(vbo_hit)
+    def framebuffer_size():
+        return glfw.get_framebuffer_size(window)
 
     def on_scroll(_window, _dx, dy):
-        # session.cam_last_mouse already IS the cursor position this needs
-        # (session.on_cursor_pos keeps it updated) -- this callback only
-        # supplies the current viewport size, which session.py has no way
-        # to read for itself (no GL/glfw dependency there by design). See
-        # zoom_to_point's own docstring for the full before/after
-        # explanation.
-        width, height = glfw.get_framebuffer_size(gl.window)
-        session.on_scroll(dy, session.cam_last_mouse, (width, height))
+        # session.cam_last_mouse is the cursor (kept by on_cursor_pos); the viewport
+        # size is the window's, which session.py cannot read.
+        session.on_scroll(dy, session.cam_last_mouse, framebuffer_size())
 
     # A left press/release pair that moved less than this many pixels is a click
     # (forwarded to the mode, see RenderSession.click), not a drag.
@@ -325,7 +257,7 @@ def _run_visualization(args, audio=None):
     def on_mouse_button(_window, button, action, _mods):
         if button == glfw.MOUSE_BUTTON_LEFT:
             session.set_dragging(action == glfw.PRESS)
-            x, y = glfw.get_cursor_pos(gl.window)
+            x, y = glfw.get_cursor_pos(window)
             if action == glfw.PRESS:
                 press_pos["xy"] = (x, y)
             elif press_pos["xy"] is not None:
@@ -334,275 +266,110 @@ def _run_visualization(args, audio=None):
                 if abs(x - px) <= click_slop_px and abs(y - py) <= click_slop_px:
                     # Cursor positions are in window coordinates; the camera works in
                     # framebuffer pixels (they differ on a scaled display).
-                    fb_w, fb_h = glfw.get_framebuffer_size(gl.window)
-                    win_w, win_h = glfw.get_window_size(gl.window)
+                    fb_w, fb_h = framebuffer_size()
+                    win_w, win_h = glfw.get_window_size(window)
                     sx = fb_w / win_w if win_w else 1.0
                     sy = fb_h / win_h if win_h else 1.0
                     session.click(x * sx, y * sy, (fb_w, fb_h))
         elif button == glfw.MOUSE_BUTTON_MIDDLE and action == glfw.PRESS:
-            # See session.recenter's own doc-comment (shared with the F11
-            # re-fit branch below, since both do the exact same thing).
-            width, height = glfw.get_framebuffer_size(gl.window)
-            session.recenter((width, height))
+            session.recenter(framebuffer_size())
 
     def on_cursor_pos(_window, x, y):
         session.on_cursor_pos(x, y)
 
-    def extend_buffer_if_needed():
-        """Thin GL-free wrapper around session.extend_buffer_if_needed() --
-        printing its returned message (if any) is the only thing left for
-        this closure to do."""
-        msg = session.extend_buffer_if_needed()
-        if msg is not None:
-            print(msg)
-
-    # LEFT/RIGHT scrub state lives on `session` (scrub_held/scrub_was_running) --
-    # see session.scrub_advance/scrub_release for the held-count/was-running
-    # bookkeeping.
-    from primeatlas.visualization.shared.window_mode import FullscreenToggle
-    fullscreen = FullscreenToggle(glfw, gl.window)
+    fullscreen = FullscreenToggle(glfw, window)
     print('F11: toggle fullscreen (auto-fits zoom to the new window size); '
           'middle-click: recenter/fit view; Esc: close visualization', flush=True)
 
-    # Live pause/resume -- opt-in (see --pipe-stdin-commands's own
-    # doc-comment). command_queue is None when the flag is off, which the
-    # main loop's pause branch below treats as "no reader running" and
-    # skips entirely -- window-close behaves as an immediate real exit.
+    # Live pause/resume -- opt-in (--pipe-stdin-commands). command_queue is None when
+    # the flag is off: a window close is then a real exit.
     command_queue = start_stdin_command_reader() if args.pipe_stdin_commands else None
 
+    key_names = _key_names(glfw)
+    actions = {glfw.PRESS: "press", glfw.REPEAT: "repeat", glfw.RELEASE: "release"}
+
     def on_key(_window, key, _scancode, action, mods):
-        if key in (glfw.KEY_LEFT, glfw.KEY_RIGHT):
-            # Handled BEFORE the PRESS/REPEAT-only filter below (unlike
-            # every other key here) because this is the one control that
-            # also needs the RELEASE event, to resume playback once
-            # scrubbing stops -- see session.scrub_advance/scrub_release's
-            # own doc-comments for the full logic, unit-tested in
-            # test_ring_viz_session.py.
-            ctrl_held = bool(mods & glfw.MOD_CONTROL)
-            if action in (glfw.PRESS, glfw.REPEAT):
-                session.scrub_advance(key == glfw.KEY_RIGHT, ctrl_held, is_first_press=(action == glfw.PRESS))
-            elif action == glfw.RELEASE:
-                msg, needs_refresh = session.scrub_release()
-                if msg is not None:
-                    print(msg)
-                if needs_refresh:
-                    # Unlike PRESS/REPEAT above, N does NOT change here, so
-                    # the main loop's own N-change branch will never fire on
-                    # its own this frame -- without this explicit refresh,
-                    # the HUD panel's [Stopped]->[Running] text would lag
-                    # behind the actual resume by up to one whole tempo_ms
-                    # tick (same reasoning as the Space/tempo-key case
-                    # below).
-                    _apply_hud_refresh()
-            return
+        command = handle_key(session, key_names.get(key), actions.get(action),
+                             ctrl=bool(mods & glfw.MOD_CONTROL), n_step=args.n_step,
+                             out=print, refresh_hud=scene.refresh_hud)
+        if command == "close":
+            glfw.set_window_should_close(window, True)
+        elif command == "fullscreen":
+            # Either direction changes the viewport, so the view is fitted again
+            # (session.recenter, as the middle click) -- unless the toggle failed
+            # (no monitor) and the size stayed.
+            before = framebuffer_size()
+            fullscreen.toggle()
+            after = framebuffer_size()
+            if after != before:
+                session.recenter(after)
 
-        if key == glfw.KEY_F11:
-            # Re-fit zoom (and recenter pan) after EITHER direction of the
-            # fullscreen transition via the SAME session.recenter() the
-            # middle-click branch above uses, since a viewport-size/
-            # aspect-ratio change makes the OLD zoom value wrong for the
-            # NEW window regardless
-            # of which way F11 just went. Measuring the framebuffer size
-            # before AND after the toggle (rather than assuming it always
-            # changes) means a toggle that fails outright (no monitors
-            # found -- see FullscreenToggle.toggle()'s own early-return
-            # paths) leaves the current view untouched instead of
-            # unexpectedly resetting it.
-            before = glfw.get_framebuffer_size(gl.window)
-            fullscreen.handle_key(key, action)
-            if action == glfw.PRESS:
-                after = glfw.get_framebuffer_size(gl.window)
-                if after != before:
-                    session.recenter(after)
-            return
-        if action not in (glfw.PRESS, glfw.REPEAT):
-            return
-        if key == glfw.KEY_ESCAPE:
-            glfw.set_window_should_close(gl.window, True)
-            return
-        step = args.n_step
-        delta = 0
-        if key == glfw.KEY_UP:
-            delta = step
-        elif key == glfw.KEY_DOWN:
-            delta = -step
-        elif key == glfw.KEY_PAGE_UP:
-            delta = step * 100
-        elif key == glfw.KEY_PAGE_DOWN:
-            delta = -step * 100
-        if delta:
-            session.bump_n(delta)
-            return
-        mode_key = {glfw.KEY_BACKSPACE: "backspace", glfw.KEY_HOME: "home"}.get(key)
-        if mode_key is not None:
-            if action == glfw.PRESS:
-                session.key(mode_key)
-            return
+    glfw.set_scroll_callback(window, on_scroll)
+    glfw.set_mouse_button_callback(window, on_mouse_button)
+    glfw.set_cursor_pos_callback(window, on_cursor_pos)
+    glfw.set_key_callback(window, on_key)
 
-        # Playback controls -- gated to PRESS only (not REPEAT), unlike the
-        # arrow keys above: these are toggle/step actions, not continuous
-        # ones, so holding Space down must not rapid-fire start/stop the
-        # way holding Up rapid-fires N jumps.
-        if action != glfw.PRESS:
-            return
-        if key == glfw.KEY_SPACE:
-            # Ports #toggleRunning exactly via session.toggle_space(): STOP
-            # always succeeds; START is refused (with a message, mirroring
-            # the JS's own "ss-info-ceiling-reached") once sequential mode
-            # has already reached the loaded ceiling.
-            msg = session.toggle_space()
-            if msg is not None:
-                print(msg)
-        elif key == glfw.KEY_R:
-            # Ports #reset exactly via session.reset() (the
-            # resetSequential()-calling half -- see this function's own
-            # module docstring "Controls:" entry for R).
-            session.reset()
-        elif key in (glfw.KEY_RIGHT_BRACKET, glfw.KEY_EQUAL):
-            # KEY_EQUAL (the unshifted '=' key, i.e. the '+' position) is
-            # accepted as an alias for KEY_RIGHT_BRACKET in case '[' / ']'
-            # don't reach this callback at all on a given keyboard layout
-            # -- '+' faster / '-' slower is also the more universal
-            # media-player convention regardless.
-            print(session.tempo_faster())
-        elif key in (glfw.KEY_LEFT_BRACKET, glfw.KEY_MINUS):
-            print(session.tempo_slower())
-
-        # Space/tempo/R changes update session state without necessarily
-        # triggering a rebuild_buffer call this same frame -- re-emit right
-        # away so the HUD panel's running/tempo fields don't lag behind a
-        # key press by up to one whole tempo_ms tick (R's own
-        # force_rebuild=True is the one exception, but re-emitting here too
-        # is harmless).
-        _apply_hud_refresh()
-
-    glfw.set_scroll_callback(gl.window, on_scroll)
-    glfw.set_mouse_button_callback(gl.window, on_mouse_button)
-    glfw.set_cursor_pos_callback(gl.window, on_cursor_pos)
-    glfw.set_key_callback(gl.window, on_key)
-
-    last_n = session.n
     frame_count = 0
     fps_t0 = time.perf_counter()
-    last_tick_time = time.perf_counter()
-
-    while not glfw.window_should_close(gl.window):
-        glfw.poll_events()
-
-        # Live pause/resume -- only reachable with command_queue set
-        # (--pipe-stdin-commands, see its own doc-comment). A window-close
-        # request (Esc, titlebar X, or an OS
-        # close) is intercepted HERE instead of being allowed to fall
-        # through to the loop's own exit condition: we cancel the close,
-        # hide the window, print a PAUSED marker line rings_tab.py's
-        # _poll_queue recognizes (mirrors the existing HUD_STATE: prefix
-        # convention), and idle -- still pumping the OS message loop via
-        # wait_events_timeout so Windows doesn't mark it "Not Responding",
-        # but doing zero rendering/audio work -- until either a "RESUME"
-        # line arrives (show the window again, print RESUMED, fall through
-        # to the normal frame below with everything -- session, playback,
-        # audio state -- untouched since none of it was ever torn down) or
-        # stdin hits EOF (the __STDIN_CLOSED__ sentinel -- the Tkinter side
-        # is gone, e.g. an explicit Reset already called proc.terminate(),
-        # or Tkinter itself exited -- in which case there is no one left
-        # to send RESUME, so let the real exit happen by leaving
-        # window_should_close(window) True and breaking out of this
-        # sub-loop; the outer while's own condition then ends the process).
-        if command_queue is not None and glfw.window_should_close(gl.window):
-            glfw.set_window_should_close(gl.window, False)
-            if not fullscreen.hide_for_pause():
-                print("Could not leave fullscreen; window remains visible", flush=True)
+    try:
+        while not glfw.window_should_close(window):
+            glfw.poll_events()
+            if command_queue is not None and glfw.window_should_close(window):
+                if _pause(glfw, window, fullscreen, command_queue):
+                    break
                 continue
-            print("RING_VIZ_PAUSED", flush=True)
-            paused = True
-            while paused:
-                glfw.wait_events_timeout(0.2)
-                try:
-                    while True:
-                        cmd = command_queue.get_nowait()
-                        if cmd == "RESUME":
-                            paused = False
-                        elif cmd == "__STDIN_CLOSED__":
-                            glfw.set_window_should_close(gl.window, True)
-                            paused = False
-                except queue.Empty:
-                    pass
-            if glfw.window_should_close(gl.window):
-                break
-            fullscreen.show_after_pause()
-            print("RING_VIZ_RESUMED", flush=True)
-            continue
 
-        # Checked BEFORE the playback-tick block below, every frame: if N
-        # has closed to within buffer_margin of the loaded ceiling, extend
-        # the buffer now so tick_next_n's own ceiling check (right below)
-        # essentially never actually fires for an archive that still has
-        # more data to give.
-        extend_buffer_if_needed()
+            scene.step(time.perf_counter())
+            gl.ctx.screen.use()
+            scene.draw(framebuffer_size())
+            glfw.swap_buffers(window)
 
-        # Playback loop -- ports #tick's own setTimeout(tempoMs)-based
-        # scheduling as a plain elapsed-time check against wall-clock time
-        # (this loop already runs every frame uncapped -- see
-        # glfw.swap_interval(0) above -- so there is no separate timer
-        # callback to install, just a gate on how often the N-advance
-        # actually fires). session.tick()'s own should_stop covers
-        # sequential mode reaching its ceiling (mirrors #tick's own ceiling
-        # check, which STOPS rather than advancing past it) -- now the
-        # rarely-exercised fallback for an archive that has genuinely run
-        # out of data (session.extend_exhausted), not the normal outcome of
-        # a long sequential playback run.
-        if session.playback_running:
-            now_tick = time.perf_counter()
-            if (now_tick - last_tick_time) * 1000.0 >= session.tempo_ms:
-                last_tick_time = now_tick
-                should_stop = session.tick()
-                if should_stop:
-                    print("Playback stopped: N reached the loaded ceiling")
-                    # N itself doesn't change on this branch, so no
-                    # rebuild_buffer call (and thus no HUD refresh) happens
-                    # this frame -- emit directly so the panel's "running"
-                    # field flips to stopped immediately instead of looking
-                    # stuck on the last real tick's snapshot.
-                    _apply_hud_refresh()
+            frame_count += 1
+            now = time.perf_counter()
+            if now - fps_t0 >= 0.5:
+                fps = frame_count / (now - fps_t0)
+                glfw.set_window_title(
+                    window, f"{session.mode.window_title}  N={number_format.whole(scene.last_n)}  "
+                            f"{session.mode.count_label}={number_format.whole(session.hud_count)}  "
+                            f"fps={number_format.decimal(fps, 1)}")
+                frame_count = 0
+                fps_t0 = now
+    finally:
+        scene.release()
+        glfw.terminate()
 
-        if session.n != last_n or session.n_force_rebuild:
-            last_n = session.n
-            advancing = session.n_advancing
-            vbo_normal, vbo_hit, new_ring_count, new_ring_count_hit = rebuild_buffer(
-                last_n, prev_ring_count=ring_count, advancing=advancing
-            )
-            ring_count = new_ring_count
-            ring_count_hit = new_ring_count_hit
-            vao_normal = gl.make_ring_vao(vbo_normal)
-            vao_hit = gl.make_ring_vao(vbo_hit)
-            session.n_advancing = False
-            session.n_force_rebuild = False
-            session.view_dirty = False
-        elif session.view_dirty:
-            # The mode used a drag (e.g. the sphere's rotation): only its draw data
-            # changes, the HUD and the ring buffers stay.
-            session.view_dirty = False
-            session.mode.reproject()
-            _upload_mode_draw_data()
 
-        width, height = glfw.get_framebuffer_size(gl.window)
-        draw_frame(gl, session, mode_draw, args.point_size, (width, height),
-                   vao_normal, vao_hit, ring_count, ring_count_hit)
-
-        glfw.swap_buffers(gl.window)
-
-        frame_count += 1
-        now = time.perf_counter()
-        if now - fps_t0 >= 0.5:
-            fps = frame_count / (now - fps_t0)
-            glfw.set_window_title(
-                gl.window, f"{session.mode.window_title}  N={number_format.whole(last_n)}  "
-                           f"{session.mode.count_label}={number_format.whole(session.hud_count)}  fps={number_format.decimal(fps, 1)}"
-            )
-            frame_count = 0
-            fps_t0 = now
-
-    glfw.terminate()
+def _pause(glfw, window, fullscreen, command_queue):
+    """A close request with --pipe-stdin-commands: the close is cancelled, the window
+    hidden, "RING_VIZ_PAUSED" printed (rings_tab.py's _poll_queue reads it), and the
+    process idles -- pumping the OS message loop so Windows does not mark it "Not
+    Responding", no rendering or audio -- until "RESUME" (the window shown again,
+    "RING_VIZ_RESUMED"; session, playback and audio untouched) or stdin's end
+    (__STDIN_CLOSED__: the Tkinter side is gone, nobody can resume). Returns True when
+    the process should exit."""
+    glfw.set_window_should_close(window, False)
+    if not fullscreen.hide_for_pause():
+        print("Could not leave fullscreen; window remains visible", flush=True)
+        return False
+    print("RING_VIZ_PAUSED", flush=True)
+    paused = True
+    while paused:
+        glfw.wait_events_timeout(0.2)
+        try:
+            while True:
+                cmd = command_queue.get_nowait()
+                if cmd == "RESUME":
+                    paused = False
+                elif cmd == "__STDIN_CLOSED__":
+                    glfw.set_window_should_close(window, True)
+                    paused = False
+        except queue.Empty:
+            pass
+    if glfw.window_should_close(window):
+        return True
+    fullscreen.show_after_pause()
+    print("RING_VIZ_RESUMED", flush=True)
+    return False
 
 
 def main():

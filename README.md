@@ -2091,10 +2091,19 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               launcher base class
     renderer.py                  moderngl/GLFW window/main-loop entrypoint, run as a plain
                               script path (see its own docstring) -- the sys.path
-                              bootstrap, the GLFW window, its callbacks and main loop;
-                              every mode-specific step (CLI arguments, launch
-                              preparation, geometry, overlays, HUD lines) is delegated
-                              to the active mode
+                              bootstrap, the GLFW window, its mouse callbacks, the
+                              pause protocol and main loop; every mode-specific step
+                              (CLI arguments, launch preparation, geometry, overlays,
+                              HUD lines) is delegated to the active mode
+    scene.py                     Scene: one visualization's GPU state (ring buffers, the
+                              mode's draw data, HUD texture) and frame step with no
+                              window -- step(now) extends the buffer, ticks playback,
+                              rebuilds on a change of N; draw(size) draws into the bound
+                              framebuffer; replaced GPU objects are released; no GLFW
+                              (unitTests/test_scene.py)
+    renderer_input.py            the window's keys by name (no GLFW): handle_key() turns
+                              a key and press/repeat/release into session actions
+                              (unitTests/test_renderer_input.py)
     renderer_cli.py              renderer.py's command line: build_parser() (generic
                               arguments, each mode's own; also read by
                               tools/gen_design_parameters.py), fail-fast validation
@@ -2162,8 +2171,10 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               the empty-storage "generate a range first?" dialog
                               (_ask_generate_range/_offer_storage_fill, parse_generate_range);
                               a sub-tab supplies its own form, argv and LOCALE_PREFIX
-    gl_setup.py                   GLResources: window/context/shader-program/VAO/VBO
-                              creation -- the one piece that is NOT GL-free. The
+    gl_setup.py                   create_window() (the GLFW window and its context) and
+                              setup_gl_resources(ctx, args) -> GLResources: every
+                              shader program and fixed VAO/VBO on any moderngl context,
+                              the window's or one with no window. The
                               axis-boundary VAO reuses the outline program over a fixed
                               2-vertex buffer (line mode's curved-axis marker); the
                               segment and striped-marker programs (make_segment_vao/

@@ -1,17 +1,14 @@
 """
-gl_setup.py -- window/context/shader-program/VAO/VBO creation for
-primeatlas/visualization/shared/renderer.py's `_run_visualization`.
+gl_setup.py -- the GLFW window and the shader programs/VAOs/VBOs a visualization draws
+with.
 
-The one piece that cannot be GL-free (unlike draw_primitives.py/hud_text.py/playback.py/
-session.py): creating a window, an OpenGL context, and every shader program/VAO/VBO
-is GL-bound, one-time, sequential setup. Kept apart from _run_visualization so "which
-GL objects exist and how they are wired at startup" is separate from "what happens
-every frame"; it still needs a real display/GPU to test.
-
-setup_gl_resources(args) returns a single GLResources instance bundling every created
-object (window, ctx, prog, hit_point_size, prog_outline, unit_circle_vao, prog_screen,
-marker_triangle_vbo/vao, marker_line_vbo/vao, flash_quad_vbo/vao, prog_text,
-hud_quad_vbo/vao, hud_tex_holder, prog_segment, prog_marker, label_tex_holder).
+create_window(args, title) opens the window and makes its OpenGL 3.3 context current;
+setup_gl_resources(ctx, args) builds every program and fixed buffer on any moderngl
+context -- the window's, or one with no window (a test, an export) -- and returns them
+as one GLResources (ctx, prog, hit_point_size, prog_outline, unit_circle_vao,
+prog_screen, marker_triangle_vbo/vao, marker_line_vbo/vao, flash_quad_vbo/vao,
+prog_text, hud_quad_vbo/vao, hud_tex_holder, prog_segment, prog_marker,
+label_tex_holder). One-time, GL-bound setup; scene.py does the per-frame work.
 """
 
 from primeatlas.visualization.shared.shaders import (
@@ -36,18 +33,14 @@ from primeatlas.core.app_icon import glfw_icon_images, set_app_user_model_id
 
 
 class GLResources:
-    """Plain bag of every GL object _run_visualization's main loop and
-    callbacks need, created once at startup by setup_gl_resources(). No
-    behavior of its own beyond make_ring_vao() (see that method's own
-    doc-comment for why it lives here rather than as a bare module
-    function)."""
+    """Plain bag of every GL object a Scene draws with, created once by
+    setup_gl_resources(). No behavior of its own beyond the make_*_vao() helpers."""
 
-    def __init__(self, window, ctx, prog, hit_point_size, prog_outline,
+    def __init__(self, ctx, prog, hit_point_size, prog_outline,
                  unit_circle_vao, axis_boundary_vao, prog_screen, marker_triangle_vbo,
                  marker_triangle_vao, marker_line_vbo, marker_line_vao,
                  flash_quad_vbo, flash_quad_vao, prog_text, hud_quad_vbo,
                  hud_quad_vao, prog_segment, prog_marker):
-        self.window = window
         self.ctx = ctx
         self.prog = prog
         self.hit_point_size = hit_point_size
@@ -64,12 +57,8 @@ class GLResources:
         self.prog_text = prog_text
         self.hud_quad_vbo = hud_quad_vbo
         self.hud_quad_vao = hud_quad_vao
-        # Holds the current on-canvas HUD texture (None until the first
-        # refresh, and whenever Pillow isn't installed or there's nothing to
-        # draw). Kept as a plain dict (not a bare attribute) since callers
-        # rely on sharing this same mutable dict handle across closures
-        # without a `nonlocal` declaration; changing the shape would require
-        # touching every call site for no behavioral gain.
+        # The current on-canvas HUD texture (None until the first refresh, and
+        # whenever Pillow isn't installed or there's nothing to draw).
         self.hud_tex_holder = {"tex": None}
         self.prog_segment = prog_segment
         self.prog_marker = prog_marker
@@ -81,7 +70,7 @@ class GLResources:
         """(Re)creates the normal/hit VAO pair (see split_hit_normal_
         vertex_data's own doc-comment, in draw_primitives.py, for why there
         are two) from a fresh VBO -- called once at startup and again on
-        every N-change rebuild in the main loop. The single place that
+        every N-change rebuild (scene.py). The single place that
         vertex-format string ("2f 3f", "in_pos", "in_color") is written."""
         return self.ctx.vertex_array(self.prog, [(vbo, "2f 3f", "in_pos", "in_color")])
 
@@ -98,12 +87,11 @@ class GLResources:
         )])
 
 
-def setup_gl_resources(args, window_title="PrimeAtlas -- Ring visualization"):
-    """Creates the GLFW window (titled `window_title`), the moderngl context, and every
-    shader program/VAO/VBO _run_visualization's main loop and callbacks need,
-    returned as attributes of one GLResources instance."""
+def create_window(args, window_title="PrimeAtlas -- Ring visualization", visible=True):
+    """Opens the GLFW window (args.width x args.height, centered, the app icon) with an
+    OpenGL 3.3 core context made current, swap interval 0. glfw is initialized here;
+    the caller terminates it."""
     import glfw
-    import moderngl
 
     if not glfw.init():
         raise RuntimeError("glfw.init() failed -- no display available on this machine?")
@@ -112,6 +100,7 @@ def setup_gl_resources(args, window_title="PrimeAtlas -- Ring visualization"):
     glfw.window_hint(glfw.CONTEXT_VERSION_MINOR, 3)
     glfw.window_hint(glfw.OPENGL_PROFILE, glfw.OPENGL_CORE_PROFILE)
     glfw.window_hint(glfw.OPENGL_FORWARD_COMPAT, True)
+    glfw.window_hint(glfw.VISIBLE, bool(visible))
 
     # A separate process from the GUI: set the same AppUserModelID before the window exists,
     # so the taskbar shows the PrimeAtlas icon (grouped with the main window), not Python's.
@@ -129,8 +118,14 @@ def setup_gl_resources(args, window_title="PrimeAtlas -- Ring visualization"):
     center_glfw_window(glfw, window)
     glfw.make_context_current(window)
     glfw.swap_interval(0)  # uncapped, so the title FPS reflects real cost, not vsync
+    return window
 
-    ctx = moderngl.create_context()
+
+def setup_gl_resources(ctx, args):
+    """Every shader program and fixed buffer a Scene draws with, on `ctx` (blending and
+    program point size enabled), as one GLResources."""
+    import moderngl
+
     ctx.enable(moderngl.BLEND)
     ctx.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
     # In an OpenGL 3.3 CORE PROFILE context, writing gl_PointSize from the
@@ -239,7 +234,7 @@ def setup_gl_resources(args, window_title="PrimeAtlas -- Ring visualization"):
     prog_marker = ctx.program(vertex_shader=MARKER_VERTEX_SHADER, fragment_shader=MARKER_FRAGMENT_SHADER)
 
     return GLResources(
-        window=window, ctx=ctx, prog=prog, hit_point_size=hit_point_size,
+        ctx=ctx, prog=prog, hit_point_size=hit_point_size,
         prog_outline=prog_outline, unit_circle_vao=unit_circle_vao,
         axis_boundary_vao=axis_boundary_vao,
         prog_screen=prog_screen, marker_triangle_vbo=marker_triangle_vbo,
