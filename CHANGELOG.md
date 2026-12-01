@@ -532,6 +532,20 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   przewracają stronę tego piętra i czynią je piętrem pokazanym w nawigacji. Poprawka: zwinięcie
   piętra w Benchmarku zostawiało jego przebiegi w pamięci.
 
+### +29 — Visualizations: no graphics memory left behind while N changes
+
+- English: Fix: every change of N in a visualization (each playback tick, arrow or page
+  key) left the previous point buffers on the graphics card, so a long playback kept
+  taking graphics memory until the window closed; they are now freed. A mode that refuses
+  to open (Line whose range did not load) no longer flashes an empty window first. The window
+  draws through a scene that also renders without a window, the base for a video export.
+- Polski: Poprawka: każda zmiana N w wizualizacji (każdy krok odtwarzania, strzałka czy
+  klawisz strony) zostawiała poprzednie bufory punktów na karcie graficznej, więc długie
+  odtwarzanie zajmowało pamięć karty aż do zamknięcia okna; teraz są zwalniane. Tryb,
+  który odmawia otwarcia (Linia, której zakres się nie wczytał), nie pokazuje już na chwilę
+  pustego okna. Okno rysuje przez scenę, która rysuje też bez okna, co jest podstawą eksportu
+  wideo.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

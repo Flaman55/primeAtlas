@@ -9,7 +9,7 @@ exchange state with it over stdout (HUD JSON) and stdin (RESUME).
 | Part | Files |
 |---|---|
 | Registry | `primeatlas/visualization/mode_registry.py` (`MODES`: rings, line, tree, assembly, sphere, sphere_fibers) |
-| Shared renderer | `shared/renderer.py`, `renderer_cli.py`, `renderer_launch.py`, `renderer_frame.py`, `session.py`, `sources.py`, `range_data.py`, `playback.py`, `hud_text.py`, `draw_primitives.py`, `audio.py`, `stdin_commands.py`, `gl_setup.py`, `viz_tab_base.py`, `viz_const.py` (the fields' ceilings) |
+| Shared renderer | `shared/renderer.py` (window, mouse, pause protocol, main loop), `scene.py` (`Scene`: GPU state and frame step with no window, `step(now)`, `draw(size)`), `renderer_input.py` (keys by name, no GLFW), `renderer_cli.py`, `renderer_launch.py`, `renderer_frame.py`, `session.py`, `sources.py`, `range_data.py`, `playback.py`, `hud_text.py`, `draw_primitives.py`, `audio.py`, `stdin_commands.py`, `gl_setup.py`, `viz_tab_base.py`, `viz_const.py` (the fields' ceilings) |
 | Rings | `rings/rings_tab.py`, `rings/rings_argv.py` (renderer argv), `rings/pattern_source.py` (line mode's pattern switch), `rings/ring/` (geometry, windows, anchors, colors, resonance, tracked, draw, HUD), `rings/line/` (line mode, k-tuple pattern seek) |
 | Tree and assembly | `tree/`, `assembly/` |
 | Sphere | `sphere/` (rings and fibers modes) |
