@@ -513,6 +513,25 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   name” przy następnej zmianie rozmiaru okna; układ o nim zapomina, a pozostałe teksty na
   stronie dalej się zawijają.
 
+### +28 — One page navigation in every paged list
+
+- English: Every paged list works the same way: Prime numbers (floors and preview),
+  Constellations Storage and Records (rows and hit-file pages), Benchmark and the Goldbach
+  windows (old base, rows, decomposition list). The navigation always reads Previous, Next,
+  "Page X / Y", then "Page:", the field and Go; Benchmark showed the page count between the
+  buttons and the Goldbach windows had no "Page:". Closing a Storage floor now drops its rows
+  like the other floor trees, and in the Benchmark table left/right on a run turns that floor's
+  page and makes it the floor the navigation shows. Fix: closing a Benchmark floor left its runs
+  remembered.
+- Polski: Każda stronicowana lista działa tak samo: Liczby pierwsze (piętra i podgląd),
+  Konstelacje Magazyn i Rekordy (wiersze i strony pliku), Benchmark i okna Goldbacha (stara
+  baza, wiersze, lista rozkładów). Nawigacja to zawsze Poprzednia, Następna, „Strona X / Y”,
+  potem „Strona:”, pole i Idź; Benchmark pokazywał liczbę stron między przyciskami, a okna
+  Goldbacha nie miały „Strona:”. Zwinięcie piętra w Magazynie zrzuca teraz jego wiersze jak w
+  pozostałych drzewach pięter, a w tabeli Benchmarku strzałki lewo/prawo na przebiegu
+  przewracają stronę tego piętra i czynią je piętrem pokazanym w nawigacji. Poprawka: zwinięcie
+  piętra w Benchmarku zostawiało jego przebiegi w pamięci.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

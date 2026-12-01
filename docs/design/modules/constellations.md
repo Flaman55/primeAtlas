@@ -25,8 +25,13 @@ Reads hit files and `PAGES_META.json` written by `constellation/` and `prime_sie
 never writes them.
 
 Storage sub-tab layout: the tree pane keeps a third of the width (`core/widgets.keep_sash_share`)
-across window resizes, the detail pane never narrower than its page navs' widest group (a nav's page jump group goes under its buttons while the row is too narrow, `core/widgets.add_page_nav_row`); a sash drag sets the
+across window resizes, the detail pane never narrower than its page navs' widest group (a nav's page jump group goes under its buttons while the row is too narrow, `core/pager.Pager.nav_row`); a sash drag sets the
 share, so a window made narrow and wide again shows the same split.
+
+The Storage floor tree is a `core/pager.FloorPages` with no page nav (a floor's rows are its few
+k groups, not a long list): opening a floor lists its k groups and patterns, closing it drops
+them. The hit rows and the hit-file pages each have the app's page nav (`core/pager`); a new
+hit-file page starts its rows at page 1. Records' detail rows and hit-file pages work the same.
 
 Density: a floor's covered spans come from its done windows (`DONE_WINDOWS.txt` /
 `CHECKPOINT.txt`). A done window spans from its first prime to the next window's first prime

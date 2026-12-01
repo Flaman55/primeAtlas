@@ -141,8 +141,7 @@ def _tab(rows, portal, root):
         writer.writerows(rows)
     fresh_ui_store()
     tab = benchmark_tab.BenchmarkTab(root, lambda: portal, tk.StringVar(master=root),
-                                     Translator("en"), lambda *a, **k: None,
-                                     palette_for("light"))
+                                     Translator("en"), palette_for("light"))
     tab.pack(fill="both", expand=True)
     root.geometry("1000x800")
     tab.reload_benchmark_log()

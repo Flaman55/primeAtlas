@@ -452,7 +452,7 @@ class TabTests(unittest.TestCase):
                 fresh_ui_store()
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.pack()
                 tab.reload_benchmark_log()
                 tab._hidden_lines = _all_hidden()

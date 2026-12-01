@@ -511,7 +511,7 @@ class TabPinTests(unittest.TestCase):
                 fresh_ui_store()
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.pack()
                 tab._post_menu = lambda entries, x, y: menus.append(entries)
                 tab.reload_benchmark_log()
@@ -633,7 +633,7 @@ class TabTests(unittest.TestCase):
                 fresh_ui_store()
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.pack()
                 tab.reload_benchmark_log()
 
@@ -813,7 +813,7 @@ class RamChartTests(unittest.TestCase):
                 fresh_ui_store()
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.pack()
                 tab.reload_benchmark_log()
                 root.update()
@@ -862,7 +862,7 @@ class RamChartTests(unittest.TestCase):
                 page = ScrollablePage(root)
                 tab = benchmark_tab.BenchmarkTab(
                     page.body, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.pack()
                 tab.reload_benchmark_log()
                 root.update()

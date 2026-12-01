@@ -365,7 +365,7 @@ def part_g():
             tree = tab.benchmark_tree
             node = tree.get_children("")[0]
             tree.item(node, open=True)
-            tab._populate_benchmark_floor_node(node)
+            tab.benchmark_floors.populate(node)
             app.update()
             items = [i for i in tree.get_children(node) if "row" in tree.item(i, "tags")]
             by_label = {tree.item(i, "values")[tc.TREE_COLUMNS.index("machine")]: i
@@ -413,7 +413,7 @@ def part_g():
             with open(mf.path(tmp), "w", encoding="utf-8") as f:
                 f.write("{broken")
             tab.reload_benchmark_log()
-            tab._populate_benchmark_floor_node(tree.get_children("")[0])
+            tab.benchmark_floors.populate(tree.get_children("")[0])
             app.update()
             items = [i for i in tree.get_children(tree.get_children("")[0])
                      if "row" in tree.item(i, "tags")]

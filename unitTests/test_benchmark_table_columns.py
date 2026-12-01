@@ -434,7 +434,7 @@ def part_e():
             check(tree.heading("sieve_nps", "text") == tab.T(tc.header_key("sieve_nps")),
                   "tree heading translated")
             node = tree.get_children("")[0]
-            tab._populate_benchmark_floor_node(node)
+            tab.benchmark_floors.populate(node)
             stat_item, run_item = tree.get_children(node)[:2]
             check(tree.item(run_item, "text") == PIPELINE["run_timestamp_utc"],
                   f"#0 is the timestamp alone ({tree.item(run_item, 'text')!r})")

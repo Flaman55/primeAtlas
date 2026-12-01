@@ -255,7 +255,7 @@ class TabColorMenuTests(_StoreCase):
             try:
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("dark"))
+                    palette_for("dark"))
                 tab.pack()
                 tab._post_menu = lambda entries, x, y: menus.append(entries)
                 tab.reload_benchmark_log()

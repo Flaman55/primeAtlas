@@ -7,7 +7,6 @@ from tkinter import ttk
 
 from primeatlas.app import app_const as _const
 from primeatlas.app import app_dynamic as _dyn
-from primeatlas.app.paging import update_nav_controls
 from primeatlas.generation.quick_number import _eval_quick_number
 
 
@@ -92,7 +91,6 @@ class ResearchSectionMixin:
         self.research_goldbach_tab_widget = ResearchGoldbachTab(
             self._scroll_body("research_goldbach_tab"), get_portal_folder=lambda: _dyn.PORTAL_FOLDER,
             status_var=self.status, translator=_dyn.TRANSLATOR,
-            update_nav_controls=update_nav_controls,
             eval_quick_number=_eval_quick_number, page_size=_const.PAGE_SIZE,
             totals_progress=self.totals_progress,
             offer_generate_missing_range=self._goldbach_offer_generate_missing_range)

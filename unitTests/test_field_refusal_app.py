@@ -376,33 +376,35 @@ def research_cases(h, app):
                      [gold.goldbach_n_entry, od], foreign=[gold.goldbach_viz_decompose_entry])
     passed &= h.case("Goldbach window Check", gold._on_goldbach_viz_refresh, [do, od],
                      foreign=[gold.goldbach_n_entry])
+    rows, chips = gold.viz_row_pager, gold.viz_chip_pager
     gold._goldbach_viz_current_n = 1000
-    gold._goldbach_viz_row_page = 1
-    passed &= h.case("Goldbach rows Previous", gold._on_goldbach_viz_row_prev, [od],
-                     foreign=[do])
-    passed &= check(gold._goldbach_viz_row_page == 1,
-                    "Goldbach rows Previous: a refusal keeps the page")
-    passed &= h.case("Goldbach rows Next", gold._on_goldbach_viz_row_next, [od])
-    passed &= check(gold._goldbach_viz_row_page == 1,
-                    "Goldbach rows Next: a refusal keeps the page")
-    passed &= h.case("Goldbach rows Go", gold._on_goldbach_viz_row_goto,
-                     [gold.goldbach_viz_row_goto_entry, od],
-                     foreign=[gold.goldbach_viz_chip_goto_entry])
-    passed &= h.case("Goldbach old base Go", gold._on_goldbach_viz_chip_goto,
-                     [gold.goldbach_viz_chip_goto_entry], foreign=[od])
+    rows.mark(1, 3)
+    chips.mark(0, 3)
+    passed &= h.case("Goldbach rows Previous", rows.prev, [od], foreign=[do])
+    passed &= check(rows.page == 1, "Goldbach rows Previous: a refusal keeps the page")
+    passed &= h.case("Goldbach rows Next", rows.next, [od])
+    passed &= check(rows.page == 1, "Goldbach rows Next: a refusal keeps the page")
+    passed &= h.case("Goldbach rows Go", rows.goto_button.invoke, [rows.goto_entry, od],
+                     foreign=[chips.goto_entry])
+    passed &= h.case("Goldbach old base Go", chips.goto_button.invoke, [chips.goto_entry],
+                     foreign=[od])
     gold._goldbach_viz_last_result = {"pmax": 997}
     passed &= h.case("Goldbach decompose", gold._on_goldbach_viz_decompose,
                      [gold.goldbach_viz_decompose_entry], foreign=[od])
     gold._goldbach_viz_last_result = None
     gold._goldbach_viz_current_n = None
-    gold._goldbach_viz_row_page = 0
+    rows.clear()
+    chips.clear()
 
     gold._goldbach_ensure_decompose_window()
     h.app.update()
     gold._goldbach_decompose_current_n = 1012
     gold._goldbach_decompose_current_pmax = 997
-    passed &= h.case("Goldbach decomposition list Go", gold._on_goldbach_decompose_goto,
-                     [gold.goldbach_decompose_goto_entry], foreign=[od])
+    nav = gold.decompose_pager
+    nav.mark(0, 3)
+    passed &= h.case("Goldbach decomposition list Go", nav.goto_button.invoke,
+                     [nav.goto_entry], foreign=[od])
+    nav.clear()
     gold._goldbach_decompose_current_n = None
     return passed
 
@@ -425,9 +427,9 @@ def research_minimum_checks(app):
             ("Goldbach window from", gold.goldbach_viz_range_from_entry, 4),
             ("Goldbach window to", gold.goldbach_viz_n_entry, 2),
             ("Goldbach decompose", gold.goldbach_viz_decompose_entry, 4),
-            ("Goldbach rows Go", gold.goldbach_viz_row_goto_entry, 1),
-            ("Goldbach old base Go", gold.goldbach_viz_chip_goto_entry, 1),
-            ("Goldbach decomposition list Go", gold.goldbach_decompose_goto_entry, 1)]
+            ("Goldbach rows Go", gold.viz_row_pager.goto_entry, 1),
+            ("Goldbach old base Go", gold.viz_chip_pager.goto_entry, 1),
+            ("Goldbach decomposition list Go", gold.decompose_pager.goto_entry, 1)]
     def problem(entry, text):
         _set_text(entry, text)
         entry.number_field.refresh(at_once=True)

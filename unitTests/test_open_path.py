@@ -206,7 +206,7 @@ class BenchmarkTabTests(unittest.TestCase):
         fresh_ui_store()
         self.tab = benchmark_tab.BenchmarkTab(
             self.root, lambda: self.portal.name, tk.StringVar(master=self.root), T,
-            lambda *a, **k: None, palette_for("light"))
+            palette_for("light"))
         self.tab.pack()
         self.saved = []
         self._show_saved = open_path.show_saved

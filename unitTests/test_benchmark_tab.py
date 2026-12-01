@@ -55,7 +55,7 @@ import tempfile
 import time
 import tkinter as tk
 import tkinter.messagebox
-from tkinter import filedialog
+from tkinter import filedialog, ttk
 
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 _REPO_ROOT = os.path.dirname(_SCRIPT_DIR)
@@ -211,26 +211,32 @@ def main():
         check(node_for_floor3 is not None, "a floor node whose label starts with '10p3' exists")
 
         # --- pagination: expand floor 10p3 (250 rows -> 2 pages of 200) -------------
-        widget._populate_benchmark_floor_node(node_for_floor3)
-        widget._set_active_benchmark_node(node_for_floor3)
-        state = widget._benchmark_floor_state[node_for_floor3]
+        widget.benchmark_tree.focus(node_for_floor3)
+        widget._on_benchmark_tree_open(None)
+        floors = widget.benchmark_floors
+        nav = floors.pager
+        state = floors.state[node_for_floor3]
+        check(floors.active == node_for_floor3, "opening a floor makes it the active floor")
+        group = nav.prev_btn.master.pack_slaves()
+        check(group[:2] == [nav.prev_btn, nav.next_btn] and isinstance(group[2], ttk.Label),
+              "the nav reads Prev, Next, then the page count")
         check(state["total_pages"] == 2,
               f"250 rows at BENCHMARK_PAGE_SIZE=200 gives exactly 2 pages (got {state['total_pages']})")
         check(state["page"] == 0, f"floor starts on page 0 (got {state['page']})")
-        check(str(widget.benchmark_prev_btn["state"]) == "disabled",
+        check(str(nav.prev_btn["state"]) == "disabled",
               "Prev is disabled on page 1/2")
-        check(str(widget.benchmark_next_btn["state"]) == "normal",
+        check(str(nav.next_btn["state"]) == "normal",
               "Next is enabled on page 1/2 (a second page exists)")
         # Page 0 shows 1 stats row + 200 data rows.
         page0_children = widget.benchmark_tree.get_children(node_for_floor3)
         check(len(page0_children) == 201,
               f"page 0 shows the stats row plus 200 data rows (got {len(page0_children)})")
 
-        widget._next_benchmark_page()
-        check(state["page"] == 1, f"_next_benchmark_page() advanced to page 1 (got {state['page']})")
-        check(str(widget.benchmark_next_btn["state"]) == "disabled",
+        nav.next_btn.invoke()
+        check(state["page"] == 1, f"Next advanced to page 1 (got {state['page']})")
+        check(str(nav.next_btn["state"]) == "disabled",
               "Next is disabled on the last page")
-        check(str(widget.benchmark_prev_btn["state"]) == "normal",
+        check(str(nav.prev_btn["state"]) == "normal",
               "Prev is enabled once off page 1/2")
         page1_children = widget.benchmark_tree.get_children(node_for_floor3)
         check(len(page1_children) == 51,
@@ -246,22 +252,32 @@ def main():
         check(str(data_values[columns.index("windows")]).startswith("10 ("),
               "a column the run has shows its value")
 
-        widget._prev_benchmark_page()
-        check(state["page"] == 0, f"_prev_benchmark_page() went back to page 0 (got {state['page']})")
+        nav.prev_btn.invoke()
+        check(state["page"] == 0, f"Prev went back to page 0 (got {state['page']})")
 
-        widget.benchmark_goto_entry.delete(0, "end")
-        widget.benchmark_goto_entry.insert(0, "2")
-        widget._goto_benchmark_page()
-        check(state["page"] == 1, f"_goto_benchmark_page('2') landed on page index 1 (got {state['page']})")
+        nav.goto_entry.delete(0, "end")
+        nav.goto_entry.insert(0, "2")
+        nav.goto_button.invoke()
+        check(state["page"] == 1, f"Go '2' landed on page index 1 (got {state['page']})")
+        nav.goto_entry.delete(0, "end")
+        nav.goto_entry.insert(0, "3")
+        nav.goto_button.invoke()
+        check(state["page"] == 1 and shown, "Go '3' of 2 pages is refused with a dialog")
+        shown.clear()
 
         # Collapsing drops the cached page state, same lifecycle as the primes tab.
         # _on_benchmark_tree_close() reads the currently-focused item rather than taking
         # one as an argument (it's bound to the real <<TreeviewClose>> event), so focus()
         # is set explicitly first to drive it the same way a real collapse click would.
+        rows_shown = list(widget.benchmark_tree.get_children(node_for_floor3))
         widget.benchmark_tree.focus(node_for_floor3)
         widget._on_benchmark_tree_close(None)
-        check(node_for_floor3 not in widget._benchmark_floor_state,
+        check(node_for_floor3 not in floors.state,
               "closing the floor node drops its cached page state")
+        check(not any(item in widget._tree_item_rows for item in rows_shown),
+              "closing the floor forgets its run rows")
+        check(floors.active is None and nav.label.get() == "",
+              "closing the active floor clears the nav")
 
         # --- PDF export: bypass the real file dialog, like the other export tests --
         pdf_path = os.path.join(tmp_portal, "benchmark_report_test.pdf")

@@ -15,10 +15,8 @@ GOLDBACH_CASCADE_ROW_CAP = GOLDBACH_VIZ_ROWS_PER_COL * GOLDBACH_VIZ_MAX_COLS
     # PAGE SIZE for the per-n decomposition rows, one backend goldbach_window_rows()
     # call per page (see row_offset there) -- the coverage verdict and counterexample
     # list are always computed over the FULL window regardless of which page is
-    # requested. Prev/Next buttons in the Visualize window (goldbach_viz_section.py's
-    # _on_goldbach_viz_row_prev/_next) step through pages of this size, matching the
-    # pagination pattern used elsewhere for large lists (Primes tab preview,
-    # benchmark log, etc. -- see _update_nav_controls).
+    # requested. The Visualize window's rows page nav (goldbach_viz_section.py's
+    # _turn_viz_rows, a core.pager.Pager) steps through pages of this size.
 GOLDBACH_DECOMPOSE_ROW_CAP = 300  # defensive cap on how many (p, q) pairs the "Decompose
     # number" detail window displays per page: goldbach_worker_section.py pages
     # goldbach_all_decompositions by it, and goldbach_decompose_section.py's

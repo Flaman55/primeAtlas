@@ -227,7 +227,7 @@ class TabTests(unittest.TestCase):
                 page = ScrollablePage(root)
                 tab = benchmark_tab.BenchmarkTab(
                     page.body, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.pack(fill="both", expand=True)
                 tab.reload_benchmark_log()
                 root.update()
@@ -245,7 +245,7 @@ class TabTests(unittest.TestCase):
         tree = tab.benchmark_tree
         node = next(n for n in tree.get_children("")
                     if tree.item(n, "text").startswith(f"10p{floor} "))
-        tab._populate_benchmark_floor_node(node)
+        tab.benchmark_floors.populate(node)
         return next(i for i in tree.get_children(node)
                     if tree.item(i, "text") == ts)
 
@@ -336,9 +336,14 @@ class TabTests(unittest.TestCase):
             tree.focus(item)
             root.update()
             self.assertEqual(tab._selected_run["run_timestamp_utc"], "r003")
+            floor = tree.parent(item)
+            tab.benchmark_floors.activate(None)
             self.assertEqual(tab._turn_row_page(1), "break")
             root.update()
             self.assertEqual(tab._selected_run["run_timestamp_utc"], f"r{n:03d}")
+            self.assertEqual(tab.benchmark_floors.active, floor, "the turned floor is active")
+            self.assertEqual(tab.benchmark_floors.pager.label.get(),
+                             tab.T("common.page_label", page=2, total=2))
             self.assertEqual(points(tab.benchmark_chart2), [(26, 10 ** 10 / (100.0 + n))])
             self.assertEqual(tab._turn_row_page(1), "break", "no page after the last")
             root.update()

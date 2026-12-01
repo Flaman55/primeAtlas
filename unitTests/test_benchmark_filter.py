@@ -166,7 +166,7 @@ class WindowTests(unittest.TestCase):
                 fresh_ui_store()
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.reload_benchmark_log()
                 window = tab._open_filter_window()
                 root.update()
@@ -250,7 +250,7 @@ class WindowSizeTests(unittest.TestCase):
                 fresh_ui_store()
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.reload_benchmark_log()
                 window = tab._open_filter_window()
                 root.update()
@@ -334,7 +334,7 @@ class TabTests(unittest.TestCase):
                 fresh_ui_store()
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.pack(fill="both", expand=True)
                 tab.reload_benchmark_log()
                 root.update()
@@ -393,7 +393,7 @@ class TableTests(unittest.TestCase):
                 fresh_ui_store()
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.pack(fill="both", expand=True)
                 tab.reload_benchmark_log()
                 root.update()
@@ -406,9 +406,9 @@ class TableTests(unittest.TestCase):
                     node = next(n for n in tree.get_children("")
                                 if tree.item(n, "text").startswith(floor_text_prefix))
                     tree.focus(node)
-                    tab._populate_benchmark_floor_node(node)
+                    tab.benchmark_floors.populate(node)
                     return sorted(r["run_timestamp_utc"]
-                                  for r in tab._benchmark_floor_state[node]["rows"])
+                                  for r in tab.benchmark_floors.state[node]["items"])
 
                 t = Translator("en").t
                 all_floors = [t("bench.floor_measurements", base_exponent=19, count=3),

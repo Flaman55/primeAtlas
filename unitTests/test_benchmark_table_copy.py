@@ -242,7 +242,7 @@ class TabTests(unittest.TestCase):
             self.assertEqual(tab._copy_marks, set())
             self.mark(tab, root, f29)
             tree.item(f29, open=True)
-            tab._populate_benchmark_floor_node(f29)
+            tab.benchmark_floors.populate(f29)
             root.update()
             runs29 = [i for i in tree.get_children(f29) if i in tab._tree_item_rows]
             self.assertEqual([self.box(tab, i) for i in runs29], [table_copy.MARKED] * 3,
@@ -317,7 +317,7 @@ class TabTests(unittest.TestCase):
             self.assertEqual(tip.text(), T("bench.copy_tip"))
             for widget in (label, tip.label):
                 self.assertTrue(widget.winfo_ismapped(), widget)
-                self.assertEqual(widget.master.master, tab.benchmark_prev_btn.master.master,
+                self.assertEqual(widget.master.master, tab.benchmark_floors.pager.prev_btn.master.master,
                                  "in the row above the table")
             for key in ("bench.copy_hint", "bench.copy_tip"):
                 for lang in ("en", "pl"):

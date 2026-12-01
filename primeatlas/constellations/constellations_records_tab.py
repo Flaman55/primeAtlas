@@ -72,7 +72,8 @@ from .constellations import (
 # reasonable viewer; a caller who wants more should use CSV export instead (streamed,
 # no row-count limit -- see _job()'s own comment).
 PDF_EXPORT_ROW_LIMIT = 50_000
-from ..core.widgets import FlowRow, HeightGrip, StripedTreeview, add_page_nav_group
+from ..core.pager import ListPager, Pager
+from ..core.widgets import FlowRow, HeightGrip, StripedTreeview
 from ..core.wrap_label import WrapLabel
 from ..generation.window_planning import QUICK_FLOOR_MAX
 
@@ -97,11 +98,9 @@ def _iter_with_progress(rows, report_progress, step=100_000):
 
 class ConstellationsRecordsTab(BaseTab):
     def __init__(self, parent, get_portal_folder, status_var, translator,
-                 update_nav_controls, render_page, page_size, eval_quick_number,
-                 totals_progress):
+                 page_size, eval_quick_number, totals_progress):
         """
-        get_portal_folder/status_var/translator/update_nav_controls/render_page/
-        page_size: same dependency-injection pattern as every other extracted tab --
+        get_portal_folder/status_var/translator/page_size: same dependency-injection pattern as every other extracted tab --
         see primeatlas/primes/primes_tab.py's own docstring.
 
         eval_quick_number: PortalBrowserApp's own _eval_quick_number() -- same
@@ -116,8 +115,6 @@ class ConstellationsRecordsTab(BaseTab):
         super().__init__(parent, translator)
         self._get_portal_folder = get_portal_folder
         self.status = status_var
-        self._update_nav_controls = update_nav_controls
-        self._render_page = render_page
         self._page_size = page_size
         self._eval_quick_number = eval_quick_number
         self.totals_progress = totals_progress
@@ -206,7 +203,7 @@ class ConstellationsRecordsTab(BaseTab):
                                  self.detail_export_to_entry, self._detail_export_to_var, self.T,
                                  "field_tip.const_records_export_from",
                                  "field_tip.const_records_export_to", minimum=1,
-                                 maximum=self._detail_page_count)
+                                 maximum=lambda: self.detail_pager.count())
         self.detail_export_from_entry.pack(side="left", padx=(4, 0))
         ttk.Label(range_group, text=T("const_records.export_range_to")).pack(
             side="left", padx=(4, 0))
@@ -242,19 +239,19 @@ class ConstellationsRecordsTab(BaseTab):
         ttk.Label(detail_frame, textvariable=self.detail_label_var,
                   anchor="w").pack(fill="x", padx=4, pady=(2, 4))
 
+        detail_list_frame = ttk.Frame(detail_frame)   # packed under both navs
+        self.detail_list = tk.Listbox(detail_list_frame, font=("Consolas", 9))
         detail_nav = FlowRow(detail_frame)
         detail_nav.frame.pack(anchor="w", padx=4, fill="x")
-        self.detail_page_label = tk.StringVar(value="")
-        self.detail_prev_btn, self.detail_next_btn, self.detail_goto_entry = add_page_nav_group(
-            detail_nav, T, self.detail_page_label,
-            self._prev_detail_page, self._next_detail_page, self._goto_detail_page,
-            page_count=self._detail_page_count)
-        number_field.follow(self.detail_page_label, self.detail_export_from_entry,
+        self.detail_pager = ListPager(T, self.detail_list, self._page_size,
+                                      self._detail_row_formatter)
+        self.detail_pager.nav_group(detail_nav)
+        number_field.follow(self.detail_pager.label, self.detail_export_from_entry,
                             self.detail_export_to_entry)
 
         # Real hit-file page navigation (up to hit_paging.PAGE_SIZE=1,000,000 hits per
         # page) -- separate from detail_nav above, which only paginates WITHIN
-        # whichever hit-file page is currently loaded into self._detail_rows
+        # whichever hit-file page is currently loaded into detail_pager
         # (self._page_size=500-ish rows at a time). Needed so a pattern too
         # large to ever load in full (floor 25's k=2, ~2.16 billion hits / 2160 pages)
         # can still be browsed page by page instead of being stuck on page 1 forever.
@@ -263,17 +260,13 @@ class ConstellationsRecordsTab(BaseTab):
         # export -- see top_row's own construction comment.
         detail_file_nav = FlowRow(detail_frame)
         detail_file_nav.frame.pack(anchor="w", padx=4, fill="x")
-        self.detail_file_page_label = tk.StringVar(value="")
-        self.detail_file_prev_btn, self.detail_file_next_btn, self.detail_file_goto_entry = add_page_nav_group(
-            detail_file_nav, T, self.detail_file_page_label,
-            self._prev_detail_file_page, self._next_detail_file_page, self._goto_detail_file_page,
-            label_width=20,
-            prev_key="const_records.file_page_prev", next_key="const_records.file_page_next",
-            page_count=self._detail_file_pages)
+        self.detail_file_pager = Pager(T, self._turn_detail_file_page, deferred=True,
+                                       label_key="const_records.file_page_label")
+        self.detail_file_pager.nav_group(
+            detail_file_nav, label_width=20,
+            prev_key="const_records.file_page_prev", next_key="const_records.file_page_next")
 
-        detail_list_frame = ttk.Frame(detail_frame)
         detail_list_frame.pack(fill="x", padx=4, pady=(0, 4))
-        self.detail_list = tk.Listbox(detail_list_frame, font=("Consolas", 9))
         detail_vsb = ttk.Scrollbar(detail_list_frame, orient="vertical",
                                     command=self.detail_list.yview)
         self.detail_list.configure(yscrollcommand=detail_vsb.set)
@@ -289,15 +282,10 @@ class ConstellationsRecordsTab(BaseTab):
         self._detail_context_menu.add_command(
             label=T("common.copy"), command=self._copy_selected_detail_value)
 
-        self._detail_rows = []  # [(number, offset), ...] for whichever cell was last
-                                 # double-clicked
+        # detail_pager.values: [(number, offset), ...] of the hit-file page loaded for
+        # whichever cell was last double-clicked.
         self._detail_context = None  # {"base_exponent":, "pattern":} for that same
                                       # cell -- needed by the jump-to-Storage handler
-        self._detail_page = 0
-        self._detail_total_pages = 1
-        self._detail_file_page_index = 0  # which hit-file page (0-based) is currently
-                                           # loaded into self._detail_rows
-        self._detail_file_page_count = 1  # how many hit-file pages this pattern has
 
         if pattern_catalog_v1.all_k():
             self.k_combo.current(0)
@@ -442,7 +430,7 @@ class ConstellationsRecordsTab(BaseTab):
         job["floor_min"]/["floor_max"]); "export_page_range_csv"/"export_page_range_pdf"
         (scoped to the on-screen list-pages of whichever pattern/hit-file-page was
         loaded when the button was clicked -- job["rows"] is already a fully-built,
-        plain list of row dicts, built on the MAIN thread from self._detail_rows
+        plain list of row dicts, built on the MAIN thread from detail_pager.values
         BEFORE dispatch, see _export()'s own docstring for how a caller picks between
         the two shapes: the top_row "Export pages from/to" fields being filled or
         blank -- this mode needs no disk access here at all).
@@ -595,10 +583,9 @@ class ConstellationsRecordsTab(BaseTab):
         # The tree was just torn down and rebuilt -- any iid the detail panel was
         # showing no longer exists, so reset it rather than leaving a stale list on
         # screen that no longer corresponds to anything selectable.
-        self._detail_rows = []
         self._detail_context = None
         self.detail_label_var.set(T("const_records.detail_hint"))
-        self._show_detail_page(0)
+        self.detail_pager.load([])
 
     def _on_cell_activate(self, event):
         """Double-click drill-down: identifies which (floor, variant) cell was clicked
@@ -641,11 +628,10 @@ class ConstellationsRecordsTab(BaseTab):
         portal_folder = self._get_portal_folder()
         header = read_hit_pattern_header(portal_folder, base_exponent, k, vid)
         if header is None or header["count"] == 0:
-            self._detail_rows = []
             self._detail_context = None
             self._set_detail_file_nav_disabled()
             self.detail_label_var.set(T("const_records.detail_empty", exp=base_exponent, id=vid))
-            self._show_detail_page(0)
+            self.detail_pager.load([])
             return
         # A pattern this large that HASN'T been migrated to pages yet still has its
         # whole hit count in ONE file -- read_hit_pattern_page() page 0 would be a full,
@@ -657,17 +643,16 @@ class ConstellationsRecordsTab(BaseTab):
         # has actually run for this pattern.
         if (header["count"] > hit_paging.PAGE_SIZE
                 and not hit_pattern_is_paged(portal_folder, base_exponent, k, vid)):
-            self._detail_rows = []
             self._detail_context = None
             self._set_detail_file_nav_disabled()
             self.detail_label_var.set(T(
                 "const_records.detail_too_large", exp=base_exponent, id=vid,
                 count=number_format.whole(header['count'])))
-            self._show_detail_page(0)
+            self.detail_pager.load([])
             return
         self._detail_context = {"base_exponent": base_exponent, "pattern": pattern}
-        self._detail_file_page_count = hit_pattern_page_count(portal_folder, base_exponent, k, vid)
-        self._load_detail_file_page(base_exponent, k, vid, 0)
+        self.detail_file_pager.show(
+            0, total=hit_pattern_page_count(portal_folder, base_exponent, k, vid))
 
     def _set_detail_file_nav_disabled(self):
         """Resets the hit-file page navigator to its empty/disabled state -- shared by
@@ -676,21 +661,21 @@ class ConstellationsRecordsTab(BaseTab):
         to None before calling this; _refresh_export_buttons_state() re-evaluates the
         /CSV buttons against that (they stay enabled if a PRIOR scan
         still has rows, disabled only if neither that nor a pattern is available)."""
-        self._detail_file_page_index = 0
-        self._detail_file_page_count = 1
-        self.detail_file_page_label.set("")
-        self.detail_file_prev_btn.configure(state="disabled")
-        self.detail_file_next_btn.configure(state="disabled")
+        self.detail_file_pager.clear()
         self._refresh_export_buttons_state()
+
+    def _turn_detail_file_page(self, page_index):
+        """detail_file_pager's render: the open pattern's hit-file page `page_index`."""
+        ctx = self._detail_context
+        if ctx is not None:
+            self._load_detail_file_page(ctx["base_exponent"], ctx["pattern"]["k"],
+                                        ctx["pattern"]["id"], page_index)
 
     def _load_detail_file_page(self, base_exponent, k, vid, page_index):
         """Loads hit-file page `page_index` (bounded to hit_paging.PAGE_SIZE entries,
-        see read_hit_pattern_page()'s own docstring) into self._detail_rows, resets the
-        small in-memory UI pager (self._page_size-row chunks) back to its own page 0,
-        and refreshes the file-page nav label/buttons + the detail title. Shared by
-        _on_cell_activate() (initial load, always page 0) and
-        _prev_detail_file_page()/_next_detail_file_page() (paging through the real
-        file) so both go through the exact same bounded read + label logic."""
+        see read_hit_pattern_page()'s own docstring) into detail_pager from its page 1,
+        marks the file page shown and sets the detail title (nothing changes when the
+        read fails)."""
         T = self.T
         portal_folder = self._get_portal_folder()
         try:
@@ -699,49 +684,14 @@ class ConstellationsRecordsTab(BaseTab):
             messagebox.showerror(T("const_records.error_dialog_title"), str(exc))
             return
         base = 10 ** base_exponent
-        self._detail_rows = [(v, v - base) for v in values]
-        self._detail_file_page_index = page_index
         pattern = self._detail_context["pattern"] if self._detail_context else {"id": vid}
+        self.detail_file_pager.mark(page_index)
         self.detail_label_var.set(T(
             "const_records.detail_title_file_page", exp=base_exponent, id=pattern.get("id", vid),
-            page=page_index + 1, page_total=self._detail_file_page_count,
+            page=page_index + 1, page_total=self.detail_file_pager.total,
             count=number_format.whole(len(values))))
-        self.detail_file_page_label.set(T(
-            "const_records.file_page_label", page=page_index + 1, total=self._detail_file_page_count))
-        self.detail_file_prev_btn.configure(state="normal" if page_index > 0 else "disabled")
-        self.detail_file_next_btn.configure(
-            state="normal" if page_index < self._detail_file_page_count - 1 else "disabled")
         self._refresh_export_buttons_state()
-        self._show_detail_page(0)
-
-    def _prev_detail_file_page(self):
-        if self._detail_context is None or self._detail_file_page_index <= 0:
-            return
-        ctx = self._detail_context
-        self._load_detail_file_page(
-            ctx["base_exponent"], ctx["pattern"]["k"], ctx["pattern"]["id"],
-            self._detail_file_page_index - 1)
-
-    def _next_detail_file_page(self):
-        if self._detail_context is None or self._detail_file_page_index >= self._detail_file_page_count - 1:
-            return
-        ctx = self._detail_context
-        self._load_detail_file_page(
-            ctx["base_exponent"], ctx["pattern"]["k"], ctx["pattern"]["id"],
-            self._detail_file_page_index + 1)
-
-    def _detail_file_pages(self):
-        """The open pattern's hit-file page count, None while no pattern is open."""
-        return self._detail_file_page_count if self._detail_context is not None else None
-
-    def _goto_detail_file_page(self):
-        raw = plain_number(self.detail_file_goto_entry.get())
-        if self._detail_context is None or not raw.isdigit():
-            return
-        ctx = self._detail_context
-        page_index = max(0, min(int(raw) - 1, self._detail_file_page_count - 1))
-        self._load_detail_file_page(
-            ctx["base_exponent"], ctx["pattern"]["k"], ctx["pattern"]["id"], page_index)
+        self.detail_pager.load([(v, v - base) for v in values])
 
     def activate_pattern_for_export(self, base_exponent, pattern, page_index):
         """Sets this tab up to browse/export ONE specific pattern's page range, without
@@ -771,9 +721,8 @@ class ConstellationsRecordsTab(BaseTab):
         self.floor_to_entry.delete(0, "end")
         self.floor_to_entry.insert(0, str(base_exponent))
         self._detail_context = {"base_exponent": base_exponent, "pattern": pattern}
-        self._detail_file_page_count = hit_pattern_page_count(
-            self._get_portal_folder(), base_exponent, pattern["k"], pattern["id"])
-        self._load_detail_file_page(base_exponent, pattern["k"], pattern["id"], page_index)
+        self.detail_file_pager.show(page_index, total=hit_pattern_page_count(
+            self._get_portal_folder(), base_exponent, pattern["k"], pattern["id"]))
         self.detail_export_from_entry.delete(0, "end")
         self.detail_export_from_entry.insert(0, "1")
         self.detail_export_to_entry.delete(0, "end")
@@ -824,12 +773,13 @@ class ConstellationsRecordsTab(BaseTab):
         returns exactly those base values), so the jump always targets position 0,
         never needing to look up which tuple position this row is."""
         sel = self.detail_list.curselection()
-        if not sel or not self._detail_rows or self._detail_context is None:
+        rows = self.detail_pager.values
+        if not sel or not rows or self._detail_context is None:
             return
-        global_index = self._detail_page * self._page_size + sel[0]
-        if global_index >= len(self._detail_rows):
+        global_index = self.detail_pager.page * self._page_size + sel[0]
+        if global_index >= len(rows):
             return
-        hit_base, _offset = self._detail_rows[global_index]
+        hit_base, _offset = rows[global_index]
         ctx = self._detail_context
         jump_to_hits = getattr(self, "_jump_to_hits", None)
         if jump_to_hits is not None:
@@ -840,35 +790,6 @@ class ConstellationsRecordsTab(BaseTab):
         return self.T("const_records.detail_row", number=number_format.whole(number),
                       offset=number_format.whole(offset))
 
-    def _show_detail_page(self, page):
-        if not self._detail_rows:
-            self.detail_list.delete(0, "end")
-            self.detail_page_label.set("")
-            self.detail_prev_btn.configure(state="disabled")
-            self.detail_next_btn.configure(state="disabled")
-            return
-        self._detail_page, self._detail_total_pages = self._render_page(
-            self.detail_list, self._detail_rows, page, self._page_size, self._detail_row_formatter)
-        self._update_nav_controls(
-            self.detail_page_label, self._detail_page, self._detail_total_pages,
-            self.detail_prev_btn, self.detail_next_btn)
-
-    def _prev_detail_page(self):
-        self._show_detail_page(self._detail_page - 1)
-
-    def _next_detail_page(self):
-        self._show_detail_page(self._detail_page + 1)
-
-    def _detail_page_count(self):
-        """The open pattern's list page count, None while no list is shown."""
-        return self._detail_total_pages if self._detail_rows else None
-
-    def _goto_detail_page(self):
-        raw = plain_number(self.detail_goto_entry.get())
-        if not raw.isdigit():
-            return
-        self._show_detail_page(int(raw) - 1)
-
     def _show_detail_context_menu(self, event):
         index = self.detail_list.nearest(event.y)
         if index >= 0:
@@ -878,12 +799,13 @@ class ConstellationsRecordsTab(BaseTab):
 
     def _copy_selected_detail_value(self):
         sel = self.detail_list.curselection()
-        if not sel or not self._detail_rows:
+        rows = self.detail_pager.values
+        if not sel or not rows:
             return
-        global_index = self._detail_page * self._page_size + sel[0]
-        if global_index >= len(self._detail_rows):
+        global_index = self.detail_pager.page * self._page_size + sel[0]
+        if global_index >= len(rows):
             return
-        self._copy_to_clipboard(str(self._detail_rows[global_index][0]))
+        self._copy_to_clipboard(str(rows[global_index][0]))
 
     def _export_pdf(self):
         self._export("pdf")
@@ -894,7 +816,7 @@ class ConstellationsRecordsTab(BaseTab):
     def _build_export_rows_from_current_page(self, ui_from, ui_to):
         """Builds full CSV/PDF row dicts for ON-SCREEN list-pages [ui_from, ui_to]
         (0-based, the SAME numbering as detail_nav's "Page X/Y" label above the
-        list) of the CURRENTLY LOADED hit-file page (self._detail_rows) -- NOT a
+        list) of the CURRENTLY LOADED hit-file page (detail_pager.values) -- NOT a
         whole hit-file page (up to hit_paging.PAGE_SIZE, 1,000,000, entries), and NOT
         the whole pattern.
 
@@ -903,23 +825,24 @@ class ConstellationsRecordsTab(BaseTab):
         request 1,000,000 rows -- far too coarse for a range meant to select
         individual screenfuls of rows.
 
-        Clamped into [0, len(self._detail_rows)) -- an out-of-range ui_from yields an
+        Clamped into [0, len(detail_pager.values)) -- an out-of-range ui_from yields an
         empty list rather than raising."""
         ctx = self._detail_context
+        detail_rows = self.detail_pager.values
         portal_folder = self._get_portal_folder()
         base_exponent, pattern = ctx["base_exponent"], ctx["pattern"]
         header = read_hit_pattern_header(portal_folder, base_exponent, pattern["k"], pattern["id"])
-        total_count = header["count"] if header is not None else len(self._detail_rows)
+        total_count = header["count"] if header is not None else len(detail_rows)
         record_digits = pattern["record_digits"]
         is_record_floor = record_digits is not None and base_exponent == record_digits - 1
         file_page_offset = hit_pattern_page_start(
-            portal_folder, base_exponent, pattern["k"], pattern["id"], self._detail_file_page_index)
+            portal_folder, base_exponent, pattern["k"], pattern["id"], self.detail_file_pager.page)
 
         start = max(0, ui_from * self._page_size)
-        end = min(len(self._detail_rows), (ui_to + 1) * self._page_size)
+        end = min(len(detail_rows), (ui_to + 1) * self._page_size)
         rows = []
         for local_index in range(start, end):
-            number, offset = self._detail_rows[local_index]
+            number, offset = detail_rows[local_index]
             rows.append({
                 "base_exponent": base_exponent, "variant_id": pattern["id"],
                 "offset": offset, "number": number,
@@ -933,7 +856,7 @@ class ConstellationsRecordsTab(BaseTab):
         either a WHOLE-floor-range export (self._last, when the
         top_row "Export pages from/to" fields are blank) or scoped to the on-screen
         list-pages [od, do] of whichever pattern/hit-file-page is currently loaded
-        (self._detail_context/self._detail_rows, when those fields are filled -- see
+        (self._detail_context/detail_pager.values, when those fields are filled -- see
         _build_export_rows_from_current_page()'s own docstring). One method covers
         both formats and both scopes rather than a separate range-scoped button, so
         PDF export gets the same range-scoping option CSV does."""

@@ -53,7 +53,7 @@ class ChartWindowTests(unittest.TestCase):
                 fresh_ui_store()
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.pack(fill="both", expand=True)
                 root.geometry("1000x800")
                 tab.reload_benchmark_log()

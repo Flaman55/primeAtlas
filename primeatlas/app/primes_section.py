@@ -7,7 +7,6 @@ from tkinter import ttk
 
 from primeatlas.app import app_const as _const
 from primeatlas.app import app_dynamic as _dyn
-from primeatlas.app.paging import render_page, update_nav_controls
 
 
 class PrimesSectionMixin:
@@ -66,7 +65,6 @@ class PrimesSectionMixin:
         self.primes_tab_widget = PrimesTab(
             self._scroll_body("primes_storage_tab"), get_portal_folder=lambda: _dyn.PORTAL_FOLDER,
             status_var=self.status, translator=_dyn.TRANSLATOR,
-            update_nav_controls=update_nav_controls, render_page=render_page,
             page_size=_const.PAGE_SIZE, floor_page_size=_const.FLOOR_PAGE_SIZE,
             reload_primes_tree=self.reload_primes_tree,
             start_search_job=lambda *a: self._totals_search.start_search_job(*a),

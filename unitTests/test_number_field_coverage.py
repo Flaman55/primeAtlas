@@ -1,7 +1,7 @@
 """Every entry field in primeatlas/ is a number field or says why it is not.
 
 A line creating a ttk.Entry / tk.Entry / ttk.Spinbox passes when the field is made a number field
-(number_field.attach, number_field.attach_pair or widgets.attach_goto_field on the same line
+(number_field.attach, number_field.attach_pair or pager.attach_goto_field on the same line
 or within the next ATTACH_LINES lines) or when the line above it is a comment starting with
 MARKER, naming why the field is not read by core.number_text (a path, a formula, a list, a
 fraction, its own parsing). A new field without either fails here, so no number field misses

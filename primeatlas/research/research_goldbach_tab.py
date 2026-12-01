@@ -31,10 +31,10 @@ from ..core import number_field
 from ..core import number_format
 from ..core import background
 from ..core.base_tab import BaseTab
+from ..core.pager import Pager
 from ..core.ui_state import remember
 from ..core.widgets import HeightGrip, StripedTreeview
 from .goldbach_window import BOTH_BASE_PMAX_CEILING
-from .goldbach_paging import GOLDBACH_CASCADE_ROW_CAP, GOLDBACH_DECOMPOSE_ROW_CAP
 from .goldbach_viz_section import GoldbachVizSection
 from .goldbach_decompose_section import GoldbachDecomposeSection
 from .goldbach_worker_section import GoldbachWorkerSection
@@ -50,10 +50,10 @@ GOLDBACH_LEAN_REPO_URL = (
 class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
                           GoldbachWorkerSection, BaseTab):
     def __init__(self, parent, get_portal_folder, status_var, translator,
-                 update_nav_controls, eval_quick_number, page_size,
+                 eval_quick_number, page_size,
                  totals_progress, offer_generate_missing_range):
         """
-        get_portal_folder/status_var/translator/update_nav_controls/eval_quick_number/
+        get_portal_folder/status_var/translator/eval_quick_number/
         page_size/totals_progress: same dependency-injection pattern as every other
         extracted tab -- see primeatlas/primes/primes_tab.py's own docstring, and
         constellations_records_tab.py's for why totals_progress (a shared widget) is
@@ -66,7 +66,6 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
         super().__init__(parent, translator)
         self._get_portal_folder = get_portal_folder
         self.status = status_var
-        self._update_nav_controls = update_nav_controls
         self._eval_quick_number = eval_quick_number
         self._page_size = page_size
         self.totals_progress = totals_progress
@@ -84,15 +83,14 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
         # and reused across clicks -- None here means "not open yet".
         self._goldbach_viz_win = None
         # Pagination state for the two independently-browsable sections of the
-        # diagram (see _goldbach_queue_viz / _on_goldbach_viz_chip_prev etc.):
+        # diagram (see _goldbach_queue_viz / _turn_viz_chips):
         # row_page drives a fresh backend goldbach_window_rows() call per page,
         # chip_page is a pure client-side slice of the last result's
         # old_base_primes (already fully computed, no backend cost to page
         # through). current_n/last_result let the Prev/Next handlers act without
         # the caller having to thread n and the previous result through again.
-        self._goldbach_viz_row_page = 0
-        self._goldbach_viz_chip_page = 0
-        self._goldbach_viz_chip_pages = None    # old base page count of the last drawing
+        self._goldbach_viz_row_page = 0     # the page asked of the worker
+        self._goldbach_viz_chip_page = 0    # the page asked of the redraw
         self._goldbach_viz_current_n = None
         self._goldbach_viz_last_result = None
         # "Decompose number" detail Toplevel (all_decompositions of one specific n
@@ -105,11 +103,19 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
         # n). current_n/current_pmax let Prev/Next/goto re-issue a
         # job for the SAME target without the caller re-supplying them each time;
         # last_result caches just enough (count) to clamp a goto target locally.
-        self._goldbach_decompose_page = 0
+        self._goldbach_decompose_page = 0   # the page asked of the worker
         self._goldbach_decompose_current_n = None
         self._goldbach_decompose_current_pmax = None
         self._goldbach_decompose_last_result = None
         self._goldbach_last_result = None
+        # The three page navs; a turn asks for a page, the result's drawing marks it.
+        error_key = "research_goldbach.error_dialog_title"
+        self.viz_chip_pager = Pager(self.T, self._turn_viz_chips, deferred=True,
+                                    error_key=error_key)
+        self.viz_row_pager = Pager(self.T, self._turn_viz_rows, deferred=True,
+                                   error_key=error_key, reads=self._goldbach_viz_from_field)
+        self.decompose_pager = Pager(self.T, self._turn_decompose, deferred=True,
+                                     error_key=error_key)
 
         self._build_widgets()
 
@@ -329,17 +335,12 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
         self.goldbach_run_button.configure(state=state)
         self._goldbach_widget_configure("goldbach_viz_check_button", state=state)
         self._goldbach_widget_configure("goldbach_viz_decompose_button", state=state)
-        # Only force-DISABLE the row nav buttons here -- their correct enabled
-        # state at the bounds (first/last page) is recalculated by
-        # _update_nav_controls once a fresh result is drawn, so re-enabling them
-        # unconditionally here would briefly un-disable Prev on page 0. Chip nav
-        # buttons aren't gated by busy at all -- paging them is pure client-side
-        # redraw, no worker round-trip (see _on_goldbach_viz_chip_prev/_next).
+        # Only DISABLE the worker-backed navs here; their state at the bounds comes back
+        # with _goldbach_refresh_nav_buttons() once the job is done. The chip nav is not
+        # gated by busy -- its pages are a client-side redraw (_turn_viz_chips).
         if busy:
-            self._goldbach_widget_configure("goldbach_viz_row_prev_btn", state="disabled")
-            self._goldbach_widget_configure("goldbach_viz_row_next_btn", state="disabled")
-            self._goldbach_widget_configure("goldbach_decompose_prev_btn", state="disabled")
-            self._goldbach_widget_configure("goldbach_decompose_next_btn", state="disabled")
+            self.viz_row_pager.disable()
+            self.decompose_pager.disable()
         if busy:
             self._start_busy_progress()
             self._goldbach_viz_progress_set(indeterminate=True)
@@ -349,46 +350,12 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
             self._goldbach_viz_progress_set(value=0)
 
     def _goldbach_refresh_nav_buttons(self):
-        """Restores BOTH the Visualize sums-grid Prev/Next and the decompose
-        window's own Prev/Next from their last-drawn results. Needed because
-        _goldbach_set_busy(True) force-disables ALL FOUR of these buttons for
-        ANY Goldbach job (window/viz/decompose share one busy flag and one
-        worker thread), but each pair's correct re-enabled state is normally
-        only recalculated by its OWN show_* function's _update_nav_controls
-        call -- _goldbach_show_decomposition_detail never touches the
-        sums-grid buttons, and _goldbach_show_window_visualization never
-        touches the decompose buttons. Since only ONE show_* function runs per
-        completed job, the OTHER pair would otherwise stay disabled from the
-        busy=True phase -- e.g. clicking
-        "Show all decompositions" (a decompose job) leaves the Visualize's
-        own "Window sums" Next button greyed out even though that
-        viz result's true last-known page state hasn't changed at all.
-        Called unconditionally after every busy=False transition, regardless
-        of which op just completed -- each block below is a harmless no-op
-        (re-deriving the same state _update_nav_controls would already have
-        set) when its own op is the one that just finished."""
-        if self._goldbach_viz_last_result is not None:
-            result = self._goldbach_viz_last_result
-            row_page = result.get("row_page", 0)
-            total_row_pages = max(
-                1, -(-result["segment_size"] // GOLDBACH_CASCADE_ROW_CAP))
-            try:
-                self._update_nav_controls(
-                    self.goldbach_viz_row_page_label, row_page, total_row_pages,
-                    self.goldbach_viz_row_prev_btn, self.goldbach_viz_row_next_btn)
-            except (tk.TclError, AttributeError):
-                pass
-        if self._goldbach_decompose_last_result is not None:
-            result = self._goldbach_decompose_last_result
-            page = result.get("page", 0)
-            total_pages = max(
-                1, -(-result["count"] // GOLDBACH_DECOMPOSE_ROW_CAP))
-            try:
-                self._update_nav_controls(
-                    self.goldbach_decompose_page_label, page, total_pages,
-                    self.goldbach_decompose_prev_btn, self.goldbach_decompose_next_btn)
-            except (tk.TclError, AttributeError):
-                pass
+        """Restores BOTH worker-backed navs (the Visualize sums grid and the decompose
+        list) to their marked pages after any Goldbach job: _goldbach_set_busy(True)
+        disables both for every job (one busy flag, one worker), but only the job's
+        own result marks its nav again, so the other would stay disabled."""
+        self.viz_row_pager.refresh()
+        self.decompose_pager.refresh()
 
     def _goldbach_show_result(self, result):
         T = self.T

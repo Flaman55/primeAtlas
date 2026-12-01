@@ -12,8 +12,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from ..core import number_field
-from ..core.number_text import plain_number
-from ..core.widgets import StripedTreeview, attach_goto_field
+from ..core.widgets import FlowRow, StripedTreeview
 from .goldbach_paging import GOLDBACH_DECOMPOSE_ROW_CAP
 
 
@@ -66,44 +65,13 @@ class GoldbachDecomposeSection:
             "page": self._goldbach_decompose_page,
         })
 
-    def _on_goldbach_decompose_prev(self):
+    def _turn_decompose(self, page):
+        """decompose_pager's render: the pairs page `page`, one worker call per page;
+        the page is marked once drawn."""
         if self._goldbach_busy or self._goldbach_decompose_current_n is None:
             return
-        if self._goldbach_decompose_page > 0:
-            self._goldbach_decompose_page -= 1
-            self._goldbach_queue_decompose_page()
-
-    def _on_goldbach_decompose_next(self):
-        """Next button is disabled once the last drawn result's own "truncated" is
-        False (see _goldbach_show_decomposition_detail), so no upper-bound check
-        needed here -- same convention as the sums-grid row nav."""
-        if self._goldbach_busy or self._goldbach_decompose_current_n is None:
-            return
-        self._goldbach_decompose_page += 1
+        self._goldbach_decompose_page = page
         self._goldbach_queue_decompose_page()
-
-    def _on_goldbach_decompose_goto(self):
-        if self._goldbach_busy or self._goldbach_decompose_current_n is None:
-            return
-        if number_field.refuse_problem([self.goldbach_decompose_goto_entry], self.T,
-                                       self.T("research_goldbach.error_dialog_title")):
-            return
-        raw = plain_number(self.goldbach_decompose_goto_entry.get())
-        if not raw.isdigit():
-            return
-        target = max(0, int(raw) - 1)
-        total_pages = self._goldbach_decompose_pages()
-        if total_pages is not None:
-            target = min(target, total_pages - 1)
-        self._goldbach_decompose_page = target
-        self._goldbach_queue_decompose_page()
-
-    def _goldbach_decompose_pages(self):
-        """The decomposition list's page count of the last result, None before one."""
-        if self._goldbach_decompose_last_result is None:
-            return None
-        return max(1, -(-self._goldbach_decompose_last_result["count"]
-                        // GOLDBACH_DECOMPOSE_ROW_CAP))
 
     def _goldbach_ensure_decompose_window(self):
         """Lazy-create-and-reuse Toplevel for the decomposition detail list, same
@@ -131,33 +99,12 @@ class GoldbachDecomposeSection:
         ttk.Label(win, textvariable=self.goldbach_decompose_count_var,
                   padding=(10, 0, 10, 2)).pack(anchor="w")
 
-        # Prev/label/Next/goto -- same layout as the Visualize's own row_nav,
-        # needed here for the same reason: a large n can have tens of thousands of
-        # pairs (e.g. n~=9999992 yields 53364), so a static
-        # "(showing first 300 of 53364)" truncation note with no way to see the
-        # rest is insufficient.
-        decompose_nav = ttk.Frame(win, padding=(10, 0, 10, 4))
-        decompose_nav.pack(fill="x")
-        self.goldbach_decompose_prev_btn = ttk.Button(
-            decompose_nav, text=T("common.prev_page"),
-            command=self._on_goldbach_decompose_prev, state="disabled")
-        self.goldbach_decompose_prev_btn.pack(side="left")
-        self.goldbach_decompose_page_label = tk.StringVar(value="")
-        ttk.Label(decompose_nav, textvariable=self.goldbach_decompose_page_label,
-                  width=14, anchor="center").pack(side="left", padx=(4, 4))
-        self.goldbach_decompose_next_btn = ttk.Button(
-            decompose_nav, text=T("common.next_page"),
-            command=self._on_goldbach_decompose_next, state="disabled")
-        self.goldbach_decompose_next_btn.pack(side="left")
-        self.goldbach_decompose_goto_entry = ttk.Entry(decompose_nav, width=6)
-        attach_goto_field(self.goldbach_decompose_goto_entry, self.T,
-                          self.goldbach_decompose_page_label, self._goldbach_decompose_pages)
-        self.goldbach_decompose_goto_entry.pack(side="left", padx=(12, 0))
-        self.goldbach_decompose_goto_entry.bind(
-            "<Return>", lambda _e: self._on_goldbach_decompose_goto())
-        ttk.Button(decompose_nav, text=T("common.goto"),
-                   command=self._on_goldbach_decompose_goto).pack(
-            side="left", padx=(4, 0))
+        # The app's page nav, as in the Visualize window: a large n can have tens of
+        # thousands of pairs (e.g. n~=9999992 yields 53364), one page of them at a time.
+        decompose_nav = FlowRow(win)
+        decompose_nav.frame.pack(fill="x", padx=10, pady=(0, 4))
+        self.decompose_pager.nav_group(decompose_nav)
+        self.decompose_pager.clear()
 
         tree_frame = ttk.Frame(win, padding=(10, 0, 10, 4))
         tree_frame.pack(fill="both", expand=True)
@@ -224,6 +171,4 @@ class GoldbachDecomposeSection:
 
         page = result.get("page", 0)
         total_pages = max(1, -(-result["count"] // GOLDBACH_DECOMPOSE_ROW_CAP))
-        self._update_nav_controls(
-            self.goldbach_decompose_page_label, page, total_pages,
-            self.goldbach_decompose_prev_btn, self.goldbach_decompose_next_btn)
+        self.decompose_pager.mark(page, total_pages)

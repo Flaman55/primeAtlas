@@ -75,8 +75,7 @@ def main():
 
         node = nodes["10p25"]
         widget.tree.item(node, open=True)
-        widget._populate_floor_node(node)
-        widget._set_active_floor_node(node)
+        widget.floors.open(node)
         rows = [(widget.tree.item(c, "text"), widget.tree.set(c, "kind"))
                 for c in widget.tree.get_children(node)]
         passed &= check(rows == [("PRIME_WINDOW_10p25_off_0.bin", "D"),
@@ -125,8 +124,7 @@ def main():
                         f"reloaded floor row counts D and P files "
                         f"(got {widget.tree.set(node, 'files')!r})")
         widget.tree.item(node, open=True)
-        widget._populate_floor_node(node)
-        widget._set_active_floor_node(node)
+        widget.floors.open(node)
 
         shown.clear()
         widget._verify_p_against_d()
@@ -138,7 +136,7 @@ def main():
         nodes = {widget.tree.item(n, "text"): n for n in widget.tree.get_children("")}
         node = nodes.get("10p25")
         widget.tree.item(node, open=True)
-        widget._populate_floor_node(node)
+        widget.floors.populate(node)
         names = [widget.tree.item(c, "text") for c in widget.tree.get_children(node)]
         passed &= check("PRIME_WINDOW_10p25_off_0_P.bin" not in names,
                         f"tree refreshed after the verify ({names})")

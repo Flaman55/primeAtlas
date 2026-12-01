@@ -8,7 +8,6 @@ from tkinter import ttk
 
 from primeatlas.app import app_const as _const
 from primeatlas.app import app_dynamic as _dyn
-from primeatlas.app.paging import render_page, update_nav_controls
 from primeatlas.constellations.constellations import list_constellation_hits
 from primeatlas.generation.quick_number import _eval_quick_number
 
@@ -58,8 +57,7 @@ class ConstellationsSectionMixin:
         self.constellations_hits_tab_widget = ConstellationsHitsTab(
             self._scroll_body("constellations_storage_tab"),
             get_portal_folder=lambda: _dyn.PORTAL_FOLDER, status_var=self.status,
-            translator=_dyn.TRANSLATOR, update_nav_controls=update_nav_controls,
-            render_page=render_page, page_size=_const.PAGE_SIZE,
+            translator=_dyn.TRANSLATOR, page_size=_const.PAGE_SIZE,
             reload_constellations_tree=self.reload_constellations_tree,
             start_search_job=lambda *a: self._totals_search.start_search_job(*a),
             is_search_busy=lambda: self._totals_search.search_busy,
@@ -81,7 +79,6 @@ class ConstellationsSectionMixin:
         self.constellations_records_tab_widget = ConstellationsRecordsTab(
             self._scroll_body("constellations_records_tab"), get_portal_folder=lambda: _dyn.PORTAL_FOLDER,
             status_var=self.status, translator=_dyn.TRANSLATOR,
-            update_nav_controls=update_nav_controls, render_page=render_page,
             page_size=_const.PAGE_SIZE, eval_quick_number=_eval_quick_number,
             totals_progress=self.totals_progress)
         self.constellations_records_tab_widget.bind_jump_to_hits(
