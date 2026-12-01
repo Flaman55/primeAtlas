@@ -323,7 +323,7 @@ class TabExportTests(unittest.TestCase):
                 fresh_ui_store()
                 tab = benchmark_tab.BenchmarkTab(
                     root, lambda: portal, tk.StringVar(master=root), Translator("en"),
-                    lambda *a, **k: None, palette_for("light"))
+                    palette_for("light"))
                 tab.pack()
                 tab.reload_benchmark_log()
                 labels = [tab.export_menu.entrycget(i, "label")

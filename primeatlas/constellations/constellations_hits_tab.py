@@ -41,25 +41,24 @@ from ..core import number_format
 from ..core import number_field
 from ..core.number_text import plain_number
 from ..core.base_tab import BaseTab
+from ..core.pager import FloorPages, ListPager, Pager
 from ..core.storage import digit_count_floor, list_floors
 from .constellations import (
     group_constellation_hits_by_k, list_constellation_hits, read_hit_pattern_page,
     hit_pattern_is_paged, hit_pattern_page_count,
 )
-from ..core.widgets import (HeightGrip, RevealFrame, StripedTreeview, add_page_nav_row,
+from ..core.widgets import (HeightGrip, RevealFrame, StripedTreeview,
                             clamp_pane_min_width, keep_sash_share)
 from ..core.wrap_label import WrapLabel
 from ..generation.window_planning import QUICK_NUMBER_MAX
 
 
 class ConstellationsHitsTab(BaseTab):
-    def __init__(self, parent, get_portal_folder, status_var, translator,
-                 update_nav_controls, render_page, page_size,
+    def __init__(self, parent, get_portal_folder, status_var, translator, page_size,
                  reload_constellations_tree, start_search_job, is_search_busy,
                  offer_generate_missing_prime_window):
         """
-        get_portal_folder/status_var/translator/update_nav_controls/render_page/
-        page_size: same dependency-injection pattern as PrimesTab's own constructor
+        get_portal_folder/status_var/translator/page_size: same dependency-injection pattern as PrimesTab's own constructor
         (see that class's docstring) -- page_size in particular is PortalBrowserApp's
         shared PAGE_SIZE constant, also used by the Prime numbers tab's own preview.
 
@@ -81,8 +80,6 @@ class ConstellationsHitsTab(BaseTab):
         super().__init__(parent, translator)
         self._get_portal_folder = get_portal_folder
         self.status = status_var
-        self._update_nav_controls = update_nav_controls
-        self._render_page = render_page
         self._page_size = page_size
         self._reload_constellations_tree = reload_constellations_tree
         self._start_search_job = start_search_job
@@ -141,7 +138,13 @@ class ConstellationsHitsTab(BaseTab):
         self.hits_tree.pack(side="left", fill="both", expand=True)
         hvsb.pack(side="right", fill="y")
 
+        # A floor lists its k groups on opening and drops them on closing, with no page
+        # nav: its rows are a few k groups, not a long flat list.
+        self.hit_floors = FloorPages(
+            self.hits_tree, T, None, self._floor_hits, self._insert_hit_groups,
+            empty_text=T("const.no_hits"), forget_rows=self._forget_hit_groups)
         self.hits_tree.bind("<<TreeviewOpen>>", self._on_tree_open)
+        self.hits_tree.bind("<<TreeviewClose>>", self._on_tree_close)
         self.hits_tree.bind("<<TreeviewSelect>>", self._on_tree_select)
 
         detail_frame = ttk.Frame(paned)
@@ -171,9 +174,8 @@ class ConstellationsHitsTab(BaseTab):
         # Selecting a pattern node in the floor tree loads its preview directly (see
         # _on_tree_select()); the tree selection identifies exactly one hit file.
         #
-        # Two stacked page-nav rows (add_page_nav_row -- Prev/Next/label on the left,
-        # a "Page:"/entry/Go jump group flush against the RIGHT edge, see that
-        # helper's own docstring) side by side with "Export", stretched (fill="y")
+        # Two stacked page-nav rows (Pager.nav_row -- Prev/Next/label on the left,
+        # a "Page:"/entry/Go jump group flush against the RIGHT edge) side by side with "Export", stretched (fill="y")
         # to span both rows' combined height instead of sitting only next to the
         # second one. Both rows' jump groups land at the SAME right edge regardless of
         # how much shorter btn_row's left cluster is than file_page_row's -- a plain
@@ -187,29 +189,25 @@ class ConstellationsHitsTab(BaseTab):
         # deterministic remainder regardless of either widget's own natural size.
         nav_rows_frame = ttk.Frame(preview_nav_frame)
 
-        self.hits_page_label = tk.StringVar(value="")
-        btn_row_frame, self.hits_prev_page_btn, self.hits_next_page_btn, self.hits_goto_entry = (
-            add_page_nav_row(
-                nav_rows_frame, T, self.hits_page_label,
-                self._prev_hits_page, self._next_hits_page, self._goto_hits_page,
-                page_count=self._hits_page_count))
+        hits_preview_frame = ttk.Frame(self._hits_preview_area)   # packed under the navs
+        self.hits_preview_list = tk.Listbox(hits_preview_frame, font=("Consolas", 9))
+        self.rows_pager = ListPager(T, self.hits_preview_list, self._page_size,
+                                    self._hit_row_formatter)
+        btn_row_frame = self.rows_pager.nav_row(nav_rows_frame)
         btn_row_frame.pack(side="top", fill="x")
 
         # Hit-file page navigation (up to hit_paging.PAGE_SIZE hits per page) --
         # separate from btn_row_frame above, which paginates WITHIN the hit-file page
-        # currently loaded into self._hit_values/_hit_rows (~500 rows at a time). This
+        # currently loaded into rows_pager (~500 rows at a time). This
         # lets a pattern too large to load in full (k=2 on floor 25: ~2,000 pages) be
         # browsed page by page. Its own "Page:"/entry/Go jump group is separate from
         # btn_row_frame's, since the two are different kinds of "page" (hit-file page
         # vs. the on-screen sub-page within it).
-        self.hits_file_page_label = tk.StringVar(value="")
-        (file_page_row_frame, self.hits_file_prev_btn, self.hits_file_next_btn,
-         self.hits_file_goto_entry) = add_page_nav_row(
-            nav_rows_frame, T, self.hits_file_page_label,
-            self._prev_hit_file_page, self._next_hit_file_page, self._goto_hit_file_page,
-            label_width=20,
-            prev_key="const_records.file_page_prev", next_key="const_records.file_page_next",
-            page_count=self._hit_file_pages)
+        self.file_pager = Pager(T, self._load_hit_file_page, deferred=True,
+                                label_key="const_records.file_page_label")
+        file_page_row_frame = self.file_pager.nav_row(
+            nav_rows_frame, label_width=20,
+            prev_key="const_records.file_page_prev", next_key="const_records.file_page_next")
         file_page_row_frame.pack(side="top", fill="x", pady=(4, 0))
 
         # "Export" jumps to the Records table tab instead of exporting locally --
@@ -237,9 +235,7 @@ class ConstellationsHitsTab(BaseTab):
         # sash drag sets it and is remembered.
         keep_sash_share(paned, None, preview_nav_min_width, place="constellations.storage")
 
-        hits_preview_frame = ttk.Frame(self._hits_preview_area)
         hits_preview_frame.pack(fill="both", expand=True, padx=6, pady=6)
-        self.hits_preview_list = tk.Listbox(hits_preview_frame, font=("Consolas", 9))
         hits_preview_vsb = ttk.Scrollbar(hits_preview_frame, orient="vertical",
                                           command=self.hits_preview_list.yview)
         self.hits_preview_list.configure(yscrollcommand=hits_preview_vsb.set)
@@ -268,16 +264,11 @@ class ConstellationsHitsTab(BaseTab):
                                              # its own docstring), so the UI can say so
         self._selected_hit_pattern = None  # dict from pattern_catalog_v1, needed to
                                             # know each position's offset within a tuple
-        self._hit_values = None    # raw decoded starting values for the selected
-                                    # pattern's hit file, sorted ascending
-        self._hit_rows = None      # flattened (value, hit_base, position, offset) --
-                                    # one entry PER TUPLE POSITION, not per hit, so each
-                                    # preview row is a single number like the primes tab
-        self._hit_page = 0
-        self._hit_total_pages = 1
-        self._hit_file_page_index = 0  # which hit-file page (0-based) is currently
-                                        # loaded into self._hit_values/_hit_rows
-        self._hit_file_page_count = 1  # how many hit-file pages this pattern has
+        self._hit_values = None    # raw decoded starting values of the loaded hit-file
+                                    # page, sorted ascending; rows_pager.values holds them
+                                    # flattened as (value, hit_base, position, offset),
+                                    # one row PER TUPLE POSITION, so each preview row is a
+                                    # single number like the primes tab's
         self._jump_to_records_export = None  # set via bind_export_to_records()
 
     # --- Called by PortalBrowserApp's own reload_constellations_tree() machinery,
@@ -292,6 +283,8 @@ class ConstellationsHitsTab(BaseTab):
         data on disk may have changed since the last refresh."""
         T = self.T
         self.hits_tree.delete(*self.hits_tree.get_children())
+        self.hit_floors.reset()
+        self._hit_path_by_item = {}
         for base_exponent in floors:
             node = self.hits_tree.insert("", "end", text=f"10p{base_exponent}",
                                           values=("", ""), open=False, tags=("floor",))
@@ -412,23 +405,24 @@ class ConstellationsHitsTab(BaseTab):
 
     def _on_tree_open(self, _event):
         node = self.hits_tree.focus()
-        self._populate_floor_node(node)
+        if "floor" in self.hits_tree.item(node, "tags"):   # not a k group opening
+            self.hit_floors.open(node)
 
-    def _populate_floor_node(self, node):
-        children = self.hits_tree.get_children(node)
-        if len(children) != 1:
-            return
-        T = self.T
-        if self.hits_tree.item(children[0], "text") != T("common.loading"):
-            return
-        self.hits_tree.delete(children[0])
+    def _on_tree_close(self, _event):
+        self.hit_floors.close(self.hits_tree.focus())
 
+    def _floor_hits(self, node):
         base_exponent = int(self.hits_tree.item(node, "text")[3:])  # "10p{N}"
-        entries = list_constellation_hits(self._get_portal_folder(), base_exponent)
-        if not entries:
-            self.hits_tree.insert(node, "end", text=T("const.no_hits"))
-            return
+        return list_constellation_hits(self._get_portal_folder(), base_exponent)
 
+    def _forget_hit_groups(self, k_nodes):
+        for k_node in k_nodes:
+            for child in self.hits_tree.get_children(k_node):
+                self._hit_path_by_item.pop(child, None)
+
+    def _insert_hit_groups(self, node, _state, entries):
+        T = self.T
+        base_exponent = int(self.hits_tree.item(node, "text")[3:])
         # Nested by k, each with its own subtotal, so the total number of k-tuples for a
         # given k is visible without adding variant counts by hand.
         # group_constellation_hits_by_k() re-groups what list_constellation_hits()
@@ -494,17 +488,8 @@ class ConstellationsHitsTab(BaseTab):
         self._hits_preview_area.reveal(False)
         self.hits_preview_list.delete(0, "end")
         self._hit_values = None
-        self._hit_rows = None
-        self._hit_page = 0
-        self._hit_total_pages = 1
-        self._hit_file_page_index = 0
-        self._hit_file_page_count = 1
-        self.hits_page_label.set("")
-        self.hits_prev_page_btn.configure(state="disabled")
-        self.hits_next_page_btn.configure(state="disabled")
-        self.hits_file_page_label.set("")
-        self.hits_file_prev_btn.configure(state="disabled")
-        self.hits_file_next_btn.configure(state="disabled")
+        self.rows_pager.load([])
+        self.file_pager.clear()
         self.hits_export_btn.configure(state="disabled")
 
     def _hit_row_formatter(self, row):
@@ -543,17 +528,13 @@ class ConstellationsHitsTab(BaseTab):
                     T("const.preview_too_large",
                       count=number_format.whole(self._selected_hit_total_count)))
                 return
-            self._hit_file_page_count = hit_pattern_page_count(
-                portal_folder, self._selected_hit_base_exponent, k, vid)
-            self._load_hit_file_page(0)
+            self.file_pager.show(0, total=hit_pattern_page_count(
+                portal_folder, self._selected_hit_base_exponent, k, vid))
 
     def _load_hit_file_page(self, page_index):
-        """Loads hit-file page `page_index` (bounded to hit_paging.PAGE_SIZE entries)
-        into self._hit_values/_hit_rows, resets the small in-memory UI pager
-        (self._page_size-row chunks) back to its own page 0, and refreshes the
-        file-page nav label/buttons. Shared by load_preview() (initial load, always
-        page 0) and _prev_hit_file_page()/_next_hit_file_page() (paging through the
-        real file) so both go through the exact same bounded read + label logic."""
+        """file_pager's render: loads hit-file page `page_index` (bounded to
+        hit_paging.PAGE_SIZE entries) into self._hit_values and the rows pager from its
+        page 1, then marks the file page shown (nothing is marked when the read fails)."""
         T = self.T
         portal_folder = self._get_portal_folder()
         k = self._selected_hit_pattern["k"]
@@ -565,43 +546,16 @@ class ConstellationsHitsTab(BaseTab):
             messagebox.showerror(T("primes.load_preview_failed_title"), str(exc))
             return
         self._hit_values = values
-        self._hit_file_page_index = page_index
         offsets = self._selected_hit_pattern["offsets"]
-        self._hit_rows = [(hit_base + offset, hit_base, position, offset)
-                           for hit_base in self._hit_values
-                           for position, offset in enumerate(offsets)]
+        rows = [(hit_base + offset, hit_base, position, offset)
+                for hit_base in values for position, offset in enumerate(offsets)]
         if len(values) < self._selected_hit_total_count:
             self.status.set(T(
                 "const.preview_partial", shown=number_format.whole(len(values)),
                 total=number_format.whole(self._selected_hit_total_count)))
-        self.hits_file_page_label.set(T(
-            "const_records.file_page_label", page=page_index + 1, total=self._hit_file_page_count))
-        self.hits_file_prev_btn.configure(state="normal" if page_index > 0 else "disabled")
-        self.hits_file_next_btn.configure(
-            state="normal" if page_index < self._hit_file_page_count - 1 else "disabled")
+        self.file_pager.mark(page_index)
         self.hits_export_btn.configure(state="normal")
-        self._show_hits_page(0)
-
-    def _prev_hit_file_page(self):
-        if self._hit_file_page_index <= 0:
-            return
-        self._load_hit_file_page(self._hit_file_page_index - 1)
-
-    def _hit_file_pages(self):
-        """The open pattern's hit-file page count, None while no pattern is loaded."""
-        return self._hit_file_page_count if self._hit_rows is not None else None
-
-    def _goto_hit_file_page(self):
-        raw = plain_number(self.hits_file_goto_entry.get())
-        if self._hit_file_pages() is None or not raw.isdigit():
-            return
-        page_index = max(0, min(int(raw) - 1, self._hit_file_page_count - 1))
-        self._load_hit_file_page(page_index)
-
-    def _next_hit_file_page(self):
-        if self._hit_file_page_index >= self._hit_file_page_count - 1:
-            return
-        self._load_hit_file_page(self._hit_file_page_index + 1)
+        self.rows_pager.load(rows)
 
     def bind_export_to_records(self, jump_to_records_export):
         """Registers the callable "Export" invokes -- injected via a setter rather
@@ -624,31 +578,7 @@ class ConstellationsHitsTab(BaseTab):
         if jump is None:
             return
         jump(self._selected_hit_base_exponent, self._selected_hit_pattern,
-             self._hit_file_page_index)
-
-    def _show_hits_page(self, page):
-        if not self._hit_rows:
-            return
-        self._hit_page, self._hit_total_pages = self._render_page(
-            self.hits_preview_list, self._hit_rows, page, self._page_size, self._hit_row_formatter)
-        self._update_nav_controls(self.hits_page_label, self._hit_page,
-                                   self._hit_total_pages, self.hits_prev_page_btn, self.hits_next_page_btn)
-
-    def _prev_hits_page(self):
-        self._show_hits_page(self._hit_page - 1)
-
-    def _next_hits_page(self):
-        self._show_hits_page(self._hit_page + 1)
-
-    def _hits_page_count(self):
-        """The hit list's page count, None while no hits are shown."""
-        return self._hit_total_pages if self._hit_rows else None
-
-    def _goto_hits_page(self):
-        raw = plain_number(self.hits_goto_entry.get())
-        if not raw.isdigit():
-            return
-        self._show_hits_page(int(raw) - 1)
+             self.file_pager.page)
 
     def _show_hits_context_menu(self, event):
         index = self.hits_preview_list.nearest(event.y)
@@ -659,12 +589,13 @@ class ConstellationsHitsTab(BaseTab):
 
     def _copy_selected_hits_value(self):
         sel = self.hits_preview_list.curselection()
-        if not sel or not self._hit_rows:
+        rows = self.rows_pager.values
+        if not sel or not rows:
             return
-        global_index = self._hit_page * self._page_size + sel[0]
-        if global_index >= len(self._hit_rows):
+        global_index = self.rows_pager.page * self._page_size + sel[0]
+        if global_index >= len(rows):
             return
-        self._copy_to_clipboard(str(self._hit_rows[global_index][0]))
+        self._copy_to_clipboard(str(rows[global_index][0]))
 
     def select_pattern_in_tree(self, base_exponent, pattern):
         """Same approach as the Prime numbers tab's own select_primes_file_in_tree():
@@ -680,9 +611,9 @@ class ConstellationsHitsTab(BaseTab):
         if floor_item is None:
             return
         self.hits_tree.item(floor_item, open=True)
-        self._populate_floor_node(floor_item)
+        self.hit_floors.open(floor_item)
         # Patterns are nested one level deeper, under a "k={k} (total: N)" group node
-        # (per-k subtotals -- see _populate_floor_node) -- find that k-group first,
+        # (per-k subtotals -- see _insert_hit_groups) -- find that k-group first,
         # then the v=id leaf underneath it.
         k_prefix = f"k={pattern['k']}  "
         k_node = None
@@ -711,18 +642,18 @@ class ConstellationsHitsTab(BaseTab):
         sorted starting values (same technique as find_prime_in_floor), then jumps
         the preview to the page/row containing it and selects just that one row --
         i.e. just that one number, not the whole tuple it belongs to."""
-        if not self._hit_values or not self._hit_rows or self._selected_hit_pattern is None:
+        rows = self.rows_pager.values
+        if not self._hit_values or not rows or self._selected_hit_pattern is None:
             return
         hit_index = bisect.bisect_left(self._hit_values, hit_base)
         if hit_index >= len(self._hit_values) or self._hit_values[hit_index] != hit_base:
             return
         total_positions = len(self._selected_hit_pattern["offsets"])
         target_index = hit_index * total_positions + position
-        if target_index >= len(self._hit_rows):
+        if target_index >= len(rows):
             return
-        page = target_index // self._page_size
-        self._show_hits_page(page)
-        local = target_index - self._hit_page * self._page_size
+        self.rows_pager.show(target_index // self._page_size)
+        local = target_index - self.rows_pager.page * self._page_size
         self.hits_preview_list.selection_clear(0, "end")
         self.hits_preview_list.selection_set(local)
         self.hits_preview_list.see(local)

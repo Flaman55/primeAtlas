@@ -1,5 +1,6 @@
 """The ranges of the page pagers, the Constellations floor and export fields and the number
 searches in the real app (temp storage, launches stubbed):
+  0. every pager's nav reads Prev, Next, the page count, then "Page:", the field and Go;
   1. every pager's page field (Prime numbers floor and preview, Storage hits and hit file,
      Records detail and detail file, Benchmark, Goldbach old base, rows and decomposition
      list) takes 1..the page count of the list it shows: the count passes, one more is red;
@@ -9,8 +10,8 @@ searches in the real app (temp storage, launches stubbed):
   4. with nothing shown the page field has no maximum (10^30 passes) and Go does nothing;
   5. a blank page field and Go do nothing;
   6. the page field's tip names its range, 1..the page count;
-  7. add_page_nav_group and add_page_nav_row take the page count (a callable) and re-check
-     their page field when the page label changes;
+  7. a Pager's nav (nav_group and nav_row) takes 1..its page count and re-checks its page
+     field when the count changes;
   8. Records and Density floor From/To take 0..QUICK_FLOOR_MAX;
   9. a floor From above To turns both red at once, lowering From clears both; Scan refuses it
      with one error and starts nothing;
@@ -66,121 +67,48 @@ class Pager:
     """One pager: `show(n)` puts a list of n pages on screen (None: nothing shown) the way
     its tab does, setting its page label; `page()` is the page it shows."""
 
-    def __init__(self, name, entry, show, page, go=None):
+    def __init__(self, name, entry, show, page, go=None, nav=None):
         self.name, self.entry, self.show, self.page = name, entry, show, page
         self.go = go or _go_button(entry).invoke
+        self.nav = nav
 
 
 def _pagers(app):
-    primes = app.primes_tab_widget
-    hits = app.constellations_hits_tab_widget
-    rec = app.constellations_records_tab_widget
-    bench = app.benchmark_tab_widget
+    """Every page nav of the app is a core.pager.Pager: a page count marked on it is what
+    its tab marks after drawing a page."""
     gold = app.research_goldbach_tab_widget
-    from primeatlas.research import goldbach_decompose_section as gds
-    from primeatlas.research import goldbach_viz_section as gvs
-
-    def floor(n):
-        primes._floor_state.clear()
-        if n is None:
-            primes._set_active_floor_node(None)
-            return
-        primes._floor_state["node"] = {"total_pages": n, "page": 0, "base_exponent": 5,
-                                       "filenames": []}
-        primes._set_active_floor_node("node")
-
-    def preview(n):
-        if n is None:
-            primes._reset_preview_state()
-            return
-        primes._preview_primes = list(range(n * primes._page_size))
-        primes._show_preview_page(0)
-
-    def hit_rows(n):
-        if n is None:
-            hits._hit_rows = None
-            hits.hits_page_label.set("")
-            return
-        hits._selected_hit_pattern = {"offsets": [0, 2]}
-        hits._hit_rows = [(i, 0, i, i) for i in range(n * hits._page_size)]
-        hits._show_hits_page(0)
-
-    def hit_file(n):
-        hits._selected_hit_pattern = None if n is None else {"offsets": [0, 2]}
-        hits._hit_rows = None if n is None else [(1, 0, 0, 1)]
-        hits._hit_file_page_count = 1 if n is None else n
-        hits.hits_file_page_label.set("" if n is None else f"1 / {n}")
-
-    def context(on):
-        rec._detail_context = ({"base_exponent": 5, "pattern": {"k": 2, "id": 1,
-                                                                "record_digits": None}}
-                               if on else None)
-
-    def detail(n):
-        context(n is not None)
-        rec._detail_rows = [] if n is None else [(i, i) for i in range(n * rec._page_size)]
-        rec._show_detail_page(0)
-
-    def detail_file(n):
-        context(n is not None)
-        rec._detail_file_page_count = 1 if n is None else n
-        rec.detail_file_page_label.set("" if n is None else f"1 / {n}")
-
-    def benchmark(n):
-        bench._benchmark_floor_state.clear()
-        if n is None:
-            bench._set_active_benchmark_node(None)
-            return
-        bench._benchmark_floor_state["node"] = {"total_pages": n, "page": 0, "rows": [],
-                                                "stats": None}
-        bench._set_active_benchmark_node("node")
-
-    def chip(n):
-        gold._goldbach_viz_last_result = None if n is None else {"segment_size": 1}
-        gold._goldbach_viz_chip_pages = n
-        gold.goldbach_viz_chip_page_label.set("" if n is None else f"1 / {n}")
-
-    def rows(n):
-        gold._goldbach_viz_current_n = None if n is None else 1000
-        gold._goldbach_viz_last_result = (None if n is None else
-                                          {"segment_size": n * gvs.GOLDBACH_CASCADE_ROW_CAP})
-        gold.goldbach_viz_row_page_label.set("" if n is None else f"1 / {n}")
-
-    def decompose(n):
-        gold._goldbach_decompose_current_n = None if n is None else 1012
-        gold._goldbach_decompose_last_result = (
-            None if n is None else {"count": n * gds.GOLDBACH_DECOMPOSE_ROW_CAP})
-        gold.goldbach_decompose_page_label.set("" if n is None else f"1 / {n}")
-
     gold._goldbach_queue_viz = lambda *_a, **_k: None
     gold._goldbach_queue_decompose_page = lambda *_a, **_k: None
     gold._goldbach_show_window_visualization = lambda *_a, **_k: None
-    return [
-        Pager("Prime numbers floor", primes.floor_goto_entry, floor,
-              lambda: primes._floor_state.get("node", {}).get("page")),
-        Pager("Prime numbers preview", primes.preview_goto_entry, preview,
-              lambda: primes._preview_page),
-        Pager("Storage hits", hits.hits_goto_entry, hit_rows, lambda: hits._hit_page),
-        Pager("Storage hit file", hits.hits_file_goto_entry, hit_file,
-              lambda: hits._hit_file_page_index),
-        Pager("Records detail", rec.detail_goto_entry, detail, lambda: rec._detail_page),
-        Pager("Records detail file", rec.detail_file_goto_entry, detail_file,
-              lambda: rec._detail_file_page_index),
-        Pager("Benchmark", bench.benchmark_goto_entry, benchmark,
-              lambda: bench._benchmark_floor_state.get("node", {}).get("page")),
-        Pager("Goldbach old base", gold.goldbach_viz_chip_goto_entry, chip,
-              lambda: gold._goldbach_viz_chip_page, gold._on_goldbach_viz_chip_goto),
-        Pager("Goldbach rows", gold.goldbach_viz_row_goto_entry, rows,
-              lambda: gold._goldbach_viz_row_page, gold._on_goldbach_viz_row_goto),
-        Pager("Goldbach decomposition list", gold.goldbach_decompose_goto_entry, decompose,
-              lambda: gold._goldbach_decompose_page, gold._on_goldbach_decompose_goto),
+    navs = [
+        ("Prime numbers floor", app.primes_tab_widget.floors.pager),
+        ("Prime numbers preview", app.primes_tab_widget.preview),
+        ("Storage hits", app.constellations_hits_tab_widget.rows_pager),
+        ("Storage hit file", app.constellations_hits_tab_widget.file_pager),
+        ("Records detail", app.constellations_records_tab_widget.detail_pager),
+        ("Records detail file", app.constellations_records_tab_widget.detail_file_pager),
+        ("Benchmark", app.benchmark_tab_widget.benchmark_floors.pager),
+        ("Goldbach old base", gold.viz_chip_pager),
+        ("Goldbach rows", gold.viz_row_pager),
+        ("Goldbach decomposition list", gold.decompose_pager),
     ]
+
+    def shower(nav):
+        return lambda n: nav.clear() if n is None else nav.mark(0, n)
+    return [Pager(name, nav.goto_entry, shower(nav), lambda nav=nav: nav.page, nav=nav)
+            for name, nav in navs]
 
 
 def check_pagers(app, errors, T):
     refusal = T("number_field.fix_field", reason="").split("\n")[0]
     passed = True
     for p in _pagers(app):
+        first = p.nav.prev_btn.master.pack_slaves()
+        prefix = [w for w in p.entry.master.pack_slaves() if w.winfo_class() == "TLabel"]
+        passed &= check(first[:2] == [p.nav.prev_btn, p.nav.next_btn]
+                        and first[2].winfo_class() == "TLabel"
+                        and [w.cget("text") for w in prefix] == [T("common.page_prefix")],
+                        f"{p.name}: Prev, Next, the page count, then 'Page:' and the field")
         p.show(10)
         _settle(app)
         got = {"1": _problem(p.entry, "1"), "10": _problem(p.entry, "10"),
@@ -233,39 +161,33 @@ def check_pagers(app, errors, T):
 def check_nav_helpers(app, T):
     import tkinter as tk
     from tkinter import ttk
-    from primeatlas.core import widgets
+    from primeatlas.core import pager, widgets
     passed = True
     for build in ("group", "row"):
         window = tk.Toplevel(app)
         holder = ttk.Frame(window)
         holder.pack(fill="both", expand=True)
-        label = tk.StringVar(app)
-        count = [4]
+        nav = pager.Pager(T)
         if build == "group":
             flow = widgets.FlowRow(holder)
             flow.frame.pack(fill="x")
-            _p, _n, entry = widgets.add_page_nav_group(
-                flow, T, label, lambda: None, lambda: None, on_goto=lambda: None,
-                page_count=lambda: count[0])
+            nav.nav_group(flow)
         else:
-            row, _p, _n, entry = widgets.add_page_nav_row(
-                holder, T, label, lambda: None, lambda: None, on_goto=lambda: None,
-                page_count=lambda: count[0])
-            row.pack(fill="x")
+            nav.nav_row(holder).pack(fill="x")
+        nav.mark(0, 4)
         window.update()
+        entry = nav.goto_entry
         got = [_problem(entry, "4"), _problem(entry, "5")]
         _problem(entry, "3")
-        count[0] = 2
-        label.set("1 / 2")
+        nav.mark(0, 2)
         _settle(app)
         lowered = _state(entry)
-        count[0] = None
-        label.set("")
+        nav.clear()
         _settle(app)
         got += [lowered, _state(entry), _problem(entry, str(HUGE))]
         passed &= check(got == [None, "range", "range", None, None],
-                        f"page nav {build}: 1..count, re-checked on a new label, no maximum "
-                        f"for None ({got})")
+                        f"page nav {build}: 1..count, re-checked on a new count, no maximum "
+                        f"while nothing is shown ({got})")
         window.destroy()
     return passed
 
@@ -319,8 +241,8 @@ def check_export(app, errors, T):
 
     def pages(n):
         rec._detail_context = None if n is None else {"base_exponent": 5, "pattern": pattern}
-        rec._detail_rows = [] if n is None else [(i, i) for i in range(n * rec._page_size)]
-        rec._show_detail_page(0)
+        rec.detail_pager.load([] if n is None
+                              else [(i, i) for i in range(n * rec._page_size)])
         _settle(app)
 
     passed = True

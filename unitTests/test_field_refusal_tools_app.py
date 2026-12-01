@@ -141,13 +141,13 @@ def _pagers(app):
     primes = app.primes_tab_widget
     hits = app.constellations_hits_tab_widget
     rec = app.constellations_records_tab_widget
-    return [("Prime numbers floor", primes.floor_goto_entry),
-            ("Prime numbers preview", primes.preview_goto_entry),
-            ("Storage hits", hits.hits_goto_entry),
-            ("Storage hit file", hits.hits_file_goto_entry),
-            ("Records detail", rec.detail_goto_entry),
-            ("Records detail file", rec.detail_file_goto_entry),
-            ("Benchmark", app.benchmark_tab_widget.benchmark_goto_entry)]
+    return [("Prime numbers floor", primes.floors.pager.goto_entry),
+            ("Prime numbers preview", primes.preview.goto_entry),
+            ("Storage hits", hits.rows_pager.goto_entry),
+            ("Storage hit file", hits.file_pager.goto_entry),
+            ("Records detail", rec.detail_pager.goto_entry),
+            ("Records detail file", rec.detail_file_pager.goto_entry),
+            ("Benchmark", app.benchmark_tab_widget.benchmark_floors.pager.goto_entry)]
 
 
 def pager_cases(h, app):
@@ -173,7 +173,7 @@ def pager_unit_checks(h, app):
     kind of text, and the errors shown."""
     import tkinter as tk
     from tkinter import ttk
-    from primeatlas.core import widgets
+    from primeatlas.core import pager, widgets
     T = app.generation_tab_widget.T
     refusal = T("number_field.fix_field", reason="").split("\n")[0]
     passed = True
@@ -182,17 +182,15 @@ def pager_unit_checks(h, app):
         holder = ttk.Frame(window)
         holder.pack(fill="both", expand=True)
         reached = []
+        nav = pager.Pager(T)
+        nav.goto = lambda: reached.append(nav.goto_entry.get())
         if build == "group":
             flow = widgets.FlowRow(holder)
             flow.frame.pack(fill="x")
-            _p, _n, entry = widgets.add_page_nav_group(
-                flow, T, tk.StringVar(app), lambda: None, lambda: None,
-                on_goto=lambda: reached.append(entry.get()))
+            nav.nav_group(flow)
         else:
-            row, _p, _n, entry = widgets.add_page_nav_row(
-                holder, T, tk.StringVar(app), lambda: None, lambda: None,
-                on_goto=lambda: reached.append(entry.get()))
-            row.pack(fill="x")
+            nav.nav_row(holder).pack(fill="x")
+        entry = nav.goto_entry
         window.update()
         go = _go_button(entry)
         for how, press in (("Go", go.invoke), ("Enter", _enter(entry))):

@@ -12,9 +12,8 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from ..core import number_format
-from ..core.number_text import plain_number
 from ..core import number_field
-from ..core.widgets import attach_goto_field
+from ..core.widgets import FlowRow
 from ..core.ui_state import remember
 from . import research_dynamic
 from .goldbach_window import BOTH_BASE_PMAX_CEILING
@@ -71,7 +70,7 @@ class GoldbachVizSection:
         main tab or the Visualize window's own button) starts back at
         row/chip page 0, since a different n means a different window and a
         different old base entirely. reset_page=False (used by the row
-        Prev/Next handlers below) keeps whatever self._goldbach_viz_row_page was
+        row page turns, _turn_viz_rows) keeps whatever self._goldbach_viz_row_page was
         already set to by the caller.
 
         "od" is read fresh from goldbach_viz_range_from_entry every call (not
@@ -109,96 +108,18 @@ class GoldbachVizSection:
             "n_min": n_min, "n_max": n,
         })
 
-    def _on_goldbach_viz_row_prev(self):
-        """Sums-grid "Previous" -- steps back one PAGE of decomposition rows
-        (GOLDBACH_CASCADE_ROW_CAP per page). Needs a fresh worker call (see
-        _goldbach_queue_viz's own docstring) since only one page's rows are ever
-        held in memory at a time."""
+    def _turn_viz_rows(self, page):
+        """viz_row_pager's render: sums-grid rows page `page`, one worker call per page
+        (only one page's rows are held at a time); the page is marked once drawn."""
         if self._goldbach_busy or self._goldbach_viz_current_n is None:
             return
-        if self._goldbach_viz_refused([]):
-            return
-        if self._goldbach_viz_row_page > 0:
-            self._goldbach_viz_row_page -= 1
-            self._goldbach_queue_viz(self._goldbach_viz_current_n, reset_page=False)
-
-    def _on_goldbach_viz_row_next(self):
-        """Sums-grid "Next" -- see _on_goldbach_viz_row_prev. The Next button is
-        disabled once goldbach_window_rows() reports rows_truncated=False for the
-        current page (see _goldbach_show_window_visualization), so this doesn't
-        need its own upper-bound check."""
-        if self._goldbach_busy or self._goldbach_viz_current_n is None:
-            return
-        if self._goldbach_viz_refused([]):
-            return
-        self._goldbach_viz_row_page += 1
+        self._goldbach_viz_row_page = page
         self._goldbach_queue_viz(self._goldbach_viz_current_n, reset_page=False)
 
-    def _on_goldbach_viz_row_goto(self):
-        """Sums-grid "Go" -- jumps directly to a typed page number instead of
-        stepping one page at a time, same as the app's other large-list nav rows
-        (see e.g. _goto_floor_page/_goto_benchmark_page). Clamped against the last
-        known segment_size (if a result has already been drawn) so a wildly
-        out-of-range page number doesn't just come back empty -- an unclamped page
-        still WOULD come back correctly empty (row_offset simply exceeds
-        segment_size), this just avoids the round-trip and the confusing "page 500
-        / 12" label that would otherwise result."""
-        if self._goldbach_busy or self._goldbach_viz_current_n is None:
-            return
-        if self._goldbach_viz_refused([self.goldbach_viz_row_goto_entry]):
-            return
-        raw = plain_number(self.goldbach_viz_row_goto_entry.get())
-        if not raw.isdigit():
-            return
-        target = max(0, int(raw) - 1)
-        total_row_pages = self._goldbach_viz_row_pages()
-        if total_row_pages is not None:
-            target = min(target, total_row_pages - 1)
-        self._goldbach_viz_row_page = target
-        self._goldbach_queue_viz(self._goldbach_viz_current_n, reset_page=False)
-
-    def _goldbach_viz_row_pages(self):
-        """The sums rows' page count of the last result, None before one is drawn."""
-        if self._goldbach_viz_last_result is None:
-            return None
-        return max(1, -(-self._goldbach_viz_last_result["segment_size"]
-                        // GOLDBACH_CASCADE_ROW_CAP))
-
-    def _goldbach_viz_chip_page_count(self):
-        """The old base page count of the last drawing, None before one is drawn."""
-        if self._goldbach_viz_last_result is None:
-            return None
-        return self._goldbach_viz_chip_pages
-
-    def _on_goldbach_viz_chip_prev(self):
-        """OLD BASE "Previous" -- purely client-side: old_base_primes is
-        already fully present in the last worker result, so paging through it is
-        just a redraw with a different slice, no worker round-trip needed."""
-        if self._goldbach_viz_chip_page > 0:
-            self._goldbach_viz_chip_page -= 1
-            if self._goldbach_viz_last_result is not None:
-                self._goldbach_show_window_visualization(self._goldbach_viz_last_result)
-
-    def _on_goldbach_viz_chip_next(self):
-        """OLD BASE "Next" -- see _on_goldbach_viz_chip_prev. Clamped against
-        the true page count inside _goldbach_show_window_visualization, so an extra
-        click past the end is harmless (the Next button is also disabled there)."""
-        self._goldbach_viz_chip_page += 1
-        if self._goldbach_viz_last_result is not None:
-            self._goldbach_show_window_visualization(self._goldbach_viz_last_result)
-
-    def _on_goldbach_viz_chip_goto(self):
-        """OLD BASE "Go" -- pure client-side like chip prev/next, so this just
-        sets the page and redraws; _goldbach_show_window_visualization clamps it
-        against the true page count itself (same as it already does for chip
-        prev/next going past either end)."""
-        if number_field.refuse_problem([self.goldbach_viz_chip_goto_entry], self.T,
-                                       self.T("research_goldbach.error_dialog_title")):
-            return
-        raw = plain_number(self.goldbach_viz_chip_goto_entry.get())
-        if not raw.isdigit():
-            return
-        self._goldbach_viz_chip_page = max(0, int(raw) - 1)
+    def _turn_viz_chips(self, page):
+        """viz_chip_pager's render: OLD BASE page `page`, a redraw of the last result
+        (old_base_primes is all in it already, no worker call); the redraw marks it."""
+        self._goldbach_viz_chip_page = page
         if self._goldbach_viz_last_result is not None:
             self._goldbach_show_window_visualization(self._goldbach_viz_last_result)
 
@@ -300,59 +221,19 @@ class GoldbachVizSection:
             command=self._on_goldbach_viz_decompose)
         self.goldbach_viz_decompose_button.pack(side="left")
 
-        # Two INDEPENDENT navigation rows, matching the Prev/Next paging pattern
-        # used elsewhere for large lists (Primes tab preview,
-        # benchmark log -- see _update_nav_controls). OLD BASE pages through
-        # old_base_primes client-side; the sums grid pages through the window's
-        # decomposition rows via a fresh backend call each time (see
-        # _goldbach_queue_viz's docstring for why they differ).
-        chip_nav = ttk.Frame(win)
-        chip_nav.pack(fill="x", padx=10, pady=(0, 2))
-        ttk.Label(chip_nav, text=T("research_goldbach.viz_nav_chips_label")).pack(
-            side="left")
-        self.goldbach_viz_chip_prev_btn = ttk.Button(
-            chip_nav, text=T("common.prev_page"),
-            command=self._on_goldbach_viz_chip_prev, state="disabled")
-        self.goldbach_viz_chip_prev_btn.pack(side="left", padx=(6, 4))
-        self.goldbach_viz_chip_page_label = tk.StringVar(value="")
-        ttk.Label(chip_nav, textvariable=self.goldbach_viz_chip_page_label,
-                  width=14, anchor="center").pack(side="left")
-        self.goldbach_viz_chip_next_btn = ttk.Button(
-            chip_nav, text=T("common.next_page"),
-            command=self._on_goldbach_viz_chip_next, state="disabled")
-        self.goldbach_viz_chip_next_btn.pack(side="left", padx=(4, 0))
-        self.goldbach_viz_chip_goto_entry = ttk.Entry(chip_nav, width=6)
-        attach_goto_field(self.goldbach_viz_chip_goto_entry, self.T,
-                          self.goldbach_viz_chip_page_label, self._goldbach_viz_chip_page_count)
-        self.goldbach_viz_chip_goto_entry.pack(side="left", padx=(12, 0))
-        self.goldbach_viz_chip_goto_entry.bind(
-            "<Return>", lambda _e: self._on_goldbach_viz_chip_goto())
-        ttk.Button(chip_nav, text=T("common.goto"),
-                   command=self._on_goldbach_viz_chip_goto).pack(side="left", padx=(4, 0))
-
-        row_nav = ttk.Frame(win)
-        row_nav.pack(fill="x", padx=10, pady=(0, 6))
-        ttk.Label(row_nav, text=T("research_goldbach.viz_nav_rows_label")).pack(
-            side="left")
-        self.goldbach_viz_row_prev_btn = ttk.Button(
-            row_nav, text=T("common.prev_page"),
-            command=self._on_goldbach_viz_row_prev, state="disabled")
-        self.goldbach_viz_row_prev_btn.pack(side="left", padx=(6, 4))
-        self.goldbach_viz_row_page_label = tk.StringVar(value="")
-        ttk.Label(row_nav, textvariable=self.goldbach_viz_row_page_label,
-                  width=14, anchor="center").pack(side="left")
-        self.goldbach_viz_row_next_btn = ttk.Button(
-            row_nav, text=T("common.next_page"),
-            command=self._on_goldbach_viz_row_next, state="disabled")
-        self.goldbach_viz_row_next_btn.pack(side="left", padx=(4, 0))
-        self.goldbach_viz_row_goto_entry = ttk.Entry(row_nav, width=6)
-        attach_goto_field(self.goldbach_viz_row_goto_entry, self.T,
-                          self.goldbach_viz_row_page_label, self._goldbach_viz_row_pages)
-        self.goldbach_viz_row_goto_entry.pack(side="left", padx=(12, 0))
-        self.goldbach_viz_row_goto_entry.bind(
-            "<Return>", lambda _e: self._on_goldbach_viz_row_goto())
-        ttk.Button(row_nav, text=T("common.goto"),
-                   command=self._on_goldbach_viz_row_goto).pack(side="left", padx=(4, 0))
+        # Two INDEPENDENT page navs: OLD BASE pages through old_base_primes
+        # client-side; the sums grid pages through the window's decomposition rows via
+        # a fresh backend call each time (see _goldbach_queue_viz's docstring for why
+        # they differ).
+        for key, pager, pady in (("research_goldbach.viz_nav_chips_label",
+                                  self.viz_chip_pager, (0, 2)),
+                                 ("research_goldbach.viz_nav_rows_label",
+                                  self.viz_row_pager, (0, 6))):
+            nav = FlowRow(win)
+            nav.frame.pack(fill="x", padx=10, pady=pady)
+            nav.add(ttk.Label(nav.frame, text=T(key)))
+            pager.nav_group(nav)
+            pager.clear()
 
         # NOT fill="both"/expand=True here: filling the whole Toplevel would stretch
         # the Canvas widget to the window's size (its drawn content still covering only
@@ -415,8 +296,8 @@ class GoldbachVizSection:
             self.goldbach_viz_n_entry.delete(0, "end")
             self.goldbach_viz_n_entry.insert(0, str(result["n"]))
 
-        # Cache the full result so the chip Prev/Next handlers (pure client-side,
-        # see _on_goldbach_viz_chip_prev/_next's own docstrings) can call back into
+        # Cache the full result so the chip page turns (pure client-side, see
+        # _turn_viz_chips) can call back into
         # this same method without needing a fresh worker round-trip.
         self._goldbach_viz_last_result = result
 
@@ -451,7 +332,7 @@ class GoldbachVizSection:
         chip_cols = max(3, chip_cols_target_w // (chip_w + chip_gap))
         box_w = 24 + chip_cols * chip_w + (chip_cols - 1) * chip_gap
 
-        # OLD BASE pagination (client-side, see _on_goldbach_viz_chip_prev/_next):
+        # OLD BASE pagination (client-side, see _turn_viz_chips):
         # old_base_primes can hold hundreds of thousands of entries for a large
         # Pmax, so only ONE page's worth is ever sliced for drawing, matching the
         # Prev/Next browsing pattern used elsewhere in the app
@@ -459,16 +340,12 @@ class GoldbachVizSection:
         # the rest.
         chip_page_size = chip_cols * GOLDBACH_VIZ_CHIP_ROWS_PER_PAGE
         total_chip_pages = max(1, -(-len(chips) // chip_page_size)) if chips else 1
-        self._goldbach_viz_chip_pages = total_chip_pages
         self._goldbach_viz_chip_page = max(
             0, min(self._goldbach_viz_chip_page, total_chip_pages - 1))
         chip_start = self._goldbach_viz_chip_page * chip_page_size
         chip_shown = chips[chip_start:chip_start + chip_page_size]
         chip_rows = max(1, -(-len(chip_shown) // chip_cols))
-        self._update_nav_controls(
-            self.goldbach_viz_chip_page_label, self._goldbach_viz_chip_page,
-            total_chip_pages, self.goldbach_viz_chip_prev_btn,
-            self.goldbach_viz_chip_next_btn)
+        self.viz_chip_pager.mark(self._goldbach_viz_chip_page, total_chip_pages)
 
         # Rows fan out into up to GOLDBACH_VIZ_MAX_COLS columns instead of one long
         # strip: the window is sized to fit its content (see _goldbach_ensure_viz_
@@ -629,9 +506,7 @@ class GoldbachVizSection:
         row_page = result.get("row_page", 0)
         total_row_pages = max(
             1, -(-result["segment_size"] // GOLDBACH_CASCADE_ROW_CAP))
-        self._update_nav_controls(
-            self.goldbach_viz_row_page_label, row_page, total_row_pages,
-            self.goldbach_viz_row_prev_btn, self.goldbach_viz_row_next_btn)
+        self.viz_row_pager.mark(row_page, total_row_pages)
 
         footer_y = top_y + max(chips_h, rows_h) + 16
         if result["covered"]:

@@ -161,7 +161,14 @@ def main():
               f"the seeded floor shows up by name (got {hits.hits_tree.item(node3, 'text')!r})")
 
         hits.hits_tree.focus(node3)
-        hits._populate_floor_node(node3)
+        hits._on_tree_open(None)
+        check(node3 in hits.hit_floors.state, "opening a Storage floor lists it")
+        hits._on_tree_close(None)
+        check(node3 not in hits.hit_floors.state
+              and [hits.hits_tree.item(c, "text") for c in hits.hits_tree.get_children(node3)]
+              == [hits.T("common.loading")],
+              "closing a Storage floor drops its rows back to the loading placeholder")
+        hits._on_tree_open(None)
         k_nodes = hits.hits_tree.get_children(node3)
         check(len(k_nodes) == 1, f"floor node has exactly 1 k-group (got {len(k_nodes)})")
         variant_nodes = hits.hits_tree.get_children(k_nodes[0])
@@ -265,8 +272,8 @@ def main():
             x, y, w, h = bbox
             fake_event = _FakeEvent(x + w // 2, y + h // 2)
             records._on_cell_activate(fake_event)
-            check(records._detail_rows == [(P, P - 1000)],
-                  f"cell drill-down loaded the exact single hit (number, offset) (got {records._detail_rows})")
+            check(records.detail_pager.values == [(P, P - 1000)],
+                  f"cell drill-down loaded the exact single hit (number, offset) (got {records.detail_pager.values})")
             check(records._detail_context is not None and records._detail_context["base_exponent"] == 3,
                   f"drill-down context recorded the right floor (got {records._detail_context})")
 
@@ -326,8 +333,8 @@ def main():
                 x, y, w, h = bbox4
                 fake_event4 = _FakeEvent(x + w // 2, y + h // 2)
                 records._on_cell_activate(fake_event4)
-                check(records._detail_rows == [],
-                      f"cell drill-down refuses an oversized not-yet-paged pattern (got {records._detail_rows})")
+                check(records.detail_pager.values == [],
+                      f"cell drill-down refuses an oversized not-yet-paged pattern (got {records.detail_pager.values})")
                 check(records._detail_context is None,
                       "cell drill-down sets no detail context for a refused pattern")
         finally:
@@ -397,23 +404,23 @@ def main():
         if bbox5:
             x, y, w, h = bbox5
             records._on_cell_activate(_FakeEvent(x + w // 2, y + h // 2))
-            check(records._detail_file_page_count == 3,
-                  f"drill-down sees the real hit-file page count for a migrated pattern (got {records._detail_file_page_count})")
-            check(records._detail_file_page_index == 0, "drill-down starts on hit-file page 0 (1 in the UI)")
-            check([v for v, _off in records._detail_rows] == paged_values[0:60],
-                  f"hit-file page 0's rows are exactly that page's 60 values (got {len(records._detail_rows)} rows)")
-            check(str(records.detail_file_prev_btn["state"]) == "disabled",
+            check(records.detail_file_pager.count() == 3,
+                  f"drill-down sees the real hit-file page count for a migrated pattern (got {records.detail_file_pager.count()})")
+            check(records.detail_file_pager.page == 0, "drill-down starts on hit-file page 0 (1 in the UI)")
+            check([v for v, _off in records.detail_pager.values] == paged_values[0:60],
+                  f"hit-file page 0's rows are exactly that page's 60 values (got {len(records.detail_pager.values)} rows)")
+            check(str(records.detail_file_pager.prev_btn["state"]) == "disabled",
                   "prev file-page button is disabled on the first hit-file page")
-            check(str(records.detail_file_next_btn["state"]) == "normal",
+            check(str(records.detail_file_pager.next_btn["state"]) == "normal",
                   "next file-page button is enabled when more hit-file pages exist")
 
-            records._next_detail_file_page()
-            check(records._detail_file_page_index == 1, "next file-page button advances to hit-file page 1")
-            check([v for v, _off in records._detail_rows] == paged_values[60:120],
-                  f"hit-file page 1's rows are exactly that page's 60 values (got {len(records._detail_rows)} rows)")
+            records.detail_file_pager.next()
+            check(records.detail_file_pager.page == 1, "next file-page button advances to hit-file page 1")
+            check([v for v, _off in records.detail_pager.values] == paged_values[60:120],
+                  f"hit-file page 1's rows are exactly that page's 60 values (got {len(records.detail_pager.values)} rows)")
 
-            records._prev_detail_file_page()
-            check(records._detail_file_page_index == 0, "prev file-page button returns to hit-file page 0")
+            records.detail_file_pager.prev()
+            check(records.detail_file_pager.page == 0, "prev file-page button returns to hit-file page 0")
 
             # On-screen page export: request 1-based screen page 1 (0-based UI page 0)
             # of the CURRENTLY LOADED hit-file page -- should pull exactly the first
@@ -496,7 +503,7 @@ def main():
         check(floor5_node is not None, f"Magazyn tree now shows floor 5 (got {floor_nodes})")
         if floor5_node is not None:
             hits.hits_tree.focus(floor5_node)
-            hits._populate_floor_node(floor5_node)
+            hits.hit_floors.populate(floor5_node)
             k5_nodes = hits.hits_tree.get_children(floor5_node)
             v5_node = hits.hits_tree.get_children(k5_nodes[0])[0]
             hits.hits_tree.selection_set(v5_node)
@@ -504,30 +511,34 @@ def main():
             hits._on_tree_select(None)
 
             hits.load_preview()
-            check(hits._hit_file_page_count == 3,
-                  f"Magazyn load_preview() sees the real hit-file page count (got {hits._hit_file_page_count})")
+            check(hits.file_pager.count() == 3,
+                  f"Magazyn load_preview() sees the real hit-file page count (got {hits.file_pager.count()})")
             check(hits._hit_values == paged_values[0:60],
                   f"Magazyn hit-file page 0's values match exactly (got {len(hits._hit_values)} values)")
-            check(str(hits.hits_file_prev_btn["state"]) == "disabled",
+            check(str(hits.file_pager.prev_btn["state"]) == "disabled",
                   "Magazyn prev file-page button is disabled on the first page")
-            check(str(hits.hits_file_next_btn["state"]) == "normal",
+            check(str(hits.file_pager.next_btn["state"]) == "normal",
                   "Magazyn next file-page button is enabled when more pages exist")
 
-            hits._next_hit_file_page()
-            check(hits._hit_file_page_index == 1, "Magazyn next file-page button advances to hit-file page 1")
+            hits.rows_pager.show(1)
+            hits.file_pager.next()
+            check(hits.file_pager.page == 1, "Magazyn next file-page button advances to hit-file page 1")
+            check(hits.rows_pager.page == 0 and hits.rows_pager.label.get() == hits.T(
+                      "common.page_label", page=1, total=hits.rows_pager.count()),
+                  "a new hit-file page starts its rows at page 1")
             check(hits._hit_values == paged_values[60:120],
                   f"Magazyn hit-file page 1's values match exactly (got {len(hits._hit_values)} values)")
 
-            hits._prev_hit_file_page()
-            check(hits._hit_file_page_index == 0, "Magazyn prev file-page button returns to hit-file page 0")
+            hits.file_pager.prev()
+            check(hits.file_pager.page == 0, "Magazyn prev file-page button returns to hit-file page 0")
             check(str(hits.hits_export_btn["state"]) == "normal",
                   "Storage's Export button is enabled once a page is loaded")
 
             # The Storage export button no longer exports locally (that duplicated
             # Records table's own export) -- it jumps there instead, with THIS
             # pattern + the currently-loaded hit-file page pre-selected.
-            hits._next_hit_file_page()  # move off page 0 first, so the jump target
-            check(hits._hit_file_page_index == 1, "moved to hit-file page 1 before jumping")
+            hits.file_pager.next()  # move off page 0 first, so the jump target
+            check(hits.file_pager.page == 1, "moved to hit-file page 1 before jumping")
 
             # Deliberately DIRTY every field the jump is supposed to set, to REAL bogus
             # values first -- a jump that silently no-ops (leaving the from/to and k
@@ -560,15 +571,15 @@ def main():
             check(records.floor_from_entry.get() == "5" and records.floor_to_entry.get() == "5",
                   f"the jump overwrites Floor from/to's dirty bogus values with the real floor "
                   f"(got {records.floor_from_entry.get()!r}/{records.floor_to_entry.get()!r})")
-            check(records._detail_file_page_index == 1,
-                  f"the jump preloads the SAME hit-file page Magazyn was showing (got {records._detail_file_page_index})")
+            check(records.detail_file_pager.page == 1,
+                  f"the jump preloads the SAME hit-file page Magazyn was showing (got {records.detail_file_pager.page})")
             check(records.detail_export_from_entry.get() == "1" and records.detail_export_to_entry.get() == "1",
                   f"the jump pre-fills the on-screen od/do to screen page 1 (the on-screen pager "
                   f"always resets to page 0 on a fresh load, regardless of which hit-file page) "
                   f"(got {records.detail_export_from_entry.get()!r}/{records.detail_export_to_entry.get()!r})")
-            check([v for v, _off in records._detail_rows] == paged_values[60:120],
+            check([v for v, _off in records.detail_pager.values] == paged_values[60:120],
                   f"the preloaded hit-file page's rows match exactly what Magazyn had shown "
-                  f"(got {len(records._detail_rows)} rows)")
+                  f"(got {len(records.detail_pager.values)} rows)")
 
             # od/do already default to screen page 1 of THIS hit-file page after the
             # jump -- confirm the now-unified _export_csv() exports exactly that (the

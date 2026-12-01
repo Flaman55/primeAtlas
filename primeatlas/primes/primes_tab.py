@@ -13,8 +13,7 @@ then retry" dialog it can trigger reaches into the Generation tab's own launch m
 and its run-finished callback. None of that belongs to "the Prime numbers tab"
 specifically, so it stays in primeatlas/app/ and is handed to this class as plain
 callables at construction time -- see __init__'s own docstring for exactly which ones
-and why, same reasoning primeatlas/benchmark/benchmark_tab.py's own docstring gives for its
-update_nav_controls parameter.
+and why. The floor tree and both page navs are core.pager's FloorPages and ListPager.
 
 The per-floor "total prime count" background worker (a SECOND PersistentWorker, reading
 every source window's header for a floor -- can take ~78s on a heavily-populated one)
@@ -43,15 +42,14 @@ from ..core import number_field
 from ..core.number_text import plain_number
 from ..core import background
 from ..core.base_tab import BaseTab
+from ..core.pager import FloorPages, ListPager
 from ..core.storage import (
     digit_count_floor, disk_footprint, format_big_int, format_bytes, format_duration,
     list_floors, list_source_filenames, read_source_file_headers,
 )
 from ..core import responsive
 from ..core.widgets import (FitLabel, FlowRow, HeightGrip, RevealFrame, StripedTreeview,
-                            add_page_nav_group,
-                            add_page_nav_row, clamp_pane_min_width, flow_group,
-                            sash_gap)
+                            clamp_pane_min_width, flow_group, sash_gap)
 from ..core.wrap_label import WrapLabel
 from ..generation.window_planning import QUICK_NUMBER_MAX
 
@@ -105,12 +103,12 @@ def _cumulative_floor_totals(floors, floor_total_known):
 
 class PrimesTab(BaseTab):
     def __init__(self, parent, get_portal_folder, status_var, translator,
-                 update_nav_controls, render_page, page_size, floor_page_size,
+                 page_size, floor_page_size,
                  reload_primes_tree, start_search_job, is_search_busy,
                  offer_generate_missing_prime_window, submit_totals_job,
                  verify_all_totals):
         """
-        get_portal_folder/status_var/translator/update_nav_controls: same dependency-
+        get_portal_folder/status_var/translator: same dependency-
         injection pattern as BenchmarkTab's own constructor (see that class's
         docstring) -- avoids importing primeatlas/app/ directly, which would be
         circular (that file imports PrimesTab from this module).
@@ -121,10 +119,6 @@ class PrimesTab(BaseTab):
         with the startup loading screen's own bookkeeping (_loading_startup_pending,
         see that method's own docstring) -- this tab only receives the finished
         result, via populate_floors(), once that scan completes.
-
-        render_page: PortalBrowserApp's own _render_page() helper, shared with the
-        Constellations tab's own preview pane -- injected rather than duplicated, same
-        reasoning as update_nav_controls.
 
         page_size/floor_page_size: primeatlas/app/app_const.py's PAGE_SIZE/FLOOR_PAGE_SIZE
         constants, passed as plain values instead of imported -- PAGE_SIZE in
@@ -166,8 +160,6 @@ class PrimesTab(BaseTab):
         super().__init__(parent, translator)
         self._get_portal_folder = get_portal_folder
         self.status = status_var
-        self._update_nav_controls = update_nav_controls
-        self._render_page = render_page
         self._page_size = page_size
         self._floor_page_size = floor_page_size
         self._reload_primes_tree = reload_primes_tree
@@ -227,32 +219,15 @@ class PrimesTab(BaseTab):
         tree_frame = ttk.Frame(paned)
         paned.add(tree_frame, weight=0)
 
-        # Floor pagination -- ABOVE the tree. A floor can hold
-        # thousands of source windows -- listing+rendering them all on one expand would
-        # freeze the GUI, so expanding a floor only lists filenames
-        # (cheap) and loads ONE page's worth of headers; these controls act on whichever
-        # floor was most recently opened/clicked (self._active_floor_node) -- multiple
-        # floors can stay expanded at once, each remembering its own page independently.
-        # A FlowRow of the app-wide page-nav groups, laid out for the tree pane's width
-        # (_floor_nav_width()), so the Page:/entry/Go group wraps under Prev/Next/count.
+        # Floor pagination -- ABOVE the tree. A floor can hold thousands of source
+        # windows -- listing+rendering them all on one expand would freeze the GUI, so
+        # opening a floor only lists filenames (cheap) and loads ONE page's worth of
+        # headers (FloorPages, made with the tree below). A FlowRow laid out for the tree
+        # pane's width (_floor_nav_width()), so the Page:/entry/Go group wraps under
+        # Prev/Next/count.
         self._detail_min_width = 0
         self.floor_nav = FlowRow(tree_frame, width=self._floor_nav_width)
         self.floor_nav.frame.pack(fill="x", pady=(0, 4))
-        self.floor_page_label = tk.StringVar(value="")
-        self.floor_prev_btn, self.floor_next_btn, self.floor_goto_entry = add_page_nav_group(
-            self.floor_nav, T, self.floor_page_label, self._prev_floor_page,
-            self._next_floor_page, on_goto=self._goto_floor_page,
-            page_count=self._floor_page_count)
-
-        # Page subtotal (instant -- sums the headers this page already had to read to
-        # display the file list, no extra I/O) alongside the floor's OVERALL total,
-        # which is NOT instant for a heavily-populated floor and gets filled in
-        # asynchronously once the background totals worker finishes (see
-        # update_floor_row()) -- shows "computing..." until then.
-        self.floor_subtotal_label = tk.StringVar(value="")
-        self.floor_nav.add(FitLabel(self.floor_nav.frame, textvariable=self.floor_subtotal_label,
-                                    anchor="w"), padx_left=14)
-        self.floor_subtotal_label.trace_add("write", lambda *_a: self.floor_nav.relayout())
 
         # 4 value columns: count/files/generated/timer. "files" is always a file count,
         # "generated" always a per-file UTC timestamp (blank on floor rows -- no single
@@ -310,18 +285,27 @@ class PrimesTab(BaseTab):
         self._tree_pane_layout = responsive.coordinator(paned).add(
             paned, self._layout_tree_pane, key=self._tree_pane_width)
 
+        self.floors = FloorPages(
+            self.tree, T, self._floor_page_size, self._floor_filenames,
+            self._insert_file_rows, empty_text=T("primes.no_source_files"),
+            forget_rows=lambda items: [self._path_by_item.pop(i, None) for i in items],
+            after_rows=lambda _node: self._fit_tree_columns(), on_nav=self._show_subtotal)
+        self.floors.pager.nav_group(self.floor_nav)
+
+        # Page subtotal (instant -- sums the headers this page already had to read to
+        # display the file list, no extra I/O) alongside the floor's OVERALL total,
+        # which is NOT instant for a heavily-populated floor and gets filled in
+        # asynchronously once the background totals worker finishes (see
+        # update_floor_row()) -- shows "computing..." until then.
+        self.floor_subtotal_label = tk.StringVar(value="")
+        self.floor_nav.add(FitLabel(self.floor_nav.frame, textvariable=self.floor_subtotal_label,
+                                    anchor="w"), padx_left=14)
+        self.floor_subtotal_label.trace_add("write", lambda *_a: self.floor_nav.relayout())
+
         self.tree.bind("<<TreeviewOpen>>", self._on_tree_open)
         self.tree.bind("<<TreeviewClose>>", self._on_tree_close)
         self.tree.bind("<<TreeviewSelect>>", self._on_tree_select)
 
-        self._floor_state = {}         # tree item id -> {base_exponent, filenames,
-                                         # page, total_pages}, or None if checked and
-                                         # found empty. Populated lazily on
-                                         # <<TreeviewOpen>>, dropped entirely (freeing
-                                         # the filename list + tree rows) on
-                                         # <<TreeviewClose>> -- see _on_tree_close.
-        self._active_floor_node = None  # which floor's page the floor nav buttons
-                                         # above currently operate on
         self._floor_node_by_exp = {}   # base_exponent -> tree item id, so a totals
                                          # result arriving from the background worker
                                          # (keyed by base_exponent, not tree item id --
@@ -336,20 +320,16 @@ class PrimesTab(BaseTab):
             fill="x", padx=6, pady=6)
 
         # No "Load preview" button -- selecting a file node in the tree on the left
-        # loads its preview immediately (see _on_tree_select()). add_page_nav_row()
-        # (Prev/Next/label on the left, "Page:"/entry/Go flush against the right
-        # edge -- see its own docstring) gives a consistent, professional-looking
-        # right-aligned jump group instead of one trailing wherever the left cluster's
-        # own width happens to end.
+        # loads its preview immediately (see _on_tree_select()). Its page nav is a
+        # Pager.nav_row: Prev/Next/label on the left, "Page:"/entry/Go flush against the
+        # right edge.
         # Page nav + preview list stay hidden until a file is selected (see
         # _on_tree_select()); before that only the hint above is shown.
         self._preview_area = RevealFrame(detail_frame, fill="both", expand=True)
-        self.preview_page_label = tk.StringVar(value="")
-        preview_nav_row, self.prev_page_btn, self.next_page_btn, self.preview_goto_entry = (
-            add_page_nav_row(
-                self._preview_area, T, self.preview_page_label,
-                self._prev_preview_page, self._next_preview_page, self._goto_preview_page,
-                page_count=self._preview_page_count))
+        preview_frame = ttk.Frame(self._preview_area)   # packed under the nav row
+        self.preview_list = tk.Listbox(preview_frame, font=("Consolas", 9))
+        self.preview = ListPager(T, self.preview_list, self._page_size, str)
+        preview_nav_row = self.preview.nav_row(self._preview_area)
         preview_nav_row.pack(anchor="w", padx=6, fill="x")
 
         # The detail pane is never narrower than the row's wider group (the jump group
@@ -360,9 +340,7 @@ class PrimesTab(BaseTab):
         self._detail_min_width = preview_nav_row.min_width() + 12
         clamp_pane_min_width(paned, detail_frame, self._detail_min_width)
 
-        preview_frame = ttk.Frame(self._preview_area)
         preview_frame.pack(fill="both", expand=True, padx=6, pady=6)
-        self.preview_list = tk.Listbox(preview_frame, font=("Consolas", 9))
         preview_vsb = ttk.Scrollbar(preview_frame, orient="vertical", command=self.preview_list.yview)
         self.preview_list.configure(yscrollcommand=preview_vsb.set)
         self.preview_list.pack(side="left", fill="both", expand=True)
@@ -381,11 +359,6 @@ class PrimesTab(BaseTab):
         self._preview_context_menu.add_command(label=T("common.copy"), command=self._copy_selected_preview_value)
 
         self._selected_path = None
-        self._preview_primes = None    # full decoded list for the selected file, cached
-                                        # after "Load preview" so page navigation doesn't
-                                        # re-decode the file from scratch each click
-        self._preview_page = 0
-        self._preview_total_pages = 1
         self._path_by_item = {}
 
     # --- Called by PortalBrowserApp's own reload_primes_tree()/totals-worker machinery,
@@ -405,11 +378,9 @@ class PrimesTab(BaseTab):
         self._floor_p_known = dict(floor_p_known or {})
         self._floor_gen_seconds = floor_gen_seconds
         self.tree.delete(*self.tree.get_children())
-        self._floor_state = {}
-        self._active_floor_node = None
+        self.floors.reset()
         self._path_by_item = {}
         self._floor_node_by_exp = {}
-        self._refresh_floor_nav_controls()
         # Running (inclusive) total for every floor, computed once up front from
         # whatever's already known (see _cumulative_floor_totals's own docstring) --
         # floors whose total arrives later via update_floor_row() get their (and every
@@ -483,8 +454,8 @@ class PrimesTab(BaseTab):
             cum = cumulative.get(exp)
             self.tree.set(other_node, "cumulative", number_format.whole(cum) if cum is not None else "")
         self._fit_tree_columns()
-        if self._active_floor_node == node:
-            self._refresh_floor_nav_controls()
+        if self.floors.active == node:
+            self._show_subtotal(self.floors.state.get(node))
 
     def on_prime_search_result(self, base_exponent, number, result):
         """Called by PortalBrowserApp's _on_search_worker_result() once a "prime"
@@ -505,7 +476,7 @@ class PrimesTab(BaseTab):
                 T("primes.not_found", number=number, base_exponent=base_exponent))
             return
         self._select_primes_file_in_tree(base_exponent, result["name"])
-        self._preview_primes = result["primes"]
+        self.preview.load(result["primes"])
         self._jump_preview_to_index(result["index"])
         total = len(result["primes"])
         self.status.set(
@@ -517,43 +488,22 @@ class PrimesTab(BaseTab):
 
     def _on_tree_open(self, _event):
         node = self.tree.focus()
-        self._populate_floor_node(node)
-        self._set_active_floor_node(node)
+        self.floors.open(node)
         base_exponent = int(self.tree.item(node, "text")[3:])  # "10p{N}"
         self._submit_totals_job(base_exponent)  # always re-check -- cheap no-op if
                                                  # nothing changed since last time
                                                  # (see update_floor_totals_cache)
 
     def _on_tree_close(self, _event):
-        """Collapsing a floor drops its whole page/filename-list state and clears its
-        rows back to a single "(loading...)" placeholder -- re-expanding later re-lists
-        from disk instead of holding onto a floor's data indefinitely just because it
-        was opened once. Other, still-open floors are untouched."""
-        node = self.tree.focus()
-        if node not in self._floor_state:
-            return
-        del self._floor_state[node]
-        self._clear_floor_children(node)
-        self.tree.insert(node, "end", text=self.T("common.loading"))
-        self._fit_tree_columns()
-        if self._active_floor_node == node:
-            self._active_floor_node = None
-            self._refresh_floor_nav_controls()
-
-    def _clear_floor_children(self, node):
-        """Removes every current child row of `node` from the tree AND from
-        self._path_by_item -- without this second part, repeated page turns/collapses
-        would leak orphaned item-id -> (path, header) entries for rows that no longer
-        exist in the tree."""
-        for child in self.tree.get_children(node):
-            self._path_by_item.pop(child, None)
-        self.tree.delete(*self.tree.get_children(node))
+        """Collapsing a floor drops its file list and rows (FloorPages.close); re-opening
+        lists it from disk again."""
+        self.floors.close(self.tree.focus())
 
     def _fit_tree_columns(self):
         """Shows "p_count" after "count" while some floor has P primes and "kind" plus
         "generated" (last) only while an open floor lists file rows, sizes every displayed
         column to its widest heading/cell text, then refits the tree pane."""
-        show_files = any(self._floor_state.values())
+        show_files = any(self.floors.state.values())
         show_p = any(known and known[0] for known in self._floor_p_known.values())
         displayed = (_BASE_DISPLAY_COLUMNS[:1] + (("p_count",) if show_p else ())
                      + _BASE_DISPLAY_COLUMNS[1:] + (("kind", "generated") if show_files else ()))
@@ -638,50 +588,16 @@ class PrimesTab(BaseTab):
         needed = float(first) > 0.0 or float(last) < 1.0
         self._tree_hsb.state(["!disabled"] if needed else ["disabled"])
 
-    def _populate_floor_node(self, node):
-        if node in self._floor_state:
-            return  # already listed in this session -- nothing to redo
-        T = self.T
-        children = self.tree.get_children(node)
-        if len(children) == 1 and self.tree.item(children[0], "text") == T("common.loading"):
-            self.tree.delete(children[0])
-
+    def _floor_filenames(self, node):
+        """A floor's source files (names only, no header I/O)."""
         base_exponent = int(self.tree.item(node, "text")[3:])  # "10p{N}"
-        filenames = list_source_filenames(self._get_portal_folder(), base_exponent,  # cheap:
-                                          kinds=storage_kinds.KINDS)
-                                                                                       # no
-                                                                                       # header
-                                                                                       # I/O
-        if not filenames:
-            self.tree.insert(node, "end", text=T("primes.no_source_files"))
-            self._floor_state[node] = None
-            self._fit_tree_columns()
-            return
+        return list_source_filenames(self._get_portal_folder(), base_exponent,
+                                     kinds=storage_kinds.KINDS)
 
-        total_pages = max(1, (len(filenames) + self._floor_page_size - 1) // self._floor_page_size)
-        self._floor_state[node] = {
-            "base_exponent": base_exponent,
-            "filenames": filenames,
-            "page": 0,
-            "total_pages": total_pages,
-        }
-        self._show_floor_page(node, 0)
-
-    def _show_floor_page(self, node, page):
-        """Renders page `page` (0-indexed) of a floor's file list: reads headers for
-        ONLY that page's files (bounded I/O, unlike the old read-every-header-on-expand
-        approach) and rebuilds the node's tree rows from scratch."""
-        state = self._floor_state.get(node)
-        if not state:
-            return
-        total_pages = state["total_pages"]
-        page = max(0, min(page, total_pages - 1))
-        state["page"] = page
-        start = page * self._floor_page_size
-        end = min(start + self._floor_page_size, len(state["filenames"]))
-        page_entries = read_source_file_headers(state["filenames"][start:end])
-
-        self._clear_floor_children(node)
+    def _insert_file_rows(self, node, state, filenames):
+        """One page of a floor's file rows: reads the headers of ONLY that page's files
+        (bounded I/O); state["page_total"] is the page's prime count."""
+        page_entries = read_source_file_headers(filenames)
         page_total = 0
         proven_tags = storage_kinds.read_proven_tags(
             self._get_portal_folder(), int(self.tree.item(node, "text")[3:]))
@@ -705,17 +621,13 @@ class PrimesTab(BaseTab):
                                       tags=("file",))
             self._path_by_item[child] = (path, header)
         state["page_total"] = page_total
-        self._fit_tree_columns()
-
-        if self._active_floor_node == node:
-            self._refresh_floor_nav_controls()
 
     def _verify_p_against_d(self):
         """"Verify P against D" for the active floor (the floor clicked or opened last):
         dp_verify.verify_floor() in the background -- every P window with a D window of
         the same offset is compared, proven ones removed and their D windows shown as
         D/P, mismatches kept and listed in DP_MISMATCH.txt -- then the outcome in a dialog and a tree refresh."""
-        node = self._active_floor_node
+        node = self.floors.active
         if node is None or not self.tree.exists(node):
             messagebox.showinfo(self.T("primes.verify_dp_title"), self.T("primes.verify_dp_pick_floor"))
             return
@@ -743,49 +655,18 @@ class PrimesTab(BaseTab):
             self, lambda _report: dp_verify.verify_floor(portal_folder, base_exponent),
             on_done=_done)
 
-    def _set_active_floor_node(self, node):
-        self._active_floor_node = node
-        self._refresh_floor_nav_controls()
-
-    def _refresh_floor_nav_controls(self):
-        node = self._active_floor_node
-        state = self._floor_state.get(node) if node is not None else None
+    def _show_subtotal(self, state):
+        """The active floor's page subtotal beside its overall total ("computing..."
+        until the totals worker has it); empty with no floor's pages shown."""
         if not state:
-            self.floor_page_label.set("")
             self.floor_subtotal_label.set("")
-            self.floor_prev_btn.configure(state="disabled")
-            self.floor_next_btn.configure(state="disabled")
             return
-        self._update_nav_controls(self.floor_page_label, state["page"], state["total_pages"],
-                                   self.floor_prev_btn, self.floor_next_btn)
-        page_total = state.get("page_total", 0)
-        known = self._floor_total_known.get(state["base_exponent"])
+        base_exponent = int(self.tree.item(self.floors.active, "text")[3:])
+        known = self._floor_total_known.get(base_exponent)
         overall = number_format.whole(known[0]) if known else self.T("common.computing")
-        self.floor_subtotal_label.set(
-            self.T("primes.page_total", page_total=number_format.whole(page_total), overall=overall))
-
-    def _prev_floor_page(self):
-        node = self._active_floor_node
-        if node is not None and self._floor_state.get(node):
-            self._show_floor_page(node, self._floor_state[node]["page"] - 1)
-
-    def _next_floor_page(self):
-        node = self._active_floor_node
-        if node is not None and self._floor_state.get(node):
-            self._show_floor_page(node, self._floor_state[node]["page"] + 1)
-
-    def _floor_page_count(self):
-        """The active floor's page count, None while no floor's pages are shown."""
-        state = self._floor_state.get(self._active_floor_node)
-        return state["total_pages"] if state else None
-
-    def _goto_floor_page(self):
-        raw = plain_number(self.floor_goto_entry.get())
-        if not raw.isdigit():
-            return
-        node = self._active_floor_node
-        if node is not None and self._floor_state.get(node):
-            self._show_floor_page(node, int(raw) - 1)
+        self.floor_subtotal_label.set(self.T(
+            "primes.page_total", page_total=number_format.whole(state.get("page_total", 0)),
+            overall=overall))
 
     def _on_tree_select(self, _event):
         """Selecting a leaf file node loads its preview immediately (no separate
@@ -799,7 +680,7 @@ class PrimesTab(BaseTab):
             # Clicking a floor header (whether just opened or already expanded) makes
             # it the target of the floor-pagination controls above the tree, without
             # touching the file-preview state on the right.
-            self._set_active_floor_node(item)
+            self.floors.activate(item)
             return
         self._reset_preview_state()
         if item not in self._path_by_item:
@@ -825,51 +706,18 @@ class PrimesTab(BaseTab):
 
     def _reset_preview_state(self):
         self._preview_area.reveal(False)
-        self.preview_list.delete(0, "end")
-        self._preview_primes = None
-        self._preview_page = 0
-        self._preview_total_pages = 1
-        self.preview_page_label.set("")
-        self.prev_page_btn.configure(state="disabled")
-        self.next_page_btn.configure(state="disabled")
+        self.preview.load([])
 
     def _load_preview(self):
-        """Decodes the selected file ONCE (cached in self._preview_primes) and shows
-        page 1."""
+        """Decodes the selected file (once per selection) and shows page 1."""
         if not self._selected_path:
             return
-        if self._preview_primes is None:
-            try:
-                self._preview_primes = prime_sieve_v1.read_prime_window(self._selected_path)
-            except Exception as exc:
-                messagebox.showerror(self.T("primes.load_preview_failed_title"), str(exc))
-                self._preview_primes = None
-                return
-        self._show_preview_page(0)
-
-    def _show_preview_page(self, page):
-        if not self._preview_primes:
+        try:
+            primes = prime_sieve_v1.read_prime_window(self._selected_path)
+        except Exception as exc:
+            messagebox.showerror(self.T("primes.load_preview_failed_title"), str(exc))
             return
-        self._preview_page, self._preview_total_pages = self._render_page(
-            self.preview_list, self._preview_primes, page, self._page_size, str)
-        self._update_nav_controls(self.preview_page_label, self._preview_page,
-                                   self._preview_total_pages, self.prev_page_btn, self.next_page_btn)
-
-    def _prev_preview_page(self):
-        self._show_preview_page(self._preview_page - 1)
-
-    def _next_preview_page(self):
-        self._show_preview_page(self._preview_page + 1)
-
-    def _preview_page_count(self):
-        """The preview's page count, None while no file is previewed."""
-        return self._preview_total_pages if self._preview_primes else None
-
-    def _goto_preview_page(self):
-        raw = plain_number(self.preview_goto_entry.get())
-        if not raw.isdigit():
-            return
-        self._show_preview_page(int(raw) - 1)
+        self.preview.load(primes)
 
     # --- Search --------------------------------------------------------------------------
 
@@ -918,16 +766,15 @@ class PrimesTab(BaseTab):
         if floor_item is None:
             return
         self.tree.item(floor_item, open=True)
-        self._populate_floor_node(floor_item)
-        self._set_active_floor_node(floor_item)
-        state = self._floor_state.get(floor_item)
+        self.floors.open(floor_item)
+        state = self.floors.state.get(floor_item)
         if state:
             # Jump to whichever page actually contains this filename -- search can
             # land anywhere across a floor with thousands of paginated files, not
             # just whatever page happened to be showing (usually page 1).
-            for idx, (name, _path) in enumerate(state["filenames"]):
+            for idx, (name, _path) in enumerate(state["items"]):
                 if name == filename:
-                    self._show_floor_page(floor_item, idx // self._floor_page_size)
+                    self.floors.show(floor_item, idx // self._floor_page_size)
                     break
         target_item = None
         for child in self.tree.get_children(floor_item):
@@ -952,11 +799,10 @@ class PrimesTab(BaseTab):
         self.update()
 
     def _jump_preview_to_index(self, index):
-        if not self._preview_primes:
+        if not self.preview.values:
             return
-        page = index // self._page_size
-        self._show_preview_page(page)
-        local = index - self._preview_page * self._page_size
+        self.preview.show(index // self._page_size)
+        local = index - self.preview.page * self._page_size
         self.preview_list.selection_clear(0, "end")
         self.preview_list.selection_set(local)
         self.preview_list.see(local)
@@ -972,9 +818,10 @@ class PrimesTab(BaseTab):
 
     def _copy_selected_preview_value(self):
         sel = self.preview_list.curselection()
-        if not sel or not self._preview_primes:
+        values = self.preview.values
+        if not sel or not values:
             return
-        global_index = self._preview_page * self._page_size + sel[0]
-        if global_index >= len(self._preview_primes):
+        global_index = self.preview.page * self._page_size + sel[0]
+        if global_index >= len(values):
             return
-        self._copy_to_clipboard(str(self._preview_primes[global_index]))
+        self._copy_to_clipboard(str(values[global_index]))

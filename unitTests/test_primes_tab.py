@@ -231,52 +231,62 @@ def main():
 
         # --- floor pagination: expand 10p3 (7 files / FLOOR_PAGE_SIZE=3 -> 3 pages) --
         widget.tree.focus(node3)
-        widget._populate_floor_node(node3)
-        widget._set_active_floor_node(node3)
-        state = widget._floor_state[node3]
+        widget._on_tree_open(None)
+        floors = widget.floors
+        state = floors.state[node3]
+        check(floors.active == node3, "opening a floor makes it the active floor")
         check(state["total_pages"] == 3,
               f"7 files at FLOOR_PAGE_SIZE=3 gives exactly 3 pages (got {state['total_pages']})")
         check(state["page"] == 0, f"floor starts on page 0 (got {state['page']})")
-        check(str(widget.floor_prev_btn["state"]) == "disabled", "Prev disabled on page 1/3")
-        check(str(widget.floor_next_btn["state"]) == "normal", "Next enabled on page 1/3")
+        check(str(floors.pager.prev_btn["state"]) == "disabled", "Prev disabled on page 1/3")
+        check(str(floors.pager.next_btn["state"]) == "normal", "Next enabled on page 1/3")
+        check(widget.floor_subtotal_label.get() != "", "the page subtotal shows with the floor")
         check(len(widget.tree.get_children(node3)) == 3,
               f"page 0 shows exactly 3 file rows (got {len(widget.tree.get_children(node3))})")
 
-        widget._next_floor_page()
-        check(state["page"] == 1, f"_next_floor_page() advanced to page 1 (got {state['page']})")
-        widget._next_floor_page()
-        check(state["page"] == 2, f"_next_floor_page() advanced to page 2 (got {state['page']})")
-        check(str(widget.floor_next_btn["state"]) == "disabled", "Next disabled on the last page")
+        floors.pager.next_btn.invoke()
+        check(state["page"] == 1, f"Next advanced to page 1 (got {state['page']})")
+        floors.pager.next_btn.invoke()
+        check(state["page"] == 2, f"Next advanced to page 2 (got {state['page']})")
+        check(str(floors.pager.next_btn["state"]) == "disabled", "Next disabled on the last page")
+        floors.pager.next()
+        check(state["page"] == 2, "a Next past the last page stays on it")
         check(len(widget.tree.get_children(node3)) == 1,
               f"last page (remainder) shows exactly 1 file row (got {len(widget.tree.get_children(node3))})")
 
-        widget.floor_goto_entry.delete(0, "end")
-        widget.floor_goto_entry.insert(0, "1")
-        widget._goto_floor_page()
-        check(state["page"] == 0, f"_goto_floor_page('1') landed back on page index 0 (got {state['page']})")
+        goto = floors.pager.goto_entry
+        goto.delete(0, "end")
+        goto.insert(0, "1")
+        floors.pager.goto_button.invoke()
+        check(state["page"] == 0, f"Go '1' landed back on page index 0 (got {state['page']})")
 
         _check_floor_nav_layout(app, widget)
-        widget.floor_goto_entry.delete(0, "end")
-        widget.floor_goto_entry.insert(0, "3")
-        widget.floor_goto_entry.focus_force()
+        goto.delete(0, "end")
+        goto.insert(0, "3")
+        goto.focus_force()
         app.update()
-        widget.floor_goto_entry.event_generate("<Return>")
+        goto.event_generate("<Return>")
         _pump(app, 0.2)
         check(state["page"] == 2, f"Enter in the page entry went to page 3 (got index {state['page']})")
-        widget.floor_goto_entry.delete(0, "end")
-        widget.floor_goto_entry.insert(0, "abc")
-        widget._goto_floor_page()
+        goto.delete(0, "end")
+        goto.insert(0, "abc")
+        floors.pager.goto_button.invoke()
         check(state["page"] == 2, f"a non-number in the page entry changes nothing (got {state['page']})")
-        widget.floor_goto_entry.delete(0, "end")
-        widget.floor_goto_entry.insert(0, "99")
-        widget._goto_floor_page()
-        check(0 <= state["page"] <= 2, f"a page past the end stays within the pages (got {state['page']})")
-        widget._show_floor_page(node3, 0)
+        floors.pager.show(98)
+        check(state["page"] == 2, f"a page past the end shows the last one (got {state['page']})")
+        floors.show(node3, 0)
 
-        # Collapsing drops the cached page state.
+        # Collapsing drops the cached page state, its rows and the nav.
         widget.tree.focus(node3)
         widget._on_tree_close(None)
-        check(node3 not in widget._floor_state, "closing the floor node drops its cached page state")
+        check(node3 not in floors.state, "closing the floor node drops its cached page state")
+        check([widget.tree.item(c, "text") for c in widget.tree.get_children(node3)]
+              == [widget.T("common.loading")], "a closed floor shows the loading placeholder")
+        check(not any(i in widget._path_by_item for i in widget.tree.get_children(node3)),
+              "no file rows of a closed floor are remembered")
+        check(floors.active is None and floors.pager.label.get() == ""
+              and widget.floor_subtotal_label.get() == "",
+              "closing the active floor clears the nav and the subtotal")
 
         # --- selecting a file row + loading the preview -----------------------------
         # The preview list and its page nav stay hidden until a file is selected; a
@@ -288,22 +298,22 @@ def main():
         check(widget._preview_area.winfo_manager() == "",
               "selecting a floor header keeps the preview area hidden")
         widget.tree.item(node0, open=True)
-        widget._populate_floor_node(node0)
+        widget.floors.populate(node0)
         file_item = widget.tree.get_children(node0)[0]
         widget.tree.selection_set(file_item)
         widget.tree.focus(file_item)
         widget._on_tree_select(None)
         check(widget._preview_area.winfo_manager() == "pack",
               "selecting a file reveals the preview area")
-        check(widget._preview_primes == floor0_primes,
+        check(widget.preview.values == floor0_primes,
               f"selecting a non-empty file row auto-loads its preview, no separate "
-              f"'Load preview' click needed (got {widget._preview_primes})")
-        check(widget._preview_total_pages == 2,
-              f"10 primes at PAGE_SIZE=5 gives exactly 2 preview pages (got {widget._preview_total_pages})")
-        check(str(widget.next_page_btn["state"]) == "normal", "preview Next enabled on page 1/2")
-        widget._next_preview_page()
-        check(widget._preview_page == 1, f"_next_preview_page() advanced to page 1 (got {widget._preview_page})")
-        check(str(widget.next_page_btn["state"]) == "disabled", "preview Next disabled on the last page")
+              f"'Load preview' click needed (got {widget.preview.values})")
+        check(widget.preview.count() == 2,
+              f"10 primes at PAGE_SIZE=5 gives exactly 2 preview pages (got {widget.preview.count()})")
+        check(str(widget.preview.next_btn["state"]) == "normal", "preview Next enabled on page 1/2")
+        widget.preview.next_btn.invoke()
+        check(widget.preview.page == 1, f"preview Next advanced to page 1 (got {widget.preview.page})")
+        check(str(widget.preview.next_btn["state"]) == "disabled", "preview Next disabled on the last page")
 
         # --- search box round-trips through the shared app-level search worker -----
         widget.search_entry.delete(0, "end")
@@ -314,7 +324,7 @@ def main():
         check(not app._totals_search.search_busy, "search job settles after the worker result")
         check(str(floor0_primes[3]) in app.status.get(),
               f"status mentions the found prime (got: {app.status.get()!r})")
-        check(widget._preview_primes == floor0_primes,
+        check(widget.preview.values == floor0_primes,
               "on_prime_search_result() loaded the right file's primes into the preview")
 
         # --- invalid input is rejected without touching the worker ------------------
@@ -351,10 +361,11 @@ def _check_floor_nav_layout(app, widget):
           "the third item is the page subtotal")
     groups = items[:2]
     first = groups[0].pack_slaves()
-    check(first[:2] == [widget.floor_prev_btn, widget.floor_next_btn]
+    check(first[:2] == [widget.floors.pager.prev_btn, widget.floors.pager.next_btn]
           and isinstance(first[2], ttk.Label),
           "group one: Prev, Next, then the page count")
-    check(widget.floor_goto_entry in groups[1].pack_slaves(), "group two holds the page entry")
+    check(widget.floors.pager.goto_entry in groups[1].pack_slaves(),
+          "group two holds the page entry")
     widest = max(g.winfo_reqwidth() for g in groups)
     content_width = widget._tree_content_width
     tree_pane = app.nametowidget(widget._tree_paned.panes()[0])
@@ -416,18 +427,18 @@ def _test_tree_columns(app, widget, node0, node3):
     print("\n--- 5. tree columns ---")
     base = ("count", "cumulative", "files", "size", "timer")
     for node in (node0, node3):
-        if node in widget._floor_state:
+        if node in widget.floors.state:
             widget.tree.focus(node)
             widget._on_tree_close(None)
     check(_displayed(widget) == base,
           f"no floor open -> 'generated' hidden, timer last (got {_displayed(widget)})")
 
     widget.tree.item(node3, open=True)
-    widget._populate_floor_node(node3)
+    widget.floors.populate(node3)
     check(_displayed(widget) == base + ("kind", "generated"),
           f"an open floor shows 'generated' as the LAST column (got {_displayed(widget)})")
     widget.tree.item(node0, open=True)
-    widget._populate_floor_node(node0)
+    widget.floors.populate(node0)
     widget.tree.focus(node3)
     widget._on_tree_close(None)
     check(_displayed(widget) == base + ("kind", "generated"),
@@ -475,7 +486,7 @@ def _test_tree_columns(app, widget, node0, node3):
     _pump(app, 1.0)
     pane_fits("after a window resize")
     widget.tree.item(node3, open=True)
-    widget._populate_floor_node(node3)
+    widget.floors.populate(node3)
     _pump(app, 0.3)
     pane_fits("after opening a floor")
     app.geometry("1900x700")
@@ -514,7 +525,7 @@ def _test_tree_columns(app, widget, node0, node3):
     # A window too narrow for the content (the detail pane keeps its minimum width):
     # the tree pane gives way and a horizontal scrollbar reaches the cut-off columns.
     widget.tree.item(node3, open=True)
-    widget._populate_floor_node(node3)
+    widget.floors.populate(node3)
     app.geometry("2400x700")
     _pump(app, 1.0)
     fit_height = widget.tree.winfo_height()

@@ -1335,8 +1335,6 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               coordinator, close guard and update auto-check at startup
   app_theme.py                  ThemeMixin: font scale (core/font_scale.py) and ttk/Tk
                               color palette
-  paging.py                     render_page / update_nav_controls, injected into the
-                              tabs with paged preview lists
   primes_section.py             PrimesSectionMixin: Prime numbers tab + its sub-tabs,
                               primes-tree reload, "generate missing" delegates
   constellations_section.py     ConstellationsSectionMixin: Constellations tab + sub-tabs,
@@ -1485,6 +1483,13 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               is a message, never created); SavedDialog/show_saved(),
                               the "Saved" message after an export with OK and Open
                               (unitTests/test_open_path.py)
+  pager.py                      the app's one page navigation: Pager (Prev, Next,
+                              "Page X / Y", then Page:/field/Go; the page field takes
+                              1..page count), ListPager (a list in a listbox, a page at
+                              a time) and FloorPages (the lazy floor tree: a floor lists
+                              its rows on opening, keeps its own page, drops them on
+                              closing; Prime numbers, Benchmark, Constellations
+                              Storage) (unitTests/test_pager.py)
   widgets.py                    small generic tkinter helpers with no
                               application-specific state; FlowRow is the app's one
                               wrapping row: items wrap whole onto the next line where
@@ -1497,8 +1502,6 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               content is laid out for; keep_sash_share() keeps a
                               panedwindow's first pane at its share of the width
                               across resizes (Constellations > Storage);
-                              add_page_nav_group/add_page_nav_row and
-                              attach_goto_field, the page field 1..page count;
                               disable_notebook_wheel()
                               keeps the mouse wheel from switching notebook tabs
                               app-wide; HeightGrip is the app's one

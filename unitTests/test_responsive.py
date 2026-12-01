@@ -26,7 +26,7 @@ out with that width and its content sizes. Checks:
      dropped), an item wider than the row is shortened by fit_width(); a row given a width
      callable lays out for that width, not its frame's; a group frame (a label with its field)
      moves to the next line whole, and none of its children is cut;
-  12. add_page_nav_row(): with room, the page jump group stands flush right on the row of
+  12. Pager.nav_row(): with room, the page jump group stands flush right on the row of
      Previous/Next/count; without, it goes under them at the left edge, and back again with
      room; min_width() is the wider of the two groups, never the whole row;
   11. keep_sash_share(): a two-pane panedwindow keeps the first pane's share of the width
@@ -54,7 +54,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "prime_sieve"), str(ROOT / "constellation")]
 
 from primeatlas.core import responsive  # noqa: E402
-from primeatlas.core.widgets import FlowRow, ScrollablePage, add_page_nav_row  # noqa: E402
+from primeatlas.core import pager  # noqa: E402
+from primeatlas.core.widgets import FlowRow, ScrollablePage  # noqa: E402
 
 
 class _Records(logging.Handler):
@@ -601,11 +602,10 @@ class OnScrollablePage(_Base):
 class PageNavRow(_Base):
 
     def test_jump_group_flush_right_or_under(self):
-        page = tk.StringVar(self.root, "page 1 / 9")
-        row, prev_btn, _next_btn, entry = add_page_nav_row(
-            self.root, lambda key: key, page, lambda: None, lambda: None, lambda: None)
+        nav = pager.Pager(lambda key, **_kw: key)
+        row = nav.nav_row(self.root)
         row.pack(fill="x")
-        left, goto = prev_btn.master, entry.master
+        left, goto = nav.prev_btn.master, nav.goto_entry.master
         self.resize(900)
         self.assertEqual(goto.winfo_y(), left.winfo_y(), "one line with room")
         self.assertEqual(goto.winfo_x() + goto.winfo_width(), row.winfo_width(), "flush right")

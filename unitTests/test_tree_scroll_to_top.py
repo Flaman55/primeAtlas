@@ -169,7 +169,7 @@ class BenchmarkTabTests(unittest.TestCase):
             floors = tree.get_children("")
             for node in floors:
                 tree.item(node, open=True)
-                tab._populate_benchmark_floor_node(node)
+                tab.benchmark_floors.populate(node)
             app.update()
             runs = [i for i in tree.get_children(floors[1]) if i in tab._tree_item_rows]
             for run in (runs[12], runs[3], runs[20]):  # down, up, down

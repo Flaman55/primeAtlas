@@ -4,7 +4,6 @@ without a sub-notebook (Generation, Benchmark, About), each a thin wrapper aroun
 own tab class.
 """
 from primeatlas.app import app_dynamic as _dyn
-from primeatlas.app.paging import update_nav_controls
 
 
 class SingleTabsSectionMixin:
@@ -40,18 +39,11 @@ class SingleTabsSectionMixin:
         primeatlas/benchmark/benchmark_tab.py's BenchmarkTab class (see that module's own
         docstring). Local import, not module-level, for the same lazy-tkinter-import
         reason SettingsTab/GenerationConsole are imported inside _build_gui() rather
-        than at this file's top.
-
-        update_nav_controls is passed in explicitly rather than BenchmarkTab
-        importing it back from this file -- that would be circular (this file
-        imports BenchmarkTab from primeatlas.benchmark.benchmark_tab) -- see BenchmarkTab's
-        own docstring for why this ONE shared helper stays here instead of moving
-        into primeatlas/ alongside everything else this tab needed."""
+        than at this file's top."""
         from primeatlas.benchmark.benchmark_tab import BenchmarkTab
         self.benchmark_tab_widget = BenchmarkTab(
             self._scroll_body("benchmark_tab"), get_portal_folder=lambda: _dyn.PORTAL_FOLDER,
             status_var=self.status, translator=_dyn.TRANSLATOR,
-            update_nav_controls=update_nav_controls,
             theme_palette=self._palette,
             on_rows_loaded=self.machine_prompt.after_rows)
         self.benchmark_tab_widget.pack(fill="both", expand=True)

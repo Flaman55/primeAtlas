@@ -12,7 +12,7 @@ import tkinter as tk
 import weakref
 from tkinter import ttk
 
-from . import layout_const, layout_memory, number_field, responsive
+from . import layout_const, layout_memory, responsive
 from .height_grip import HeightGrip  # noqa: F401 -- the app's one height control
 from .app_settings import SCROLL_PAD_WIDTH_DEFAULT, clamp_scroll_pad_width
 
@@ -108,154 +108,6 @@ def status_flow_row(parent, status_var):
     return row
 
 
-def add_page_nav_group(flow_row, T, page_label_var, on_prev, on_next, on_goto=None,
-                        label_width=16, group_gap=14,
-                        prev_key="common.prev_page", next_key="common.next_page",
-                        page_count=None):
-    """Adds a standard page-navigation cluster (Prev / page label / Next, optionally
-    followed by a Page: [entry][Go] jump group) to `flow_row` as ATOMIC sub-frames --
-    each inner ttk.Frame packs its own children with plain pack(side="left") and is
-    handed to FlowRow.add() as a single item, so FlowRow's own wrap-on-resize (see its
-    docstring) only ever breaks BETWEEN whole clusters, never in the middle of one.
-
-    Added item by item (Prev/label/Next/"Page:"/entry/Go as six FlowRow items), FlowRow
-    could wrap mid-cluster on a narrow pane (Prev/label/Next on one line,
-    "Page:"/entry/Go stranded on the next), which reads as an accidental layout. Used by
-    the Prime numbers tab's preview-nav row (btn_row), constellations_hits_tab.py and
-    constellations_records_tab.py.
-
-    prev_key/next_key default to the generic "common.prev_page"/"common.next_page"
-    strings, but callers navigating real hit-FILE pages (as opposed to the small
-    in-memory sub-page within one loaded file page) pass
-    "const_records.file_page_prev"/"file_page_next" instead, so the two different
-    kinds of pagination a pattern can have stay visually distinguishable ("Previous"
-    vs. "Prev file page") rather than reading as duplicate controls.
-
-    page_count (a callable, None while nothing is shown) is the page field's maximum; see
-    _build_goto_group.
-
-    Returns (prev_btn, next_btn, goto_entry) -- goto_entry is None when on_goto is not
-    given (a file-page nav cluster with no jump-to-page entry, just Prev/Next/label).
-    Callers still own page_label_var, prev_btn.configure(state=...), etc. -- this only
-    replaces how the widgets are BUILT and GROUPED, not who tracks them.
-
-    Layout order is Prev, Next, THEN the label (not Prev/label/Next) -- the two
-    buttons read as one pair, with the "page X / Y" count following them rather than
-    splitting them apart."""
-    nav_frame = ttk.Frame(flow_row.frame)
-    prev_btn = ttk.Button(nav_frame, text=T(prev_key), command=on_prev, state="disabled")
-    prev_btn.pack(side="left")
-    next_btn = ttk.Button(nav_frame, text=T(next_key), command=on_next, state="disabled")
-    next_btn.pack(side="left")
-    ttk.Label(nav_frame, textvariable=page_label_var, width=label_width,
-              anchor="center").pack(side="left")
-    flow_row.add(nav_frame, padx_left=group_gap if flow_row._items else 0)
-
-    goto_entry = None
-    if on_goto is not None:
-        _goto_frame, goto_entry = _build_goto_group(flow_row.frame, T, on_goto,
-                                                    page_label_var, page_count)
-        flow_row.add(_goto_frame, padx_left=group_gap)
-
-    return prev_btn, next_btn, goto_entry
-
-
-def attach_goto_field(entry, T, page_label_var=None, page_count=None):
-    """Makes `entry` a page field: 1..page_count() (no maximum while page_count is None or
-    returns None), checked again whenever page_label_var, the "Page X / Y" label every new
-    page count rewrites, changes. Shared by the pagers that build their own jump group."""
-    number_field.attach(entry, T, "field_tip.goto_page", minimum=1, maximum=page_count)
-    if page_label_var is not None:
-        number_field.follow(page_label_var, entry)
-
-
-def _build_goto_group(parent, T, on_goto, page_label_var=None, page_count=None):
-    """Builds the "Page:"/entry/Go jump-to-page cluster shared by add_page_nav_group
-    and add_page_nav_row, so
-    the ipady height-matching fix below (entry vs. button, see its own comment) lives in
-    exactly one place. Go and Enter refuse a red page field (number_field.refuse_problem)
-    before on_goto runs. The page field takes 1..page_count() (no maximum while it returns
-    None) and is checked again whenever page_label_var changes, as it does with every new
-    page count. Returns (goto_frame, goto_entry); the caller packs/adds
-    goto_frame itself, since the two callers place it differently (a FlowRow item vs.
-    flush against a plain row's right edge)."""
-    goto_frame = ttk.Frame(parent)
-    ttk.Label(goto_frame, text=T("common.page_prefix")).pack(side="left")
-    goto_entry = ttk.Entry(goto_frame, width=6)
-    attach_goto_field(goto_entry, T, page_label_var, page_count)
-
-    def go():
-        # A red page field is refused here, so no caller's on_goto sees it.
-        if not number_field.refuse_problem([goto_entry], T, T("common.error_dialog_title")):
-            on_goto()
-    goto_entry.bind("<Return>", lambda _e: go())
-    goto_btn = ttk.Button(goto_frame, text=T("common.goto"), command=go)
-    # The "clam" theme (see PortalBrowserApp's _apply_theme) gives TButton more
-    # vertical padding than TEntry, so side by side they sit at visibly
-    # different heights. Pad the entry's own height (ipady) up to the button's
-    # actual requested height instead of hardcoding a pixel guess, so the two
-    # stay level even if the theme/font/DPI scaling changes later.
-    goto_frame.update_idletasks()
-    extra = max(0, goto_btn.winfo_reqheight() - goto_entry.winfo_reqheight())
-    goto_entry.pack(side="left", padx=(4, 4), ipady=extra // 2)
-    goto_btn.pack(side="left")
-    return goto_frame, goto_entry
-
-
-def add_page_nav_row(parent, T, page_label_var, on_prev, on_next, on_goto=None,
-                      label_width=16, prev_key="common.prev_page",
-                      next_key="common.next_page", page_count=None):
-    """Builds ONE full page-nav row -- Prev/Next/label on the LEFT, an optional
-    "Page:"/entry/Go jump group flush against the RIGHT edge -- instead of FlowRow's
-    left-to-right flow.
-
-    Used where two of these rows stack on top of each other next to a shared tall
-    button (Storage's hits_export_btn spanning both) and their jump groups need to
-    land at the SAME right edge on both rows for a symmetric look, regardless of how
-    much shorter one row's left cluster is than the other's -- FlowRow's flow model
-    can't express "flush right".
-
-    Laid out by the coordinator (responsive.py): while the row is narrower than both
-    groups side by side, the jump group goes under the left one, at the left edge.
-    row_frame.min_width() is the wider of the two groups: the narrowest width at which
-    nothing is cut, for a pane minimum (clamp_pane_min_width()).
-
-    page_count: as add_page_nav_group.
-
-    Returns (row_frame, prev_btn, next_btn, goto_entry) -- row_frame is what the
-    caller packs into its own parent; goto_entry is None when on_goto is not given."""
-    row_frame = ttk.Frame(parent)
-    left = ttk.Frame(row_frame)
-    prev_btn = ttk.Button(left, text=T(prev_key), command=on_prev, state="disabled")
-    prev_btn.pack(side="left")
-    next_btn = ttk.Button(left, text=T(next_key), command=on_next, state="disabled")
-    next_btn.pack(side="left")
-    ttk.Label(left, textvariable=page_label_var, width=label_width,
-              anchor="center").pack(side="left")
-    left.pack(side="left")
-
-    goto_entry = None
-    goto_frame = None
-    if on_goto is not None:
-        goto_frame, goto_entry = _build_goto_group(row_frame, T, on_goto, page_label_var,
-                                                   page_count)
-        goto_frame.pack(side="right")
-
-    groups = [g for g in (left, goto_frame) if g is not None]
-    row_frame.min_width = lambda: max(g.winfo_reqwidth() for g in groups)
-
-    def layout(width):
-        if goto_frame is None:
-            return
-        side_by_side = width >= left.winfo_reqwidth() + goto_frame.winfo_reqwidth()
-        left.pack_configure(side="left" if side_by_side else "top", anchor="w")
-        goto_frame.pack_configure(side="right" if side_by_side else "top", anchor="w")
-
-    responsive.coordinator(row_frame).add(
-        row_frame, layout, key=lambda: tuple(g.winfo_reqwidth() for g in groups))
-    return row_frame, prev_btn, next_btn, goto_entry
-
-
 def sash_gap(paned):
     """The width the sashes of a horizontal panedwindow take: its width less its panes'
     (0 until the panes are laid out)."""
@@ -272,8 +124,8 @@ def clamp_pane_min_width(paned, pane_widget, min_width):
     option, not minsize (unlike the classic, unthemed tk.PanedWindow), so there is no
     built-in way to say this directly.
 
-    Used for a detail pane holding add_page_nav_row()s, with their min_width(): below
-    it a group of the row would be cut. Used by the Prime numbers and Constellations
+    Used for a detail pane holding page nav rows (core.pager.Pager.nav_row), with their
+    min_width(): below it a group of the row would be cut. Used by the Prime numbers and Constellations
     Storage previews.
 
     Whenever `pane_widget`'s own width changes (a sash drag included, since dragging

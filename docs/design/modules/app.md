@@ -11,7 +11,6 @@ window, split into one mixin per tab section. It runs once per app session on th
 | Shared values | `app_const.py` (preview page sizes, update-check delay), `app_dynamic.py` (`APP_SETTINGS`, `PORTAL_FOLDER`, `TRANSLATOR`, `T`, `REPO_DIR`) |
 | Window | `app_window.py` (`PortalBrowserApp`: loading screen, notebook, coordinators, close guard), `app_theme.py` (font scale, palette) |
 | Tab sections | `primes_section.py`, `constellations_section.py`, `research_section.py`, `visualization_section.py`, `single_tabs_section.py` (Generation, Benchmark, About), `settings_wiring.py` (Settings, `_set_portal_folder`) |
-| Helpers | `paging.py` (`render_page`, `update_nav_controls`) |
 
 ## Contract
 

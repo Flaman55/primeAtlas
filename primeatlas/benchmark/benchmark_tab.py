@@ -16,22 +16,19 @@ This module imports tkinter; the pure logic it shows lives in benchmark.py, the
 
 BenchmarkTab does not know how PORTAL_FOLDER is stored or how the app's shared status
 bar/translator are constructed -- it receives everything it needs at construction time
-(get_portal_folder, status_var, translator, update_nav_controls) instead of importing
-primeatlas/app/ directly, which would be circular (that file imports BenchmarkTab
-from this module). update_nav_controls in particular is PortalBrowserApp's own small
-shared pagination-label/button helper, used identically by every OTHER tab's own
-pagination (Prime numbers, Constellations, Goldbach, ...) -- it stays put there rather
-than being duplicated or promoted to its own module just for this one extraction, and
-is passed in exactly like SettingsTab's wsl_helpers callables are.
+(get_portal_folder, status_var, translator) instead of importing primeatlas/app/
+directly, which would be circular (that file imports BenchmarkTab from this module).
+The floor tree and its page nav are core.pager.FloorPages, the same as the Prime
+numbers tab's.
 """
 import tkinter as tk
 from tkinter import ttk
 
-from ..core import number_field, open_path
-from ..core.number_text import plain_number
+from ..core import open_path
 from ..core.base_tab import BaseTab
+from ..core.pager import FloorPages
 from ..core.ui_state import remember
-from ..core.widgets import FitLabel, FlowRow, HeightGrip, StripedTreeview, attach_goto_field
+from ..core.widgets import FitLabel, FlowRow, HeightGrip, StripedTreeview
 from .benchmark import (
     BENCHMARK_PAGE_SIZE, aggregate_benchmark_fair_spw,
     aggregate_benchmark_growth, aggregate_benchmark_sieve_nps,
@@ -59,7 +56,7 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
                    BenchmarkRamChart, BenchmarkChartZoom, BenchmarkChartWindows,
                    BenchmarkViewState, BenchmarkTableCopy, BenchmarkTableLayout,
                    BaseTab):
-    def __init__(self, parent, get_portal_folder, status_var, translator, update_nav_controls,
+    def __init__(self, parent, get_portal_folder, status_var, translator,
                  theme_palette, on_rows_loaded=None):
         """
         on_rows_loaded(rows): called with the log's rows after every reload (the app's
@@ -77,7 +74,6 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
         super().__init__(parent, translator)
         self._get_portal_folder = get_portal_folder
         self.status = status_var
-        self._update_nav_controls = update_nav_controls
         self._theme_palette = theme_palette
         self._on_rows_loaded = on_rows_loaded
         self._init_points()
@@ -167,43 +163,15 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
         tree_frame = ttk.Frame(self)
         tree_frame.pack(fill="x", padx=6, pady=(4, 0))
 
-        # Floor pagination -- ABOVE the tree, same Prev/label/Next/goto layout as the
-        # "Prime numbers" tab's floor nav (see that tab's own _build_primes_tab for the
-        # full rationale). benchmark_log.csv gets a row per orchestrator run
-        # (including cheap, repeatable count-only benchmarking runs -- see the
-        # write_files toggle), so a floor can accumulate dozens-to-hundreds of rows;
-        # expanding a floor only lists/groups rows already in memory (cheap -- the
-        # whole CSV is small text) and INSERTS one page's worth of Treeview rows at a
-        # time (inserting all of them is what would freeze the GUI).
-        # Its groups wrap whole onto the next line in a narrow window.
+        # Floor pagination ABOVE the tree. benchmark_log.csv gets a row per orchestrator
+        # run, so a floor can hold hundreds of rows; opening a floor inserts one page of
+        # Treeview rows at a time (inserting all of them freezes the GUI). Its groups
+        # wrap whole onto the next line in a narrow window.
         benchmark_nav = FlowRow(tree_frame)
         benchmark_nav.frame.pack(fill="x", pady=(0, 4))
-        pages = ttk.Frame(benchmark_nav.frame)
-        self.benchmark_prev_btn = ttk.Button(
-            pages, text=T("common.prev_page"), command=self._prev_benchmark_page,
-            state="disabled")
-        self.benchmark_prev_btn.pack(side="left")
-        self.benchmark_page_label = tk.StringVar(value="")
-        ttk.Label(pages, textvariable=self.benchmark_page_label, width=16,
-                  anchor="center").pack(side="left")
-        self.benchmark_next_btn = ttk.Button(
-            pages, text=T("common.next_page"), command=self._next_benchmark_page,
-            state="disabled")
-        self.benchmark_next_btn.pack(side="left")
-        benchmark_nav.add(pages)
-        goto = ttk.Frame(benchmark_nav.frame)
-        ttk.Label(goto, text=T("common.page_prefix")).pack(side="left")
-        self.benchmark_goto_entry = ttk.Entry(goto, width=6)
-        attach_goto_field(self.benchmark_goto_entry, self.T, self.benchmark_page_label,
-                          self._benchmark_page_count)
-        self.benchmark_goto_entry.pack(side="left", padx=(4, 0))
-        self.benchmark_goto_entry.bind("<Return>", lambda _e: self._goto_benchmark_page())
-        ttk.Button(goto, text=T("common.goto"), command=self._goto_benchmark_page).pack(
-            side="left", padx=(4, 0))
-        benchmark_nav.add(goto, padx_left=10)
-        hint = ttk.Frame(benchmark_nav.frame)
-        self._build_table_copy_hint(hint)
-        benchmark_nav.add(hint, padx_left=16)
+        self._benchmark_nav = benchmark_nav
+        self._benchmark_hint = ttk.Frame(benchmark_nav.frame)  # added after the nav
+        self._build_table_copy_hint(self._benchmark_hint)
 
         # The tree's height is its grip's (under the tree frame), never stretched to the
         # page.
@@ -235,6 +203,14 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
         self.benchmark_tree.tag_configure("floor", background=p["tree_group_bg"], foreground=p["fg"])
         self.benchmark_tree.tag_configure("stat", background=p["tree_stat_bg"], foreground=p["fg"])
 
+        self.benchmark_floors = FloorPages(
+            self.benchmark_tree, T, BENCHMARK_PAGE_SIZE, self._benchmark_floor_rows,
+            self._insert_benchmark_rows,
+            forget_rows=lambda items: [self._tree_item_rows.pop(i, None) for i in items],
+            after_rows=lambda _node: self._show_copy_marks())
+        self.benchmark_floors.pager.nav_group(self._benchmark_nav)
+        self._benchmark_nav.add(self._benchmark_hint, padx_left=16)
+
         self.benchmark_tree.bind("<<TreeviewOpen>>", self._on_benchmark_tree_open)
         self.benchmark_tree.bind("<<TreeviewClose>>", self._on_benchmark_tree_close)
         self.benchmark_tree.bind("<<TreeviewSelect>>", self._on_benchmark_tree_select)
@@ -260,13 +236,6 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
                                                # reload_benchmark_log() via
                                                # group_benchmark_rows_by_floor()
         self._tree_floor_nodes = {}          # floor item id -> base_exponent
-        self._benchmark_floor_state = {}     # tree item id -> {base_exponent, rows,
-                                               # stats, page, total_pages} -- lazily
-                                               # populated on <<TreeviewOpen>>, dropped on
-                                               # <<TreeviewClose>>, same lifecycle as the
-                                               # primes tab's _floor_state.
-        self._active_benchmark_node = None    # which floor's page the nav buttons above
-                                               # currently operate on
 
     def _redraw_benchmark_chart(self):
         # Before the window has actually been mapped/laid out by the OS window manager
@@ -447,11 +416,9 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
         self.benchmark_tree.delete(*self.benchmark_tree.get_children())
         self._tree_item_rows = {}
         self._tree_floor_nodes = {}
-        self._benchmark_floor_state = {}
         self._copy_marks = set()
-        self._active_benchmark_node = None
+        self.benchmark_floors.reset()
         self._fit_table_columns()
-        self._refresh_benchmark_nav_controls()
 
         tree_fieldnames = table_columns.TREE_COLUMNS
         if not fieldnames or not self._benchmark_rows:
@@ -471,78 +438,36 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
         self._show_copy_marks()
 
     def _on_benchmark_tree_open(self, _event):
-        node = self.benchmark_tree.focus()
-        self._populate_benchmark_floor_node(node)
-        self._set_active_benchmark_node(node)
+        self.benchmark_floors.open(self.benchmark_tree.focus())
 
     def _on_benchmark_tree_close(self, _event):
-        """Same lifecycle as the primes tab's _on_tree_close(): collapsing a floor drops
-        its row/page state and resets to a single "(loading...)" placeholder, so a floor
-        that's never re-expanded doesn't hold onto its (already in-memory, but still
-        worth not duplicating into tree-item state) rows indefinitely."""
-        node = self.benchmark_tree.focus()
-        if node not in self._benchmark_floor_state:
-            return
-        del self._benchmark_floor_state[node]
-        self.benchmark_tree.delete(*self.benchmark_tree.get_children(node))
-        self.benchmark_tree.insert(node, "end", text=self.T("common.loading"))
-        if self._active_benchmark_node == node:
-            self._active_benchmark_node = None
-            self._refresh_benchmark_nav_controls()
+        self.benchmark_floors.close(self.benchmark_tree.focus())
 
     def _on_benchmark_tree_select(self, _event):
         """Clicking a floor header (whether just opened or already expanded) makes it
-        the target of the pagination controls above the tree -- same behavior as the
-        primes tab's floor nav. The selected row scrolls to the top, under the headings,
-        once the click or key that selected it has been handled."""
+        the target of the pagination controls above the tree. The selected row scrolls
+        to the top, under the headings, once the click or key that selected it has been
+        handled."""
         selection = self.benchmark_tree.selection()
         if not selection:
             return
         item = selection[0]
         self.benchmark_tree.after_idle(self.benchmark_tree.scroll_to_top, item)
         if "floor" in self.benchmark_tree.item(item, "tags"):
-            self._set_active_benchmark_node(item)
+            self.benchmark_floors.activate(item)
         else:
             self._on_tree_row_selected(item)
 
-    def _populate_benchmark_floor_node(self, node):
-        if node in self._benchmark_floor_state:
-            return  # already prepared this session -- nothing to redo
-        children = self.benchmark_tree.get_children(node)
-        if len(children) == 1 and self.benchmark_tree.item(children[0], "text") == self.T("common.loading"):
-            self.benchmark_tree.delete(children[0])
+    def _benchmark_floor_rows(self, node):
+        return self._benchmark_rows_by_floor.get(self._tree_floor_nodes[node], [])
 
-        base_exponent = self._tree_floor_nodes[node]
-        rows = self._benchmark_rows_by_floor.get(base_exponent, [])
-        stats = table_columns.stats(rows)
-        total_pages = max(1, (len(rows) + BENCHMARK_PAGE_SIZE - 1) // BENCHMARK_PAGE_SIZE)
-        self._benchmark_floor_state[node] = {
-            "base_exponent": base_exponent,
-            "rows": rows,
-            "stats": stats,
-            "page": 0,
-            "total_pages": total_pages,
-        }
-        self._show_benchmark_page(node, 0)
-
-    def _show_benchmark_page(self, node, page):
-        """Renders page `page` (0-indexed) of a floor's benchmark rows, PLUS a
-        standalone stats row at the top (min/avg/max seconds_per_window across ALL of
-        that floor's rows, not just the current page -- re-inserted on every page turn,
-        which costs nothing since it's a single row) -- see table_columns.stats()."""
+    def _insert_benchmark_rows(self, node, state, rows):
+        """One page of a floor's runs, under a stats row (min/avg/max seconds_per_window
+        across ALL of the floor's runs, not just the page; see table_columns.stats())."""
         T = self.T
-        state = self._benchmark_floor_state.get(node)
-        if not state:
-            return
-        total_pages = state["total_pages"]
-        page = max(0, min(page, total_pages - 1))
-        state["page"] = page
-
-        for item in self.benchmark_tree.get_children(node):
-            self._tree_item_rows.pop(item, None)
-        self.benchmark_tree.delete(*self.benchmark_tree.get_children(node))
         fieldnames = table_columns.TREE_COLUMNS
-
+        if "stats" not in state:
+            state["stats"] = table_columns.stats(state["items"])
         stats = state["stats"]
         stat_values = ["" for _ in fieldnames]
         if stats and "seconds_per_window" in fieldnames:
@@ -553,60 +478,10 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
             stat_text = T("bench.stat_no_data")
         self.benchmark_tree.insert(node, "end", text=stat_text, values=stat_values,
                                     tags=("stat",))
-
-        rows = state["rows"]
-        start = page * BENCHMARK_PAGE_SIZE
-        end = min(start + BENCHMARK_PAGE_SIZE, len(rows))
-        for row in rows[start:end]:
+        for row in rows:
             # #0 names the run by its timestamp; the engine has its own column.
             label = row.get("run_timestamp_utc", "")
             values = [table_columns.shown(row, c, T) for c in fieldnames]
             item = self.benchmark_tree.insert(node, "end", text=label, values=values,
                                               tags=("row",))
             self._remember_tree_row(item, row)
-        self._show_copy_marks()
-
-        if self._active_benchmark_node == node:
-            self._refresh_benchmark_nav_controls()
-
-    def _set_active_benchmark_node(self, node):
-        self._active_benchmark_node = node
-        self._refresh_benchmark_nav_controls()
-
-    def _refresh_benchmark_nav_controls(self):
-        node = self._active_benchmark_node
-        state = self._benchmark_floor_state.get(node) if node is not None else None
-        if not state:
-            self.benchmark_page_label.set("")
-            self.benchmark_prev_btn.configure(state="disabled")
-            self.benchmark_next_btn.configure(state="disabled")
-            return
-        self._update_nav_controls(self.benchmark_page_label, state["page"], state["total_pages"],
-                                   self.benchmark_prev_btn, self.benchmark_next_btn)
-
-    def _prev_benchmark_page(self):
-        node = self._active_benchmark_node
-        if node is not None and self._benchmark_floor_state.get(node):
-            self._show_benchmark_page(node, self._benchmark_floor_state[node]["page"] - 1)
-
-    def _next_benchmark_page(self):
-        node = self._active_benchmark_node
-        if node is not None and self._benchmark_floor_state.get(node):
-            self._show_benchmark_page(node, self._benchmark_floor_state[node]["page"] + 1)
-
-    def _benchmark_page_count(self):
-        """The open floor's page count, None while no floor's rows are shown."""
-        node = self._active_benchmark_node
-        state = self._benchmark_floor_state.get(node) if node is not None else None
-        return state["total_pages"] if state else None
-
-    def _goto_benchmark_page(self):
-        if number_field.refuse_problem([self.benchmark_goto_entry], self.T,
-                                       self.T("common.error_dialog_title")):
-            return
-        raw = plain_number(self.benchmark_goto_entry.get())
-        if not raw.isdigit():
-            return
-        node = self._active_benchmark_node
-        if node is not None and self._benchmark_floor_state.get(node):
-            self._show_benchmark_page(node, int(raw) - 1)

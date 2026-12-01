@@ -150,18 +150,19 @@ class BenchmarkPoints:
             self._select_run(row)
 
     def _turn_row_page(self, step):
-        """Left/right on a run: the floor's previous/next page, its first run selected."""
+        """Left/right on a run: the floor's previous/next page, its first run selected; the
+        floor becomes the one the page nav turns."""
         tree = self.benchmark_tree
         item = tree.focus()
         if item not in self._tree_item_rows:
             return None
         node = tree.parent(item)
-        state = self._benchmark_floor_state.get(node)
+        state = self.benchmark_floors.state.get(node)
         if not state:
             return "break"
         page = state["page"] + step
         if 0 <= page < state["total_pages"]:
-            self._show_benchmark_page(node, page)
+            self.benchmark_floors.turn(node, step)
             first = next((i for i in tree.get_children(node) if i in self._tree_item_rows), None)
             if first is not None:
                 tree.selection_set(first)

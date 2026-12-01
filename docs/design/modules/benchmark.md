@@ -134,7 +134,9 @@ of one engine in shades of its hue, `chart_points.shade()`, dashes staying for t
 the width axis a run without a known width has no point and the note under the chart counts those
 runs; the mixed-width note is a floor-axis note. Changing the axis shows the whole charts (the zoom
 of one axis means nothing on the other); y pins stay. In the table up/down move between runs and
-left/right turn the floor's page, selecting its first run. The Filter window sets the axis and the
+left/right turn the floor's page, selecting its first run, and make that floor the one the page
+nav turns. The floors are a `core/pager.FloorPages` (one page of runs under the floor's stats
+row; closing a floor drops its rows). The Filter window sets the axis and the
 choices; its summary and the PDF subtitle name them when not the defaults; every export follows
 them.
 
