@@ -24,7 +24,12 @@
      scrollbar shown or hidden), so a page cannot settle in two states, one wrapped
      narrower and scrolling, one wrapped wider and fitting;
   13. a box wider than the page for a moment (content wider than the window before the page
-     takes the window's width) never gives a wrap past the page's right edge.
+     takes the window's width) never gives a wrap past the page's right edge;
+  14. a label or wrapped Checkbutton destroyed while its page lives raises nothing on the
+     next layout pass or on a width change of the box it watched, leaves the coordinator,
+     and the other labels on the page keep wrapping; destroying the whole page raises
+     nothing; a label only hidden stays registered and wraps to the current width when
+     shown again.
 Windows, real display:
     python unitTests/test_wrap_label.py
 """
@@ -60,6 +65,11 @@ class _Base(unittest.TestCase):
     def tearDown(self):
         responsive.log.warning = self._log_warning
         self.root.destroy()
+
+    def catch_errors(self):
+        """Collects exceptions raised in Tk callbacks (printed to stderr otherwise)."""
+        self.errors = []
+        self.root.report_callback_exception = lambda *exc: self.errors.append(exc[1])
 
     def pump(self):
         end = time.time() + 3 * responsive.DEBOUNCE_MS / 1000
@@ -306,6 +316,87 @@ class WrappedCheck(_Base):
             wraps.append(int(str(ttk.Style(self.root).lookup("TestWrap.TCheckbutton",
                                                                "wraplength"))))
         self.assertGreater(wraps[0], wraps[1], "wider window, wider wrap")
+
+
+class Destroyed(_Base):
+
+    def setUp(self):
+        super().setUp()
+        self.catch_errors()
+        self.coordinator = responsive.coordinator(self.root)
+
+    def registered(self, follower):
+        return follower.layout_item in self.coordinator.items
+
+    def test_destroyed_label_raises_nothing_and_leaves(self):
+        gone, kept = self.nested_label(), self.nested_label()
+        self.resize(900)
+        room = gone.room
+        room.layout_item.request()
+        gone.destroy()
+        self.pump()
+        self.resize(700)
+        self.assertEqual(self.errors, [], "no exception after the label's destroy")
+        self.assertFalse(self.registered(room), "the destroyed label left the coordinator")
+        self.assertTrue(self.registered(kept.room), "the other label stays")
+        narrow = int(str(kept.cget("wraplength")))
+        self.resize(1200)
+        self.assertGreater(int(str(kept.cget("wraplength"))), narrow,
+                           "the other label still follows the width")
+        self.assert_inside(kept, what="1200 px")
+        self.assertEqual(self.errors, [])
+
+    def test_watched_box_resized_after_destroy_raises_nothing(self):
+        holder = ttk.Frame(self.page.body)
+        holder.pack(fill="x", padx=10)
+        label = self.nested_label()
+        label.pack_forget()
+        label = WrapLabel(holder, text=LONG)
+        label.pack(anchor="w")
+        self.resize(900)
+        label.destroy()
+        holder.configure(width=300)
+        self.resize(650)
+        self.resize(950)
+        self.assertEqual(self.errors, [], "no exception from the watched box")
+
+    def test_destroyed_checkbutton_raises_nothing_and_leaves(self):
+        outer = ttk.LabelFrame(self.page.body, text="section")
+        outer.pack(fill="x", padx=10)
+        check = wrapped_checkbutton(outer, "TestGone", text=LONG)
+        check.pack(anchor="w", padx=4)
+        self.resize(900)
+        room = check.room
+        room.layout_item.request()
+        check.destroy()
+        self.resize(700)
+        self.assertEqual(self.errors, [], "no exception after the checkbutton's destroy")
+        self.assertFalse(self.registered(room), "the destroyed checkbutton left")
+
+    def test_whole_page_destroyed_raises_nothing(self):
+        labels = [self.nested_label() for _ in range(3)]
+        self.resize(900)
+        for label in labels:
+            label.room.layout_item.request()
+        self.page.frame.destroy()
+        self.resize(700)
+        self.assertEqual(self.errors, [], "no exception after the page's destroy")
+        self.assertFalse(any(self.registered(l.room) for l in labels), "all left")
+
+    def test_hidden_label_stays_and_wraps_when_shown(self):
+        label = self.nested_label()
+        self.resize(800)
+        narrow = int(str(label.cget("wraplength")))
+        info = label.pack_info()
+        label.pack_forget()
+        self.resize(1200)
+        self.assertTrue(self.registered(label.room), "hidden: still registered")
+        label.pack(**{k: v for k, v in info.items() if k != "in"})
+        self.pump()
+        self.assertGreater(int(str(label.cget("wraplength"))), narrow,
+                           "shown again: wraps to the current width")
+        self.assert_inside(label, what="shown again")
+        self.assertEqual(self.errors, [])
 
 
 class NoLoop(_Base):

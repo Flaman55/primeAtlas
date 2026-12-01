@@ -35,7 +35,10 @@ out with that width and its content sizes. Checks:
   13. on a scrollable page an element is laid out for the page's width with the scrollbar
      shown (ScrollablePage.steady_width()), whether it is shown or not (a layout following
      it a debounce late could show and hide the scrollbar for ever); an element not reaching
-     the page's right edge keeps its own width.
+     the page's right edge keeps its own width;
+  14. an element registered on another widget than its own (an owner: a label laid out for
+     its reference's width) is dropped once the owner is destroyed, while the widget it is
+     registered on lives: never laid out again, no longer in the coordinator.
 Windows, real display:
     python unitTests/test_responsive.py
 """
@@ -255,6 +258,21 @@ class OrderAndTriggers(_Base):
         self.pump()
         self.resize(700)
         self.assertEqual(len(calls), 1)
+
+    def test_element_with_destroyed_owner_is_dropped(self):
+        calls = []
+        frame = ttk.Frame(self.root, height=20)
+        frame.pack(fill="x")
+        owner = ttk.Label(frame, text="owner")
+        owner.pack()
+        item = self.coordinator.add(frame, lambda width: calls.append(width), owner=owner)
+        self.pump()
+        self.assertEqual(len(calls), 1, "laid out while the owner lives")
+        item.request()
+        owner.destroy()
+        self.resize(700)
+        self.assertEqual(len(calls), 1, "never laid out after the owner's destroy")
+        self.assertNotIn(item, self.coordinator.items, "dropped from the coordinator")
 
 
 class RoundLimit(_Base):

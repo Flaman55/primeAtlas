@@ -503,6 +503,16 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   zapisany jako {pierwszy…ostatni}, a lista z więcej niż 8 blokami pokazuje 3 pierwsze i 2
   ostatnie bloki z liczbą bloków. Ostrzeżenie „największy moduł bloku > 10^6” znika.
 
+### +27 — Wrapping texts: no errors after a text is removed
+
+- English: Fix: a wrapping text or check box removed while its page stays open (a section
+  rebuilt, a tab's content replaced) no longer prints "bad window path name" errors at the next
+  window resize; the layout forgets it, and the other texts on the page keep wrapping.
+- Polski: Poprawka: zawijany tekst albo pole wyboru usunięte, gdy jego strona zostaje otwarta
+  (przebudowana sekcja, podmieniona zawartość karty), nie wypisuje już błędów „bad window path
+  name” przy następnej zmianie rozmiaru okna; układ o nim zapomina, a pozostałe teksty na
+  stronie dalej się zawijają.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs
