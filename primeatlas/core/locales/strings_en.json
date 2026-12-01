@@ -365,7 +365,7 @@
   "research_irreducibility.capacity_line": "W (lcm of all moduli) = {w} ({digits} digits): every number below W has one representation",
   "research_irreducibility.redundant_line": "the quotient blocks repeat part of D: W(D)·W(K) is ×{ratio} above W",
   "research_irreducibility.does_not_fit": "the number does not fit: use Fit to number",
-  "research_irreducibility.block_too_large": "largest block modulus {block} > 10^6: the residue arithmetic slows down, use smaller blocks",
+  "research_irreducibility.blocks_count": "{count} blocks",
   "research_irreducibility.blocks_line": "D: {blocks} · K: {quot}",
   "research_irreducibility.comb_desc": "Where modulus a stands on modulus b: the combs C_a and C_b start from a common zero; when C_a first returns to a peak (step a), the steps back to the last peak of C_b are a mod b (T1w). The comb of modulus d at scale s sums sech(s·(t − d·j)) over the four j nearest t / d; a step is a peak when the comb exceeds 1/2.",
   "research_irreducibility.scale_label": "scale s = ln x",

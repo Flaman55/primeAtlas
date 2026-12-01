@@ -484,6 +484,25 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   generowania piętra, którego nie da się wygenerować. Idź w pagerze plików trafień Storage bez
   wczytanych danych nie rzuca już błędu.
 
+### +26 — Irreducibility: faster residue arithmetic, layout ranges
+
+- English: Research → Irreducibility computes large layouts several times faster with the same
+  results: Compare and A ⊕ B at the largest layout took over 7 s and Ranges → Show ranges over a
+  minute; every computation of Comparison, Ranges and Arithmetic now takes about 1.5 s at most.
+  The block count of D and K goes up to 150 (was 400, Fit to number adds at most 150 quotient
+  blocks), and a start, size or count past its maximum turns the field red and is refused, also
+  when it was saved. Typing in a layout field no longer freezes the window: a block of more than
+  5 moduli is written as {first…last} and a list of more than 8 blocks shows its first 3 and
+  last 2 blocks with the count. The "largest block modulus > 10^6" warning is gone.
+- Polski: Badania → Nieredukowalność liczy duże układy kilka razy szybciej, z tymi samymi
+  wynikami: Porównaj i A ⊕ B przy największym układzie trwały ponad 7 s, a Zakresy → Pokaż
+  zakresy ponad minutę; każde obliczenie Porównania, Zakresów i Arytmetyki trwa teraz najwyżej
+  około 1,5 s. Liczba bloków D i K sięga 150 (było 400, Dobierz do liczby dodaje najwyżej 150
+  bloków ilorazu), a start, rozmiar albo liczba ponad maksimum czerwieni pole i jest odrzucana,
+  także zapisana. Pisanie w polu układu nie zamraża już okna: blok z więcej niż 5 modułami jest
+  zapisany jako {pierwszy…ostatni}, a lista z więcej niż 8 blokami pokazuje 3 pierwsze i 2
+  ostatnie bloki z liczbą bloków. Ostrzeżenie „największy moduł bloku > 10^6” znika.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

@@ -365,7 +365,7 @@
   "research_irreducibility.capacity_line": "W (NWW wszystkich modułów) = {w} ({digits} cyfr): każda liczba poniżej W ma jeden zapis",
   "research_irreducibility.redundant_line": "bloki ilorazu powtarzają część D: W(D)·W(K) jest ×{ratio} większe niż W",
   "research_irreducibility.does_not_fit": "liczba się nie mieści: użyj Dobierz do liczby",
-  "research_irreducibility.block_too_large": "największy moduł bloku {block} > 10^6: arytmetyka reszt zwalnia, użyj mniejszych bloków",
+  "research_irreducibility.blocks_count": "bloków: {count}",
   "research_irreducibility.blocks_line": "D: {blocks} · K: {quot}",
   "research_irreducibility.comb_desc": "Gdzie moduł a stoi na module b: grzebienie C_a i C_b startują ze wspólnego zera; gdy C_a pierwszy raz wraca na szczyt (krok a), liczba kroków wstecz do ostatniego szczytu C_b to a mod b (T1w). Grzebień modułu d w skali s sumuje sech(s·(t − d·j)) dla czterech j najbliższych t / d; krok jest szczytem, gdy grzebień przekracza 1/2.",
   "research_irreducibility.scale_label": "skala s = ln x",

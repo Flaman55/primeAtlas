@@ -126,8 +126,21 @@ Every sub-tab computes synchronously, on opening and on its buttons, within the 
 above (and `MAX_START`, `MAX_SIZE`, `MAX_COUNT` of `irreducibility_numbers.py`,
 `MAX_EXPONENT` of the Arithmetic view); errors go to the sub-tab, not a dialog. A^e is checked
 against A^e mod W; its digits line is exact when A^e fits W, else about floor(e·log10 A) + 1
-digits, and A^e is formed only when it can fit (`irreducibility_ops.power_size`). Primality is the
-exception: it runs only on its button, in slices of about 50 ms (`SLICE_SECONDS`) scheduled by
+digits, and A^e is formed only when it can fit (`irreducibility_ops.power_size`).
+
+The layout maxima (`LAYOUT_MAXIMA`: starts 10^6, sizes 50, counts 150) hold every computation of
+Comparison, Ranges and Arithmetic within about 1.5 s on D and K disjoint, the slowest case; a
+value past one turns the field red. The residue side keeps this near-quadratic cost low:
+`to_mixed_radix` keeps, for every later modulus, the residues of the radices' product and of the
+value and updates them once per digit (the same digits as `digit_step` folded, which stays as
+the Lean definition); `base_extend` runs Horner's rule on all targets at once. The value side
+takes every lcm block by block and then pairwise in a tree, reduces a number modulo each
+block's lcm before its members, grows W block by block in Fit and shares block lcms between the
+sweep's cells. The block lists of Arithmetic, Primality and Ranges write a block of more than 5
+moduli as {first…last} and a list of more than 8 blocks as its first 3 and last 2 blocks with
+the count: Tk lays out a long wrapped label for seconds.
+
+Primality is the exception to synchronous computing: it runs only on its button, in slices of about 50 ms (`SLICE_SECONDS`) scheduled by
 the Tk event loop, so the window stays responsive and Stop can end the run; Check primality
 during a run starts over, and closing the view cancels the run.
 
@@ -197,7 +210,9 @@ None.
 `test_research_squares_tab`, `test_research_polynomials_tab`, `test_research_gaps_tab`,
 `test_research_pi_approx_tab`, `test_goldbach_worker`, `test_squares_window`, `test_polynomials_window`,
 `test_gaps_window`, `test_pi_approx_window`, `test_irreducibility_core`,
-`test_irreducibility_blocks`, `test_research_irreducibility_tab`, `test_field_refusal_app`
+`test_irreducibility_blocks`, `test_irreducibility_rhythm`, `test_irreducibility_speed` (the
+time budget at the layout maxima, results equal to integers and to `digit_step`, the block
+lists), `test_research_irreducibility_tab`, `test_field_refusal_app`
 (refused fields and minima), `test_research_limits` (ceilings, field maxima, primecount batches),
 `test_research_limits_app` (Settings > Limits, maxima in the tabs, formulas),
 `test_research_formula`.
@@ -206,6 +221,4 @@ None.
 
 ## Known gaps
 
-- A layout with a block modulus above `LIMIT_BLOCK` (the info line warns about it) slows the
-  residue arithmetic itself: at the field maxima building A and B on the common moduli takes
-  several seconds, on the GUI thread.
+- None in Irreducibility: at the layout maxima every computation stays within about 1.5 s.

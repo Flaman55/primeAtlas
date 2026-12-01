@@ -12,6 +12,8 @@ Functions that Lean returns as Option return None here. A block representation i
 the fields of Lean's BlockRep: blocks, residues, quot_blocks, quot_residues. Nothing here
 uses a list of primes or a primality test: isPrimeRes decides primality from residues alone.
 """
+import math
+
 from .irreducibility_core import euclid, gcd_prod, prod_mod, resid
 
 
@@ -48,13 +50,28 @@ def digit_step(acc, m, s):
 
 
 def to_mixed_radix(moduli, residues):
-    """The mixed-radix representation of residues on moduli, or None."""
+    """The mixed-radix representation of residues on moduli, or None. Lean folds digit_step
+    over the moduli, recomputing the residues of the radices' product and of the value so far
+    at every modulus; here each later modulus keeps both residues and updates them once per
+    digit, which gives the same digits (the Lean definition is kept as digit_step)."""
+    n = len(moduli)
+    prods = [1 % m for m in moduli]
+    vals = [0] * n
     acc = []
-    for m, s in zip(moduli, residues):
-        dr = digit_step(acc, m, s)
-        if dr is None:
+    for i, (m, s) in enumerate(zip(moduli, residues)):
+        p = prods[i]
+        g = math.gcd(p, m)
+        r = m // g
+        y = (s - vals[i]) % m
+        if y % g:
             return None
-        acc.append(dr)
+        d = y // g * pow(p // g % r, -1, r) % r if r > 1 else 0
+        acc.append((d, r))
+        if r > 1:
+            for j in range(i + 1, n):
+                mj, pj = moduli[j], prods[j]
+                vals[j] = (vals[j] + d * pj) % mj
+                prods[j] = pj * r % mj
     return acc
 
 
@@ -107,11 +124,15 @@ def block_moduli(blocks, residues):
 
 
 def base_extend(moduli, residues, target):
-    """The residues on target of the number given by residues on moduli, or None."""
+    """The residues on target of the number given by residues on moduli, or None: eval_mod
+    on every target, Horner's rule run on all of them at once."""
     ds = to_mixed_radix(moduli, residues)
     if ds is None:
         return None
-    return [eval_mod(ds, c) for c in target]
+    acc = [0] * len(target)
+    for d, r in reversed(ds):
+        acc = [(d + r * a) % c for a, c in zip(acc, target)]
+    return acc
 
 
 def flatten(rep):
