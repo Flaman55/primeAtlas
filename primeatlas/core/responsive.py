@@ -76,11 +76,14 @@ def coordinator(widget):
 
 
 class Item:
-    """One registered element. `last` is (width, key) of its last layout, None before it."""
+    """One registered element. `last` is (width, key) of its last layout, None before it.
+    `owner` is the widget the layout serves when it is not `widget` (a label laid out for
+    its reference's width); the element lives while both exist."""
 
-    def __init__(self, coordinator, widget, layout, width, key):
+    def __init__(self, coordinator, widget, layout, width, key, owner=None):
         self._coordinator = coordinator
         self.widget = widget
+        self.owner = widget if owner is None else owner
         self.layout = layout
         self._width = width
         self._key = key
@@ -145,7 +148,7 @@ class Item:
 
     def alive(self):
         try:
-            return bool(self.widget.winfo_exists())
+            return bool(self.widget.winfo_exists() and self.owner.winfo_exists())
         except Exception:  # the Tk interpreter itself is gone
             return False
 
@@ -176,8 +179,8 @@ class Coordinator:
         self._debounce_job = None
         self._running = False
 
-    def add(self, widget, layout, width=None, key=None):
-        item = Item(self, widget, layout, width, key)
+    def add(self, widget, layout, width=None, key=None, owner=None):
+        item = Item(self, widget, layout, width, key, owner)
         self.items.append(item)
         self.request(item)
         return item

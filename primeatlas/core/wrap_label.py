@@ -6,7 +6,8 @@ drag and the font scale instead of a fixed number of pixels.
 A WrapLabel (through RoomFollower, also used by core/wrapped_check.py) is an element of the
 layout coordinator (core/responsive.py), registered on its reference -- the nearest ancestor
 whose width does not follow its content: the scrollable page's canvas, a pane of a
-panedwindow, or the window -- so a width change of the reference lays it out again.
+panedwindow, or the window -- so a width change of the reference lays it out again. The
+label is the element's owner: destroyed, it leaves the coordinator while the reference lives.
 
 Its room is measured in its box: the nearest ancestor that its own parent stretches to a
 width (packed top/bottom with fill x, or left/right with fill x and expand; gridded sticky
@@ -119,7 +120,7 @@ class RoomFollower:
         self._reference = _reference(widget.master)
         self._watched = set()
         self.layout_item = responsive.coordinator(widget).add(
-            self._reference, self._apply, width=self._room, key=self._measure)
+            self._reference, self._apply, width=self._room, key=self._measure, owner=widget)
         widget.bind("<Map>", lambda _e: self.layout_item.request(), add="+")
 
     def _measure(self):
