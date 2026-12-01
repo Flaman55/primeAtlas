@@ -1739,7 +1739,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               one cycle of g mod q, the step reaching N mod q and
                               whether N is a square mod q
   irreducibility_numbers.py   IrreducibilityNumbers: A, B and their layouts (shared,
-                              remembered fields, layout minima), layout text
+                              remembered fields, layout minima and maxima), layout
+                              text with long blocks and block lists shortened
   irreducibility_widgets.py, irreducibility_draw.py
                               wrapped label, remembered entry, the refusing command of
                               a button or Enter, read-only output text /

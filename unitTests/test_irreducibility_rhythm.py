@@ -188,7 +188,8 @@ def test_speed():
         mu, lam = rhythm.rhythm(members, moduli, xs, steps)
         dt = time.perf_counter() - t
         check(dt < 3 and lam >= 1 and mu >= 0,
-              f"{label} rhythm at the field maxima (2 x 400 blocks of 50 members up to "
+              f"{label} rhythm at the field maxima (2 x {numbers.MAX_COUNT} blocks of "
+              f"{numbers.MAX_SIZE} members up to "
               f"{numbers.MAX_START + numbers.MAX_SIZE * numbers.MAX_COUNT}) in {dt:.2f} s (< 3 s)")
 
 

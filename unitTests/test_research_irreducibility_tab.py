@@ -6,8 +6,10 @@ pure logic is tested in test_irreducibility_core.py and test_irreducibility_bloc
 file exercises the tkinter wiring: what each sub-tab computes on opening, its buttons, input
 errors, the numbers A and B shared by Comparison, Ranges, Arithmetic and Primality, the
 repository links, remembered fields and both locales, and numbers past Python's 4300-digit
-str/int limit: a layout whose W has about 8700 digits in every sub-tab's info line, A and B
-fields of 4301 to 100000 digits, Random on that layout, A^(e) past 4300 digits.
+str/int limit: a layout whose W has about 5400 digits in every sub-tab's info line, A and B
+fields of 4301 to 100000 digits, Random on that layout, A^(e) past 4300 digits. The layout
+fields refuse a value past their maximum (typed or restored) and a keystroke at the maxima
+refreshes the info lines within the time budget.
 
 Builds the real app (same approach as test_research_pi_approx_tab.py), with the storage
 folder and remembered fields isolated by app_sandbox.isolate_app().
@@ -596,7 +598,7 @@ def app_translator():
     return _dyn.TRANSLATOR
 
 
-BIG_LAYOUT = dict(ds=2, dz=50, dc=400, ks=20002, kz=1, kc=1)
+BIG_LAYOUT = dict(ds=2, dz=50, dc=150, ks=7502, kz=50, kc=100)
 
 
 def _set_layout_of(nums, side, params):
@@ -624,13 +626,13 @@ def test_big_numbers(app, tab, T):
                       ("Arithmetic A", tab.arith_view._layout_vars["A"]),
                       ("Primality", tab.primality_view.info_var)):
         check("·10^" in var.get() and not errors,
-              f"{name}: the info line of a W with ~8700 digits ({errors[:1]})")
+              f"{name}: the info line of a W with ~5400 digits ({errors[:1]})")
     r = tab.ranges_view
     for key, value in BIG_LAYOUT.items():
         _set(r.param_entries[key], str(value))
     attempt(r.show)
     check("·10^" in r.ranges_var.get() and not errors,
-          f"Ranges: the info line of a W with ~8700 digits ({errors[:1]})")
+          f"Ranges: the info line of a W with ~5400 digits ({errors[:1]})")
 
     v = tab.compare_view
     field = v.sides["A"].number_entry.number_field
@@ -651,7 +653,7 @@ def test_big_numbers(app, tab, T):
     except ValueError:
         a, b = 0, -1
     check(b - a in (0, 1) and a.bit_length() > 4300 * 3 and v.oracle_ok is True and not errors,
-          f"Random on a W with ~8700 digits fills A, B and compares ({errors[:1]})")
+          f"Random on a W with ~5400 digits fills A, B and compares ({errors[:1]})")
 
     ar = tab.arith_view
     attempt(lambda: (_set_layout_of(nums, "A", DEFAULTS["A"][1]),
@@ -676,6 +678,73 @@ def test_big_numbers(app, tab, T):
         r.show()
     attempt(restore)
     del app.report_callback_exception
+
+
+KEYSTROKE_BUDGET = 0.3
+"""Seconds for one keystroke in a layout field to refresh the info lines of every sub-tab;
+the check passes up to twice this."""
+
+
+def test_layout_limits(app, tab, T, translator):
+    """Criteria 2 and 5: layout fields red past their maximum, typed or restored; a keystroke
+    at the maxima refreshes the info lines within the budget."""
+    from primeatlas.core import ui_state_dynamic
+    from primeatlas.research.irreducibility_numbers import DEFAULTS, LAYOUT_MAXIMA
+    from primeatlas.research.research_irreducibility_tab import ResearchIrreducibilityTab
+    nums, v, r = tab.numbers, tab.compare_view, tab.ranges_view
+    fields = [("Comparison A", k, v.sides["A"].layout_entries[k]) for k in LAYOUT_MAXIMA]
+    fields += [("Ranges", k, r.param_entries[k]) for k in LAYOUT_MAXIMA]
+    for place, key, e in fields:
+        field = e.number_field
+        _set(e, str(LAYOUT_MAXIMA[key]))
+        field.refresh(at_once=True)
+        accepted = field.problem is None
+        _set(e, str(LAYOUT_MAXIMA[key] + 1))
+        field.refresh(at_once=True)
+        check(accepted and field.problem is not None,
+              f"{place} {key}: {LAYOUT_MAXIMA[key]} accepted, {LAYOUT_MAXIMA[key] + 1} red")
+        _set(e, str(DEFAULTS["A"][1][key]))
+        field.refresh(at_once=True)
+    _refusals()
+    _set(v.sides["A"].layout_entries["kc"], str(LAYOUT_MAXIMA["kc"] + 1))
+    verdict = v.verdict_var.get()
+    v.compare_button.invoke()
+    check(_refusals() == 1 and v.verdict_var.get() == verdict,
+          "Compare with a count past its maximum is refused, nothing computed")
+    _set(r.param_entries["dc"], str(LAYOUT_MAXIMA["dc"] + 1))
+    r.show_button.invoke()
+    check(_refusals() == 1, "Show with a count past its maximum is refused")
+    _set(v.sides["A"].layout_entries["kc"], str(DEFAULTS["A"][1]["kc"]))
+    _set(r.param_entries["dc"], str(DEFAULTS["A"][1]["dc"]))
+    r.show()
+
+    top = dict(ds=LAYOUT_MAXIMA["ds"] - LAYOUT_MAXIMA["dz"] * LAYOUT_MAXIMA["dc"],
+               dz=LAYOUT_MAXIMA["dz"], dc=LAYOUT_MAXIMA["dc"], ks=LAYOUT_MAXIMA["ks"],
+               kz=LAYOUT_MAXIMA["kz"], kc=LAYOUT_MAXIMA["kc"] - 1)
+    _set_layout_of(nums, "A", top)
+    app.update()
+    t = time.perf_counter()
+    nums.layout_var("A", "kc").set(str(LAYOUT_MAXIMA["kc"]))
+    app.update()
+    dt = time.perf_counter() - t
+    check(dt < 2 * KEYSTROKE_BUDGET and "·10^" in v.sides["A"].info_var.get(),
+          f"a keystroke at the maxima refreshes the info lines in {dt:.2f} s "
+          f"(target {KEYSTROKE_BUDGET} s)")
+    _set_layout_of(nums, "A", DEFAULTS["A"][1])
+    app.update()
+
+    store = ui_state_dynamic.STORE
+    store.set("research.irreducibility.layout_a_dc", str(LAYOUT_MAXIMA["dc"] + 1))
+    store.set("research.irreducibility.ranges_kc", str(LAYOUT_MAXIMA["kc"] + 1))
+    second = ResearchIrreducibilityTab(app, translator=translator)
+    app.update()
+    _pump(app, 0.3)
+    check(second.compare_view.sides["A"].layout_entries["dc"].number_field.problem is not None
+          and second.ranges_view.param_entries["kc"].number_field.problem is not None,
+          "a restored count past its maximum opens red")
+    second.destroy()
+    store.set("research.irreducibility.layout_a_dc", str(DEFAULTS["A"][1]["dc"]))
+    store.set("research.irreducibility.ranges_kc", str(DEFAULTS["A"][1]["kc"]))
 
 
 def test_links(app, tab):
@@ -768,6 +837,7 @@ def main():
         test_primality(app, tab, T)
         test_multiplicative(app, tab, T)
         test_big_numbers(app, tab, T)
+        test_layout_limits(app, tab, T, _dyn.TRANSLATOR)
         test_links(app, tab)
         test_remembered(app, tab, _dyn.TRANSLATOR)
         test_wiring_and_locales(app)

@@ -19,7 +19,7 @@ from . import irreducibility_layout as layout
 from . import irreducibility_residues as res
 from .irreducibility_draw import COLOR_A, COLOR_B, COLOR_QUOT, GOLD_BG, MAX_DIALS, draw_dials
 from .irreducibility_cases_window import show_cases
-from .irreducibility_numbers import LAYOUT_MINIMA, layout_info
+from .irreducibility_numbers import LAYOUT_MAXIMA, LAYOUT_MINIMA, layout_info
 from .irreducibility_selftest import compare_test
 from .irreducibility_widgets import entry, refusing, wrapped_label
 
@@ -54,7 +54,8 @@ class _Side:
                 self.layout_entries[key] = entry(T, f"field_tip.irreducibility_layout_{key}",
                     group, T(f"research_irreducibility.{lab}"), "", width=5,
                     textvariable=nums.layout_var(side, key), on_return=view.compare_command,
-                    minimum=LAYOUT_MINIMA[key])
+                    minimum=LAYOUT_MINIMA[key],
+                    maximum=LAYOUT_MAXIMA[key])
                 r.add(group, padx_left=6 if suffix == "s" else 0)
         r = ttk.Frame(box)
         r.pack(fill="x", padx=6, pady=(2, 2))

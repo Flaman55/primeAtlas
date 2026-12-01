@@ -16,8 +16,8 @@ from ..core.base_tab import BaseTab
 from ..core.widgets import HeightGrip, StripedTreeview
 from . import irreducibility_layout as layout
 from .irreducibility_draw import COLOR_B, GOLD_BG
-from .irreducibility_numbers import (DEFAULTS, LAYOUT_MINIMA, blocks_text, layout_info,
-                                     parse_params)
+from .irreducibility_numbers import (DEFAULTS, LAYOUT_MAXIMA, LAYOUT_MINIMA, blocks_text,
+                                     layout_info, parse_params)
 from .irreducibility_widgets import entry, refusing, wrapped_label
 
 FIT_SIZES = (1, 2, 3, 4, 5)
@@ -49,7 +49,8 @@ class RangesView(BaseTab):
                 self.param_entries[key] = entry(T, f"field_tip.irreducibility_layout_{key}",
                     row, T(f"research_irreducibility.{lab}"), str(DEFAULTS["A"][1][key]),
                     f"research.irreducibility.ranges_{key}", width=5, on_return=show,
-                    minimum=LAYOUT_MINIMA[key])
+                    minimum=LAYOUT_MINIMA[key],
+                    maximum=LAYOUT_MAXIMA[key])
         row = ttk.Frame(self)
         row.pack(fill="x", padx=6, pady=(4, 4))
         self.show_button = ttk.Button(row, text=T("research_irreducibility.show_ranges"),
@@ -93,7 +94,6 @@ class RangesView(BaseTab):
         for c in cols:
             self.fit_tree.heading(c, text=T(f"research_irreducibility.fit_col_{c}"))
             self.fit_tree.column(c, width=150, anchor="e")
-        self.fit_tree.tag_configure("heavy", foreground=_DOWN)
         self.fit_tree.pack(fill="x")
         HeightGrip(self, self.fit_tree, after=frame, padx=6,
                    place="irreducibility.ranges")
@@ -185,8 +185,7 @@ class RangesView(BaseTab):
             self.fit_tree.insert("", "end", values=(
                 z, f"{fit['ds']}…{fit['ds'] + fit['dz'] * fit['dc'] - 1} ({fit['dc']})",
                 f"{fit['ks']}…{fit['ks'] + fit['kz'] * fit['kc'] - 1} ({fit['kc']})",
-                f(r["w_blocks"]), f(r["w"]), f(r["max_block"])),
-                tags=("heavy",) if r["max_block"] > layout.LIMIT_BLOCK else ())
+                f(r["w_blocks"]), f(r["w"]), f(r["max_block"])))
 
     def use_for(self, side):
         sel = self.fit_tree.selection()
