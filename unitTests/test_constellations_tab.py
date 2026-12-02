@@ -88,6 +88,129 @@ class _FakeEvent:
         self.y = y
 
 
+class _LongText(Exception):
+    """A widget holds a text so long that pumping the event loop would never return."""
+
+
+def _long_number_checks(app, hits, calc, variant, shown):
+    """A number past 1000 digits: the calculator hands Storage a short query, every text
+    showing the number shows it shortened, and the event loop and a resize take under 1 s."""
+    try:
+        _long_number_steps(app, hits, calc, variant, shown)
+    except _LongText as error:
+        check(False, f"{error}: the remaining long-number checks are skipped")
+
+
+def _long_number_steps(app, hits, calc, variant, shown):
+    from primeatlas.core import long_number
+    asked = []
+    tkinter.messagebox.askyesno = lambda *a, **k: asked.append(a) or False
+    T = hits.T
+    exp = 99999
+
+    def responsive(label):
+        texts = {"the search box": hits.hits_search_entry.get(),
+                 "the detail": hits.hits_detail_text.get(), "the status": app.status.get()}
+        texts.update((f"result row {i}", row)
+                     for i, row in enumerate(hits.search_results_list.get(0, "end")))
+        for name, text in texts.items():
+            if len(text) > 2000:
+                raise _LongText(f"{label}: {name} holds {len(text)} chars")
+        start = time.time()
+        app.update()
+        took = time.time() - start
+        check(took < 1.0, f"{label}: the event loop empties in under 1 s (took {took:.2f} s)")
+        width, height = app.winfo_width(), app.winfo_height()
+        start = time.time()
+        app.geometry(f"{width - 40}x{height - 40}")
+        app.update()
+        took = time.time() - start
+        app.geometry(f"{width}x{height}")
+        app.update()
+        check(took < 1.0, f"{label}: a resize takes under 1 s (took {took:.2f} s)")
+
+    def short_query(label):
+        query = hits.hits_search_entry.get()
+        check(len(query) <= 1000,
+              f"{label}: the Storage search box holds a short text ({len(query)} chars)")
+        return len(query) <= 1000
+
+    def shortened(label, text, number):
+        check(long_number.shown(number, T) in text and len(text) < 2000,
+              f"{label} shows {long_number.shown(number, T)!r} ({len(text)} chars: {text[:300]!r})")
+
+    calc.picker.select(k=variant["k"], variant_id=variant["id"])
+    calc.exp_entry.delete(0, "end")
+    calc.exp_entry.insert(0, str(exp))
+    calc.offset_entry.delete(0, "end")
+    calc._on_compute()
+    for row, d, expected in ((0, 0, "10^99999"), (1, 2, "10^99999+2"), (0, 0, "10^99999")):
+        number = 10 ** exp + d
+        calc.results_tree.selection_set(calc.results_tree.get_children("")[row])
+        asked.clear()
+        shown.clear()
+        calc.search_selected()
+        query = hits.hits_search_entry.get()
+        check(query == expected, f"row +{d}: the Storage search box holds {expected!r} "
+                                 f"(got {len(query)} chars: {query[:30]!r})")
+        short_query(f"row +{d}")
+        responsive(f"row +{d}")
+        # The search box stops at the top floor's numbers, far below 10^99999.
+        check([kind for kind, _a, _k in shown] == ["error"] and not asked,
+              f"row +{d}: the search refuses the number with the range error ({len(shown)})")
+
+    # The row past the most digits a number field holds (10^100000 - 1 + 2 has 100 001
+    # digits) is refused the same way.
+    calc.offset_entry.delete(0, "end")
+    calc.offset_entry.insert(0, "9*10^99999-1")
+    calc._on_compute()
+    calc.results_tree.selection_set(calc.results_tree.get_children("")[1])
+    shown.clear()
+    asked.clear()
+    calc.search_selected()
+    check(hits.hits_search_entry.get() == "10^99999+(9*10^99999-1)+2",
+          f"the row past the top: the Storage search box holds its expression "
+          f"({len(hits.hits_search_entry.get())} chars)")
+    short_query("the row past the top")
+    responsive("the row past the top")
+    check([kind for kind, _a, _k in shown] == ["error"] and not asked,
+          f"the row past the top: the search refuses it with an error, no offer ({shown}, {asked})")
+
+    # Results and offers for a number past 1000 digits, shown directly: with today's top
+    # floor the search box refuses such a number before any of them.
+    number = 10 ** exp + 6
+    hits.show_missing_result(exp, number, "skipped")
+    shortened("the not-found detail", hits.hits_detail_text.get(), number)
+    asked.clear()
+    calc._offer_generate_missing_constellation(exp, number)
+    check(len(asked) == 1, f"one offer to generate the constellation ({len(asked)})")
+    if asked:
+        shortened("the offer to generate the constellation", asked[0][1], number)
+    hits.show_missing_result(exp, number, "composite")
+    shortened("the composite detail", hits.hits_detail_text.get(), number)
+    participation = [{"pattern": variant, "position": 0, "offset": 0, "base": number},
+                     {"pattern": variant, "position": 1, "offset": 2, "base": number - 2}]
+    hits.search_results_list.delete(0, "end")
+    hits._search_results_data = []
+    hits.show_search_participation(exp, number, {"name": "PRIME_WINDOW_x.bin"}, participation)
+    detail = hits.hits_detail_text.get()
+    shortened("the participation detail", detail, number)
+    check(long_number.shown(number - 2, T) in detail,
+          "the participation detail shows the hit base shortened too")
+    rows = hits.search_results_list.get(0, "end")
+    check(len(rows) == 2 and all(len(r) < 2000 for r in rows)
+          and long_number.shown(number - 2, T) in rows[1],
+          f"the participation rows show the hit base shortened ({[len(r) for r in rows]})")
+    shortened("the status after the search", app.status.get(), number)
+    responsive("the participation result")
+    hits._start_search_job("const", exp, number)
+    shortened("the status while searching", app.status.get(), number)
+    responsive("the search in flight")
+    _pump(app, 2.0)
+    hits.search_results_list.delete(0, "end")
+    hits._search_results_data = []
+
+
 def main():
     import prime_sieve_v1
     import pattern_catalog_v1
@@ -603,6 +726,8 @@ def main():
             check(hits_exported_numbers == paged_values[60:110],
                   f"the jump's default screen-page-1 export pulls exactly the first 50 of "
                   f"hit-file page 1's own 60 rows (got {len(hits_exported_numbers)} rows)")
+
+        _long_number_checks(app, hits, calc, variant, shown)
 
         app.destroy()
     finally:

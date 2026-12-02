@@ -1516,6 +1516,7 @@
   "number_field.reason_syntax": "This notation is not a number this field can read.",
   "number_field.reason_too_large": "Too large: more than 100,000 digits.",
   "number_field.help_fraction": "Fractions are fine here: 1,5 · 0.25 · 3/4 · 2.5e-1",
+  "long_number.elided": "{head}{ellipsis}{tail} ({count} digits)",
   "number_field.help_short": "Powers and scientific notation work too: 10^4 · 1e4 · 2×10^3.",
   "number_field.reason_min": "Too small: at least {low}.",
   "number_field.reason_max": "Too large for this field: at most {high}.",

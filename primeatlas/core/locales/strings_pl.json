@@ -1516,6 +1516,7 @@
   "number_field.reason_syntax": "Tego zapisu pole nie potrafi odczytać jako liczby.",
   "number_field.reason_too_large": "Za duża: więcej niż 100 000 cyfr.",
   "number_field.help_fraction": "Tutaj można też podać ułamek: 1,5 · 0.25 · 3/4 · 2.5e-1",
+  "long_number.elided": "{head}{ellipsis}{tail} ({count} cyfr)",
   "number_field.help_short": "Działa też zapis potęgi i naukowy: 10^4 · 1e4 · 2×10^3.",
   "number_field.reason_min": "Za mała: co najmniej {low}.",
   "number_field.reason_max": "Za duża dla tego pola: najwyżej {high}.",

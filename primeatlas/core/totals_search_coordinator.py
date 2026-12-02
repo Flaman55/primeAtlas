@@ -29,6 +29,7 @@ from tkinter import messagebox
 import storage_kinds
 
 from ..settings import floor_meta
+from . import long_number
 from . import number_format
 from .background import PersistentWorker
 from .progress_bar_owner import (
@@ -479,7 +480,7 @@ class TotalsSearchCoordinator:
             self.status.set(self.T("primes.status_searching", number=number,
                                     base_exponent=base_exponent))
         else:
-            self.status.set(self.T("const.status_searching", number=number,
+            self.status.set(self.T("const.status_searching", number=long_number.shown(number, self.T),
                                     base_exponent=base_exponent))
         self._search_worker.submit(
             {"kind": kind, "base_exponent": base_exponent, "number": number})

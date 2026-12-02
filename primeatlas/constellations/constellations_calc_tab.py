@@ -22,6 +22,9 @@ would mean either blocking synchronously (defeating the point of the worker thre
 bolting a second layer of completion-callback state onto an already-intricate flow.
 One-row-at-a-time keeps every existing code path untouched and lets the user see each
 result (or generate-offer dialog) before deciding whether to search the next number.
+The Storage search box gets the number's digits, or past long_number.SHORT_DIGITS digits
+the short expression it was computed from (search_query()), which the box reads back to
+the same number: an entry holding 100 000 digits stalls Tk (see long_number.py).
 
 search_selected() ALSO does one thing beyond a plain "trigger the Storage search" call:
 since the calculator already knows EXACTLY which catalog pattern (k, variant id) this
@@ -42,6 +45,7 @@ package otherwise follows.
 """
 from tkinter import ttk, messagebox
 
+from ..core import long_number
 from ..core import number_field
 from ..core import number_format
 from ..core.number_text import MAX_DIGITS
@@ -59,6 +63,21 @@ _VARIANT_KEY = "constellations.calc.variant_id"
 
 # 10^EXP_MAX has MAX_DIGITS digits, the most a number field holds.
 EXP_MAX = MAX_DIGITS - 1
+
+
+def search_query(exp, offset_text, offset, d):
+    """The Storage search box's text for 10**exp + offset + d: the digits, or past
+    long_number.SHORT_DIGITS digits "10^exp+(offset_text)+d" without the parts that are 0.
+    offset_text is the offset field's text, which read to `offset`."""
+    number = 10 ** exp + offset + d
+    if not long_number.is_long(number):
+        return str(number)
+    parts = [f"10^{exp}"]
+    if offset:
+        parts.append(f"({offset_text.strip()})")
+    if d:
+        parts.append(str(d))
+    return "+".join(parts)
 
 
 class ConstellationsCalcTab(BaseTab):
@@ -171,6 +190,7 @@ class ConstellationsCalcTab(BaseTab):
         self.search_button.pack(anchor="w")
 
         self._numbers = []  # [(offset, number), ...], same order as the tree
+        self._computed_from = None  # (exp, offset text, offset) of the last Compute
         self._active_pattern = None  # the exact pattern dict last used by
                                       # _on_compute() -- read by search_selected() so a
                                       # variant-combo change AFTER computing doesn't
@@ -212,6 +232,7 @@ class ConstellationsCalcTab(BaseTab):
             return
         n0 = 10 ** exp + base_offset
         self._active_pattern = pattern
+        self._computed_from = (exp, offset_raw, base_offset)
         self._numbers = [(d, n0 + d) for d in offsets]
         self.results_tree.delete(*self.results_tree.get_children())
         for d, n in self._numbers:
@@ -227,7 +248,7 @@ class ConstellationsCalcTab(BaseTab):
         idx = self.results_tree.index(sel[0])
         if idx < 0 or idx >= len(self._numbers) or self._active_pattern is None:
             return
-        _offset, number = self._numbers[idx]
+        d, number = self._numbers[idx]
         pattern = self._active_pattern
         base_exponent = digit_count_floor(number)
 
@@ -235,7 +256,7 @@ class ConstellationsCalcTab(BaseTab):
         # generate-offer confirmations and the eventual result both land where the
         # user is already looking rather than behind the still-visible calculator tab.
         self._select_hits_view()
-        self._set_hits_search_query(number)
+        self._set_hits_search_query(search_query(*self._computed_from, d))
 
         self._pending = {"base_exponent": base_exponent, "number": number, "pattern": pattern}
 

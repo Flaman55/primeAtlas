@@ -557,6 +557,21 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   kanwie i w etykietach przy punktach; teraz jest to spacja. Zakładki i wypisywana linia
   stanu się nie zmieniają.
 
+### +31 — Constellation calculator: a long number no longer freezes the app
+
+- English: Fix: Search selected on a calculator row with a very long number (an exponent such
+  as 99 999) froze the app, because the Storage search box received all its digits. A number
+  past 1000 digits now goes to the search box as the short expression it was computed from,
+  e.g. 10^99999+(12 345)+4, which reads as the same number. The search results, the status
+  line and the offers to generate show such a number as its first and last digits with the
+  digit count, e.g. 100000000000…000004 (100 000 digits).
+- Polski: Poprawka: „Szukaj zaznaczonej” na wierszu kalkulatora z bardzo długą liczbą (np.
+  wykładnik 99 999) zawieszało aplikację, bo pole wyszukiwania w Magazynie dostawało
+  wszystkie cyfry. Liczba ponad 1000 cyfr trafia teraz do pola jako krótkie wyrażenie, z
+  którego ją policzono, np. 10^99999+(12 345)+4, odczytywane jako ta sama liczba. Wyniki
+  wyszukiwania, linia stanu i propozycje generowania pokazują taką liczbę jako pierwsze i
+  ostatnie cyfry z liczbą cyfr, np. 100000000000…000004 (100 000 cyfr).
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs
