@@ -33,8 +33,8 @@ from benchmark_log_schema import (BENCHMARK_FIELDNAMES, RUN_STATUS_COMPLETED,
 import window_integrity
 
 # ------------------------------------------------------------------------------------------
-# ENGINE SWITCH -- the one flag selecting which scanner (v3, v4, v4.1, v5, v6 or pt1) this orchestrator
-# drives; it sets both SCRIPT_NAME and the scanner module import below, so the two can't
+# ENGINE SWITCH -- the one flag selecting which scanner (v3, v4, v4.1, v5, v6, v7, v7.2, pt1 or
+# pt1-pss) this orchestrator drives; it sets both SCRIPT_NAME and the scanner module import below, so the two can't
 # disagree. All scanners write the SAME PGS2 format/filename convention and share
 # benchmark_log.csv, so switching is safe at any time, including mid-floor.
 # v4 = v3 plus an inlined fast-path modulo for the per-sieving-prime phase computation (see

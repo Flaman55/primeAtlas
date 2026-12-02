@@ -352,7 +352,7 @@ def generate_primes_in_range(lo, hi, gpu_index=None):
             dropped_lines += 1
     if dropped_lines:
         print(f"[!] cudasieve mode: dropped {dropped_lines} non-numeric stdout line(s) "
-              f"(diagnostic output that slipped through -s -- see module header TODO).")
+              f"(diagnostic output that slipped through -s -- see generate_primes_in_range()).")
     # Defensive sanity check: CUDASieve's own README documents a ~1-in-20000 chance of an
     # off-by-one count under concurrent GPU load (its "Correctness" section) -- this can't
     # detect that specific failure mode, but it DOES catch a badly-parsed or truncated

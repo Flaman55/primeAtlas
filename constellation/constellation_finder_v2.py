@@ -71,7 +71,7 @@ except ImportError:
 # per contiguous run of processed windows in base_prime order) via read_done_ranges()/
 # write_done_ranges(), so an overlapping or partial checkpoint only costs re-scanning the
 # missing windows. A `last_processed_file=` line (the highest done window) is written
-# alongside for generation.py's read_constellation_checkpoint() and v1's
+# alongside for engine_argv.py's read_constellation_checkpoint() and v1's
 # read_checkpoint(). A v1-only CHECKPOINT.txt (no done_range= lines) is read as one range
 # from the floor's first window through last_processed_file. The authoritative done set
 # is DONE_WINDOWS.txt (see DONE_LOG_FILENAME); the ranges seed it on first use.
@@ -323,7 +323,7 @@ def read_checkpoint(base_exponent):
     (the highest-index window covered by any done_range, written by write_done_ranges();
     process_floor() resumes from the done log via resolve_done_names(), not from this
     value), or None if there's no checkpoint
-    yet. Kept for generation.py's own read_constellation_checkpoint() (GUI-side "has the
+    yet. Kept for engine_argv.py's own read_constellation_checkpoint() (GUI-side "has the
     scan advanced" comparison) and for v1-style callers/tests that only care about "how
     far has this floor gotten", not the full gap-aware picture."""
     path = _checkpoint_path(base_exponent)

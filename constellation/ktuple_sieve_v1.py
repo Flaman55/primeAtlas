@@ -227,7 +227,7 @@ def verify_candidates(candidates, offsets, rounds=40):
 
 # ------------------------------------------------------------------------------------------
 # Hardy-Littlewood density -- used only to size a SUGGESTED fragment for the
-# "concentrated" location strategy (select_locations() below); never affects
+# "concentrated" location strategy (step_for_concentrated() below); never affects
 # correctness of the sieve itself, only how wide a slice is worth searching for a
 # reasonable chance of a hit.
 # ------------------------------------------------------------------------------------------
