@@ -31,6 +31,7 @@ offering logic itself.
 """
 from tkinter import messagebox
 
+from ..core import long_number
 from ..core import number_format
 
 
@@ -57,6 +58,11 @@ class GenerationOfferCoordinator:
         self.T = translator.t
         self._quick_gen_max_window_width = quick_gen_max_window_width
         self._primesieve_max_stop = primesieve_max_stop
+
+    def _shown(self, n):
+        """A searched number (or its window's bound) in a dialog or the status bar: grouped
+        digits, shortened past long_number.SHORT_DIGITS digits."""
+        return long_number.shown(n, self.T, full=number_format.whole)
 
     def offer_generate_missing_prime_window(self, kind, base_exponent, number):
         """Called from _on_prime_search_result()/_on_const_search_result() the moment
@@ -126,15 +132,15 @@ class GenerationOfferCoordinator:
             return "skipped"
         if not messagebox.askyesno(
                 self.T("common.dialog_search_title"),
-                self.T("search.offer_generate_prime_window", number=number_format.whole(number),
+                self.T("search.offer_generate_prime_window", number=self._shown(number),
                         base_exponent=base_exponent,
-                        rounded_start=number_format.whole(plan['rounded_start']),
-                        rounded_end=number_format.whole(plan['rounded_end']))):
+                        rounded_start=self._shown(plan['rounded_start']),
+                        rounded_end=self._shown(plan['rounded_end']))):
             return "skipped"
         gen._pending_search_after_prime_gen = {
             "kind": kind, "base_exponent": base_exponent, "number": number}
         self.status.set(self.T("search.status_generating_prime_window",
-                               number=number_format.whole(number)))
+                               number=self._shown(number)))
         target_idx = (plan["rounded_start"] - 10 ** plan["floor"]) // self._quick_gen_max_window_width
         if plan["rounded_start"] > self._primesieve_max_stop:
             gen._apply_orchestrator_direct_params_and_run(plan["floor"], target_idx, 1)
@@ -183,7 +189,7 @@ class GenerationOfferCoordinator:
             return False
         if not messagebox.askyesno(
                 self.T("common.dialog_search_title"),
-                self.T("search.offer_generate_constellation", number=number_format.whole(number),
+                self.T("search.offer_generate_constellation", number=self._shown(number),
                         base_exponent=base_exponent)):
             return False
         gen._pending_search_after_const_gen = {

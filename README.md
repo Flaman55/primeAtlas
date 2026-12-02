@@ -1433,6 +1433,10 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               also guards every f-string of primeatlas/)
   number_format_dynamic.py      STYLE -- the notation the app runs in (English until
                               app_dynamic or the renderer applies the saved choice)
+  long_number.py                shown(n, T) -- a number past SHORT_DIGITS (1000) digits
+                              as its first 12 and last 6 digits and the digit count,
+                              for a widget: Tk lays out a widget's whole text again on
+                              each change of its look (unitTests/test_long_number.py)
   number_field.py               attach(entry, T, purpose) -- the app's one number field (Entry
                               or Spinbox, whole or fraction, words like Auto): red
                               when invalid, a "Could be" popup with the readings
@@ -1648,7 +1652,9 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   primeatlas/constellations/    "Constellations" tab
   constellations_hits_tab.py    ConstellationsHitsTab -- Constellations -> Storage
   constellations_calc_tab.py    ConstellationsCalcTab -- Constellations -> Constellation
-                              calculator
+                              calculator; search_query() -- the Storage search box's
+                              text for a row: its digits, or past 1000 digits the short
+                              expression 10^e+(offset)+d
   pattern_picker.py             PatternPicker -- the one catalog pattern control (k
                               dropdown -> variant dropdown + offsets/record line),
                               used by the Calculator, Generation's k-tuple section and

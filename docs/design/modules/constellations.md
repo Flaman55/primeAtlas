@@ -64,6 +64,14 @@ exponent stops at 99 999 (`EXP_MAX`: 10^e has `number_text.MAX_DIGITS` digits) a
 9·10^e − 1, so 10^e + offset stays on floor e; the offset's maximum follows the exponent field
 (the exponent's top while that field holds no usable value).
 
+Search selected writes the row's number into the Storage search box as its digits, or past
+`long_number.SHORT_DIGITS` (1000) digits as the expression it was computed from,
+`10^e+(offset)+d` without the parts that are 0 (`search_query`), which the box reads back to the
+same number: Tk lays out an entry's whole text again on every change of its look, about 4 s at
+100 000 characters, so an entry holding such a number never lets the event loop empty. The search
+results, the status line and the generate offers show a number past 1000 digits shortened
+(`long_number.shown`: first 12 and last 6 digits and the digit count; see [core](core.md)).
+
 ## Parameters and texts
 
 Pattern catalog: `constellation/pattern_catalog_v1.py`; texts `const.*`, `const_calc.*`, `const_records.*`, `const_density.*`, `search.*`.

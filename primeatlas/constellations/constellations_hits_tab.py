@@ -37,6 +37,7 @@ from tkinter import ttk, messagebox
 
 import hit_paging
 
+from ..core import long_number
 from ..core import number_format
 from ..core import number_field
 from ..core.number_text import plain_number
@@ -327,13 +328,13 @@ class ConstellationsHitsTab(BaseTab):
         self._search_results_data = []
         self._start_search_job("const", base_exponent, number)
 
-    def set_search_query(self, number):
-        """Fills the search entry with `number` without triggering a search -- used by
+    def set_search_query(self, text):
+        """Fills the search entry with `text` without triggering a search -- used by
         the Constellation calculator tab right before it calls search_constellation()
         itself, so the resulting search reads exactly the number the calculator
-        computed."""
+        computed (its digits, or a short expression for a long one)."""
         self.hits_search_entry.delete(0, "end")
-        self.hits_search_entry.insert(0, str(number))
+        self.hits_search_entry.insert(0, text)
 
     def show_missing_result(self, base_exponent, number, outcome):
         """Shared by search_constellation()'s no-floor branch and PortalBrowserApp's
@@ -344,10 +345,12 @@ class ConstellationsHitsTab(BaseTab):
         T = self.T
         if outcome == "composite":
             self.hits_detail_text.set(
-                T("const.confirmed_composite_detail", number=number, base_exponent=base_exponent))
+                T("const.confirmed_composite_detail", number=long_number.shown(number, T),
+                  base_exponent=base_exponent))
         else:
             self.hits_detail_text.set(
-                T("const.not_found_detail", number=number, base_exponent=base_exponent))
+                T("const.not_found_detail", number=long_number.shown(number, T),
+                  base_exponent=base_exponent))
         self._reset_preview_state()
 
     def show_search_participation(self, base_exponent, number, prime_result, participation):
@@ -355,7 +358,7 @@ class ConstellationsHitsTab(BaseTab):
         job has returned a found prime_result -- builds the detail text + one
         search_results_list row per pattern `number` participates in."""
         T = self.T
-        lines = [T("const.number_line", number=number),
+        lines = [T("const.number_line", number=long_number.shown(number, T)),
                  T("const.found_in", name=prime_result['name'], base_exponent=base_exponent), ""]
         if not participation:
             lines.append(T("const.no_participation"))
@@ -375,10 +378,10 @@ class ConstellationsHitsTab(BaseTab):
                     lines.append(T("const.participation_offset_detail",
                                     k=pattern['k'], variant=pattern['id'],
                                     pos=pos_1based, total=total_positions,
-                                    offset=rec['offset'], base=rec['base']))
+                                    offset=rec['offset'], base=long_number.shown(rec['base'], T)))
                     row_text = T("const.row_offset", k=pattern['k'], variant=pattern['id'],
                                  pos=pos_1based, total=total_positions,
-                                 offset=rec['offset'], base=rec['base'])
+                                 offset=rec['offset'], base=long_number.shown(rec['base'], T))
                 self.search_results_list.insert("end", row_text)
                 self._search_results_data.append({
                     "base_exponent": base_exponent, "pattern": pattern, "position": rec["position"],
@@ -391,7 +394,8 @@ class ConstellationsHitsTab(BaseTab):
         self._selected_hit_base_exponent = None
         self._selected_hit_total_count = 0
         self._selected_hit_pattern = None
-        self.status.set(T("const.status_search", number=number, count=len(participation)))
+        self.status.set(T("const.status_search", number=long_number.shown(number, T),
+                          count=len(participation)))
 
     def jump_to_search_match(self, base_exponent, pattern, match):
         """Called by PortalBrowserApp's own _on_const_search_result() when a "const"
