@@ -495,6 +495,33 @@ def _test_source_none_and_tree_drawing_support():
     check("in_color" in shaders.SEGMENT_VERTEX_SHADER, "the world-space segment shader exists")
 
 
+def _test_hud_no_break_space():
+    # The pl notation groups digits with U+00A0, which Pillow's built-in font has no
+    # glyph for: the HUD draws it as a plain space, the composed lines keep it.
+    from primeatlas.core import number_format
+    from primeatlas.visualization.shared.hud_text import (
+        compose_hud_canvas_lines, rasterize_hud_text, _PIL_AVAILABLE)
+
+    original = number_format.whole
+    number_format.whole = lambda n, style=None: original(n, number_format.SPACE_COMMA)
+    try:
+        header = compose_hud_canvas_lines(1202, 3, [], False, 100)[0]
+    finally:
+        number_format.whole = original
+    check("1\u00a0202" in header, f"the composed HUD line keeps the no-break space (got {header!r})")
+    if not _PIL_AVAILABLE:
+        print("skip: Pillow not installed")
+        return
+    for text in ("N = 1\u00a0202", "Rings: 2 .. 1\u00a0223 (200)", "\u00a0"):
+        nbsp = rasterize_hud_text([text])
+        plain = rasterize_hud_text([text.replace("\u00a0", " ")])
+        check(nbsp.shape == plain.shape and bool((nbsp == plain).all()),
+              f"{text!r} draws the same pixels as with a plain space")
+    comma, space = rasterize_hud_text(["N = 1,202"]), rasterize_hud_text(["N = 1 202"])
+    check(comma.shape != space.shape or not bool((comma == space).all()),
+          "a comma separator still draws as a comma")
+
+
 def main():
     _test_clamp_tempo_ms()
     _test_arrow_scrub_delta()
@@ -509,6 +536,7 @@ def main():
     _test_hud_line_colors()
     _test_hud_quad_vertex_data()
     _test_rasterize_hud_text()
+    _test_hud_no_break_space()
     _test_renderer_runs_as_plain_script()
     _test_source_none_and_tree_drawing_support()
 

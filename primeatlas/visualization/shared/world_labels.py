@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from primeatlas.visualization.shared.hud_text import _PIL_AVAILABLE
+from primeatlas.visualization.shared.hud_text import _PIL_AVAILABLE, drawable_text
 
 if _PIL_AVAILABLE:
     from PIL import Image, ImageDraw, ImageFont
@@ -69,10 +69,10 @@ def build_label_atlas(labels, font_size, max_width=_ATLAS_MAX_WIDTH, max_height=
     keys = []
     boxes = {}
     for label in labels:
-        key = (label.text, tuple(round(c, 4) for c in label.rgb))
+        key = (drawable_text(label.text), tuple(round(c, 4) for c in label.rgb))
         keys.append(key)
         if key not in boxes:
-            boxes[key] = probe.textbbox((0, 0), label.text, font=font)
+            boxes[key] = probe.textbbox((0, 0), key[0], font=font)
 
     placements = {}
     x = y = row_height = 0

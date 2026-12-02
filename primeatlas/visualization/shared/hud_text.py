@@ -65,6 +65,13 @@ def compose_hud_canvas_lines(n, count, lines, running, tempo_ms, count_label="ri
     return [header] + list(lines)
 
 
+def drawable_text(text):
+    """`text` as Pillow's built-in font can draw it: the no-break space (the digit group
+    separator of number_format's space notation) has no glyph there and would show as
+    a box, so it becomes a plain space -- a GL text bitmap never wraps anyway."""
+    return text.replace(" ", " ")
+
+
 _HUD_FONT_SIZE_DEFAULT = 35
 _HUD_TEXT_RGB = (235, 235, 235)
 
@@ -103,6 +110,7 @@ def rasterize_hud_text(lines, font_size=_HUD_FONT_SIZE_DEFAULT, line_colors=None
     caller may pass a shorter list covering only the lines it cares about."""
     if not lines or not _PIL_AVAILABLE:
         return None
+    lines = [drawable_text(line) for line in lines]
     margin = max(4, round(font_size * 0.5))
     line_spacing = max(2, round(font_size * 0.25))
     # Measuring text extents needs a real ImageDraw bound to SOME image --

@@ -2186,8 +2186,10 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               zoom-to-cursor/fit-to-viewport camera math
     hud_text.py                    on-canvas HUD text: the canvas header/status wrapper
                               (its count named by the mode's count_label), Pillow
-                              rasterization (owns the guarded, optional Pillow import)
-                              and the textured-quad geometry
+                              rasterization (owns the guarded, optional Pillow import;
+                              drawable_text() turns the no-break digit separator,
+                              which the built-in font lacks, into a space) and the
+                              textured-quad geometry
     world_labels.py                text labels anchored to world positions at a fixed pixel
                               size: one Pillow atlas per rebuild (build_label_atlas),
                               per-frame screen quads from the camera (LabelLayout), and a
