@@ -148,9 +148,8 @@ def load_contiguous_main_prefix(portal_folder: str | os.PathLike[str], requested
 
     Earlier floors must be complete.  On the selected floor only an initial
     consecutive run is permitted; an interior later file is an explicit error,
-    not a reason to skip ahead.  This is intentionally memory-heavy because it
-    serves the reference backend; the native implementation will stream/compact
-    this information separately.
+    not a reason to skip ahead.  This is intentionally memory-heavy: it holds
+    every MAIN prime of the prefix as a Python int.
     """
     if requested_floor < 0 or window_m < 1:
         raise HybridSieveError("floor must be non-negative and window_m positive")
@@ -275,8 +274,8 @@ def build_independent_plan(target_hi: int, filter_prime_count: int):
         raise HybridSieveError("target_hi must exceed 2")
     # b is the first prime after a and d is after the filter.  Choosing a at
     # or above sqrt(target_hi-1) guarantees b*d > target_hi-1.  Crucially, C
-    # MAIN can generate P_{<=a} itself: making a Python list of every such
-    # prime was the dominant high-floor bootstrap cost and is mathematically
+    # MAIN can generate P_{<=a} itself: a Python list of every such prime
+    # would dominate the high-floor bootstrap cost and is mathematically
     # unnecessary.
     main_last_prime = first_prime_at_or_after(math.isqrt(target_hi - 1))
     bootstrap = bootstrap_following_primes(main_last_prime, filter_prime_count)

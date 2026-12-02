@@ -24,8 +24,7 @@ import ctypes.util
 # 10**31, but those exist for astronomically large x that would take primecount itself far
 # longer to compute than anyone would wait for in an interactive GUI -- int64_t alone
 # already covers x up to 2**63-1 (~9.22*10**18), several orders of magnitude past what's
-# practical here. Skipped for now, not because it's hard to bind, but because there is no
-# realistic caller yet -- add it if a future need for x > 2**63-1 actually shows up.
+# practical here. The 128-bit variants are not bound: no caller needs x > 2**63-1.
 #
 # ATTRIBUTION: this file calls into libprimecount, an independent, third-party, open-source
 # project by Kim Walisch -- NOT authored by, or part of, this project.
@@ -135,9 +134,8 @@ def nth_prime(n):
 def phi(x, a):
     """Legendre's partial sieve function phi(x, a): counts the integers in [1, x] not
     divisible by any of the first `a` primes. The building block primecount's own pi(x)
-    implementations are built from internally -- exposed here mainly for completeness
-    (mirrors primecount.h's own public C API 1:1) and any future feature that might want
-    it directly; nothing in this project's pi(x) tab calls it yet."""
+    implementations are built from internally -- exposed for completeness (mirrors
+    primecount.h's own public C API 1:1); the pi(x) tab does not call it."""
     lib = _load_lib()
     ctypes.set_errno(0)
     result = int(lib.primecount_phi(x, a))

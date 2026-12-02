@@ -47,7 +47,7 @@ def shard_name(window_index):
     order (== offset // window_m for the fixed-width, evenly-spaced windows every
     engine here produces -- see shard_index_for_offset() below). Returns the subfolder
     name, e.g. "shard_00000" for window indices 0-4999, "shard_00001" for 5000-9999,
-    and so on -- matching the old pre-PrimeAtlas orchestrator's own naming scheme."""
+    and so on."""
     if window_index < 0:
         raise ValueError(f"window_index must be >= 0, got {window_index}")
     return f"shard_{window_index // SHARD_SIZE:05d}"

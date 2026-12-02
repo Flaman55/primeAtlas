@@ -1,8 +1,7 @@
 """
-verify_cudasieve_hardware.py -- one-shot, real-hardware verification script for the three
-TODO(needs real hardware) items left open in prime_sieve_cudasieve.py after the cudasieve-v2
-branch was built and tested in a sandbox with no CUDA Toolkit and no Nvidia GPU (see that
-file's module header and cmd_build()'s own docstring for the full background).
+verify_cudasieve_hardware.py -- one-shot, real-hardware verification of the three points of
+prime_sieve_cudasieve.py below, which need a CUDA Toolkit and an Nvidia GPU (see that file's
+module header and cmd_build()'s own docstring for the background).
 
 Run this ONCE, by hand, on the actual WSL2 + Nvidia GPU + CUDA Toolkit machine, AFTER the
 `cudasieve` binary is built and working (Settings tab > Updates > CUDASieve installer,
@@ -10,8 +9,7 @@ or prime_sieve_cudasieve.py --fetch-license / --build directly). It is intention
 of unitTests/ or tests/smoke_test.py -- both of those run in the sandbox on every change and
 must stay runnable there; this script requires hardware neither of them can assume.
 
-What it checks (each one maps to one of the three TODO(needs real hardware) comments in
-prime_sieve_cudasieve.py):
+What it checks (the parts of prime_sieve_cudasieve.py only real hardware can exercise):
 
   1. Boundary/format at 2**40 -- generate_primes_in_range()'s own stdout parsing was written
      against CUDASieve's documented CLI/source, never against real output. This compares its

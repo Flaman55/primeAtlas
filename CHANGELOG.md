@@ -572,6 +572,17 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   wyszukiwania, linia stanu i propozycje generowania pokazują taką liczbę jako pierwsze i
   ostatnie cyfry z liczbą cyfr, np. 100000000000…000004 (100 000 cyfr).
 
+### +32 — Engine comments describe the current code
+
+- English: Comments and docstrings in the engines (prime_sieve/) and the constellation tools
+  (constellation/) describe what the code does now, in the present tense, without the story
+  of earlier versions. The help text of --pass-counter says what pass 0 does. A test keeps
+  these folders' comments free of references to a past fix. No behaviour changes.
+- Polski: Komentarze i docstringi w silnikach (prime_sieve/) i narzędziach konstelacji
+  (constellation/) opisują, co kod robi teraz, w czasie teraźniejszym, bez historii
+  wcześniejszych wersji. Pomoc opcji --pass-counter mówi, co robi przebieg 0. Test pilnuje,
+  by komentarze w tych folderach nie odwoływały się do dawnej poprawki. Działanie bez zmian.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

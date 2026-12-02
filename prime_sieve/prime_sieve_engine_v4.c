@@ -69,7 +69,7 @@ static inline uint64_t phase_mod(u128 distance, uint64_t distance_hi, uint64_t d
 
 /* ------------------------------------------------------------------------------------------
  * generate_and_sieve_segment_bits -- non-atomic variant, for single-threaded/ground-truth
- * callers. Same phase-computation change as the atomic variant below.
+ * callers. Same inlined phase computation (phase_mod()) as the atomic variant below.
  * ------------------------------------------------------------------------------------------ */
 int generate_and_sieve_segment_bits(uint64_t start, uint64_t stop,
                                      uint64_t distance_hi, uint64_t distance_lo,
@@ -157,7 +157,7 @@ int generate_and_sieve_segment_bits_atomic(uint64_t start, uint64_t stop,
 /* ==========================================================================================
  * count_sieving_primes -- pi(limit) via primesieve_count_primes() (same as v1/v3).
  *
- * count_sieving_primes_range -- ADDITIVE, does not touch anything above. Counts primes in
+ * count_sieving_primes_range -- counts only the primes in
  * [start, stop] instead of always starting at 0. Lets the Python side turn "count primes up
  * to L_final" into "count primes up to the PREVIOUSLY cached L, plus only the new primes
  * between that L and the new, slightly larger L_final" for repeat runs on the same floor --

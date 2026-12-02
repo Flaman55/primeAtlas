@@ -3,7 +3,6 @@
 #
 # Used by:
 #   - constellation_finder_v1.py (this folder) -- detection
-#   - eventually an HTML portal generator -- report
 #
 # Source of records: https://pzktupel.de/x5.php (threshold "at least 25 digits", for
 # k=6 threshold "at least 30 digits" -- the smallest threshold at which k=6 has a

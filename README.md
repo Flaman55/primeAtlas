@@ -3201,6 +3201,8 @@ unitTests/                   plain test scripts, `python unitTests/test_x.py` (n
   test_line_ceiling.py        every tracked .py file stays under 1000 lines; frozen
                               numbered versions are the listed exceptions
   test_design_parameters.py   docs/design/parameters/ is current with the code's defaults
+  test_comment_hygiene.py     no comment or docstring in the reviewed folders refers to a
+                              past fix (SCANNED_FOLDERS lists them)
 .github/workflows/
   installer.yml               builds the installer on a Windows runner; a pushed vX.Y.Z tag
                               (must match CHANGELOG.md's release) publishes it as that GitHub

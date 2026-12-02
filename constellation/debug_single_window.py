@@ -31,8 +31,8 @@ Usage (run directly inside WSL):
               need to work out which shard by hand.
 
 Or from Windows, via wsl.exe (mirroring how the GUI itself launches constellation_
-finder_v1.py):
-    wsl.exe -e bash -c "python3 -u '/mnt/f/OneDrive/Desktop/AI Agent Ollama/primeAtlas/constellation/debug_single_window.py' /mnt/h/Goldbach 25 PRIME_WINDOW_10p25_off_2345678901237987900M.bin"
+finder_v2_3.py):
+    wsl.exe -e bash -c "python3 -u '/mnt/c/path/to/primeAtlas/constellation/debug_single_window.py' /mnt/h/Goldbach 25 PRIME_WINDOW_10p25_off_2345678901237987900M.bin"
 
 Prints size, header, and full-decode timing/counts, with process diagnostics (RSS,
 open FDs) and an explicit fsync after every line, same reasoning as constellation_

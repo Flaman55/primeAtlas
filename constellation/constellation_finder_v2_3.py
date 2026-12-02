@@ -242,7 +242,7 @@ def process_floor(portal, base_exponent, max_windows=None):
     index_of = {name: i for i, name in enumerate(names)}
     done_names = resolve_done_names(portal, base_exponent, names)
     if read_done_log(portal, base_exponent) is None:
-        # First run with the done log on this floor: seed it from the legacy ranges.
+        # No done log on this floor yet: seed it from the CHECKPOINT.txt done ranges.
         seed_done_log(portal, base_exponent, done_names)
     # done_indices seeds write_done_ranges()'s own running set below -- it has to start
     # from whatever's ALREADY resolved (not empty), or a run that adds only a handful of
@@ -329,7 +329,7 @@ def process_floor(portal, base_exponent, max_windows=None):
     HEARTBEAT_EVERY = 100
     # The first few windows of every batch get a print + fsync after EACH sub-step (read,
     # peek, match, checkpoint), so a crash inside a window shows which sub-step it was.
-    # Limited to the first windows of a batch (where crashes have occurred) to keep the
+    # Limited to the first windows of a batch (where crashes tend to surface) to keep the
     # fsync overhead off the rest.
     DETAILED_DIAG_WINDOWS = 5
 

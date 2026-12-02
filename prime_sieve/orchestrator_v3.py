@@ -2,8 +2,8 @@
 orchestrator_v3.py -- the single-run driver: runs one sieve engine over a range of windows of
 a floor, logs the benchmark row and verifies the new windows.
 
-Code version 3.1. Changes from 3.0: the default engine (SCANNER_VERSION when
-PRIMEATLAS_SCANNER_VERSION is unset) is v7 instead of v6.
+Code version 3.1: the default engine (SCANNER_VERSION when PRIMEATLAS_SCANNER_VERSION is
+unset) is v7.
 """
 import subprocess
 import sys
@@ -33,8 +33,8 @@ from benchmark_log_schema import (BENCHMARK_FIELDNAMES, RUN_STATUS_COMPLETED,
 import window_integrity
 
 # ------------------------------------------------------------------------------------------
-# ENGINE SWITCH -- the one flag selecting which scanner (v3, v4, v4.1, v5, v6 or pt1) this orchestrator
-# drives; it sets both SCRIPT_NAME and the scanner module import below, so the two can't
+# ENGINE SWITCH -- the one flag selecting which scanner (v3, v4, v4.1, v5, v6, v7, v7.2, pt1 or
+# pt1-pss) this orchestrator drives; it sets both SCRIPT_NAME and the scanner module import below, so the two can't
 # disagree. All scanners write the SAME PGS2 format/filename convention and share
 # benchmark_log.csv, so switching is safe at any time, including mid-floor.
 # v4 = v3 plus an inlined fast-path modulo for the per-sieving-prime phase computation (see
@@ -208,8 +208,8 @@ def _run_teed(cmd):
     stdout, so parallel instances never read each other's (unlike the shared scan-metrics
     handoff file). The scanner runs with PYTHONUNBUFFERED=1 so each line arrives when
     printed (v4.1 and v5 do not flush the sieve line; a scanner prints a few dozen lines
-    per run, none per window); the time is read in this process, the scanner's code and
-    argv are unchanged."""
+    per run, none per window); the time is read in this process, so the scanner needs no
+    timing code or argument of its own."""
     sys.stdout.flush()
     out = getattr(sys.stdout, "buffer", None)
     t_launch = time.perf_counter()
@@ -278,8 +278,7 @@ def run_batch(scanner_path, base_exponent, target_idx_start, target_idx_stop, wo
 
 def read_scan_metrics_handoff(portal_folder):
     """Reads whatever metrics the active scanner's (see SCANNER_VERSION near the top of this
-    file) write_scan_metrics_handoff() left behind -- same handoff file/format as v1/v2,
-    just written by whichever of v3/v4 actually ran."""
+    file) write_scan_metrics_handoff() left behind."""
     path = os.path.join(portal_folder, prime_sieve_module.SCAN_METRICS_FILENAME)
     if not os.path.exists(path):
         return {}

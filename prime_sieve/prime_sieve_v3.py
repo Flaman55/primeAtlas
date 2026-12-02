@@ -624,16 +624,14 @@ def main_batch_scanner(base_power, target_idx_list, window_m, write_files=True,
     # therefore never created/listed directly, only its shard_NNNNN subfolders are.
     floor_folder = os.path.join(BASE_STORAGE_10PN, f"10p{base_power}", "source_primes")
 
-    # Per-window unpacking, verified bit-for-bit against the whole-buffer approach it
-    # replaces. Every window is window_m bits wide; since window_m is a multiple of 8 for
-    # every real caller (10^7), each window's bit range starts at a byte boundary within
-    # window_occupied_bits -- no cross-window byte straddling. Unpacking just that window's
-    # own byte slice, on demand inside the loop, instead of the WHOLE combined_size range up
-    # front, cuts this step's peak memory from O(combined_size) to O(window_m) -- at large
-    # window counts that's the difference between one multi-gigabyte allocation and a few
-    # megabytes at a time. Falls back to the old whole-buffer unpack if window_m ever isn't
-    # byte-aligned (keeps correctness bulletproof for any future caller, even though no
-    # current caller trips it).
+    # Per-window unpacking. Every window is window_m bits wide; since window_m is a multiple
+    # of 8 for every real caller (10^7), each window's bit range starts at a byte boundary
+    # within window_occupied_bits -- no cross-window byte straddling. Unpacking just that
+    # window's own byte slice, on demand inside the loop, instead of the WHOLE combined_size
+    # range up front, cuts this step's peak memory from O(combined_size) to O(window_m) -- at
+    # large window counts that's the difference between one multi-gigabyte allocation and a
+    # few megabytes at a time. A window_m that is not byte-aligned falls back to unpacking the
+    # whole buffer once, which is correct for any width.
     use_fast_unpack = (window_m % 8 == 0)
     if use_fast_unpack:
         bytes_per_window = window_m // 8
@@ -719,8 +717,8 @@ if __name__ == "__main__":
 
     # CONSTELLATION_PORTAL_DIR: the GUI's Settings tab lets the user point the whole portal
     # at a different disk/folder (so bases can live in different places). When it launches
-    # this script as a WSL subprocess it sets this env var; if unset, falls back to the
-    # original hardcoded default so any manual WSL invocation keeps working unaffected.
+    # this script as a WSL subprocess it sets this env var; if unset, falls back to
+    # C:\CONSTELLATION_PORTAL (/mnt/c/... under WSL), so a manual WSL invocation runs without it.
     env_override = os.environ.get("CONSTELLATION_PORTAL_DIR")
     if env_override:
         BASE_STORAGE_10PN = env_override

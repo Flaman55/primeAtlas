@@ -19,7 +19,7 @@ VERSION = "v1.0"
 # ==========================================================================================
 # prime_sieve_primesieve.py -- "primesieve mode"
 #
-# Every OTHER engine in this folder (prime_sieve_v1.py .. v4.py) links a small CUSTOM .c
+# Every OTHER engine in this folder (prime_sieve_v1.py .. v7_4.py) links a small CUSTOM .c
 # wrapper (prime_sieve_engine_v*.c) that calls into libprimesieve's INTERNAL segment-sieving
 # functions, wrapped in this project's own parallel batching/orchestration machinery
 # (orchestrator_v3.py, orchestrator_loop_v2.py -- workers, batches, a shared mmap buffer).
@@ -63,7 +63,7 @@ VERSION = "v1.0"
 # ------------------------------------------------------------------------------------------
 # PGS2 output format + low-floor splitting -- duplicated verbatim from prime_sieve_v3.py.
 # Every scanner file in this folder is kept independently runnable (no cross-imports between
-# prime_sieve_v1/v2/v3/v4.py) -- this file follows that same established convention rather
+# the prime_sieve_v*.py scanners) -- this file follows that same established convention rather
 # than importing from prime_sieve_v3.py, so it has no dependency on any OTHER engine's
 # presence or correctness.
 # ------------------------------------------------------------------------------------------
@@ -605,9 +605,9 @@ if __name__ == "__main__":
 
     # CONSTELLATION_PORTAL_DIR: the GUI's Settings tab lets the user point the whole portal
     # at a different disk/folder. When it launches this script as a WSL subprocess it sets
-    # this env var; if unset, falls back to the original hardcoded default so any manual WSL
-    # invocation keeps working unaffected. Same convention as every other engine in this
-    # folder -- see prime_sieve_v3.py's __main__ block.
+    # this env var; if unset, falls back to C:\CONSTELLATION_PORTAL (/mnt/c/... under WSL),
+    # so a manual WSL invocation runs without it. Same convention as every other engine in
+    # this folder -- see prime_sieve_v3.py's __main__ block.
     env_override = os.environ.get("CONSTELLATION_PORTAL_DIR")
     if env_override:
         BASE_STORAGE_10PN = env_override

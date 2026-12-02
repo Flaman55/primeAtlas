@@ -31,7 +31,7 @@ def read_done_log(base_exponent):
 
 def seed_done_log(base_exponent, names):
     """Creates the done log from `names` (atomic tmp-then-replace + fsync) -- used once
-    per floor, from the legacy done_range= resolution."""
+    per floor, from the CHECKPOINT.txt done_range= resolution."""
     path = _done_log_path(base_exponent)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp_path = path + ".tmp"
@@ -67,11 +67,11 @@ def _stop_requested():
 
 def read_checkpoint(base_exponent):
     """Returns the filename of the furthest-along PGS2 window recorded for this floor
-    (the highest-index window covered by any done_range -- see write_done_ranges()'s own
-    docstring for why this is still written even though process_floor() itself now
-    resumes from read_done_ranges(), not this value), or None if there's no checkpoint
-    yet. Kept for engine_argv.py's own read_constellation_checkpoint() (GUI-side "did we
-    make progress" comparison) and for v1-style callers/tests that only care about "how
+    (the highest-index window covered by any done_range, written by write_done_ranges();
+    process_floor() resumes from the done log via resolve_done_names(), not from this
+    value), or None if there's no checkpoint
+    yet. Kept for engine_argv.py's own read_constellation_checkpoint() (GUI-side "has the
+    scan advanced" comparison) and for v1-style callers/tests that only care about "how
     far has this floor gotten", not the full gap-aware picture."""
     path = _checkpoint_path(base_exponent)
     if not os.path.exists(path):

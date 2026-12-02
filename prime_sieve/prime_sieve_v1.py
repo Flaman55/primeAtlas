@@ -208,8 +208,8 @@ def write_prime_window(path, primes, generated_at=None):
 
 
 def read_prime_window_header(path):
-    """NEW in PGS2 support: reads ONLY the header (base prime, count, generation
-    timestamp) WITHOUT decoding the gap stream -- a fast metadata peek for tooling
+    """Reads ONLY the PGS2 header (base prime, count, generation timestamp) WITHOUT
+    decoding the gap stream -- a fast metadata peek for tooling
     (benchmarking, portal/website listing pages, sanity checks) that doesn't need the
     full prime list. Returns a dict: base_prime, count, generated_at (unix seconds),
     generated_at_iso (human-readable UTC string)."""
@@ -279,8 +279,8 @@ def read_prime_window_last_value(path):
     easily cost several times the file's own raw byte size in RAM -- large enough, on
     top of whatever else a long-running process already holds, to OOM-kill the whole
     WSL VM. Reading the file's raw bytes still costs O(file size) memory (unavoidable
-    without a streaming/chunked read, which would complicate varint-boundary handling
-    for a fix this targeted), but skips the SINGLE biggest cost: never materializing
+    without a streaming/chunked read, which would complicate varint-boundary handling),
+    but skips the SINGLE biggest cost: never materializing
     millions of individual Python int objects just to discard all but the last one.
 
     Returns (None, 0) for an empty/nonexistent-content file (count=0, same as
@@ -516,8 +516,8 @@ def _pack_into_batches(segments, n_batches):
 def process_batch(start_stop_list, distance, window_m, n_bytes):
     """Processes a LIST of segments IN ONE PROCESS, accumulating marks into ONE buffer
     (the C function only SETS bits, never clears them -- repeated calls naturally OR
-    together). Returns ONE buffer copy for the WHOLE batch -- this is the fix for IPC
-    overhead from fine-grained zone-A segmentation."""
+    together). Returns ONE buffer copy for the WHOLE batch, so fine-grained zone-A
+    segmentation pays no IPC overhead per segment."""
     lib = _load_lib()
     buf = _get_buffer(n_bytes)
     out_ptr = buf.ctypes.data_as(ctypes.POINTER(ctypes.c_ubyte))
@@ -728,7 +728,7 @@ def write_scan_metrics_handoff(portal_folder, l_final, sieving_primes_count,
     so "whatever's in the file when the orchestrator's loop finishes" is exactly the value
     worth recording for that run.
 
-    total_primes_found/windows_processed/write_files are NEW fields (write-toggle feature):
+    total_primes_found/windows_processed/write_files serve the write toggle (write_files):
     total_primes_found is the sum of len(candidates) across every window this run processed,
     computed in-memory BEFORE the (possibly skipped) write_prime_window() call -- so it's
     available even when write_files=False and there are no PGS2 files on disk to read counts
@@ -778,8 +778,8 @@ if __name__ == "__main__":
     if len(sys.argv) > 5:
         BATCHES_PER_WORKER = int(sys.argv[5])
 
-    # WRITE_FILES (write-toggle feature): position 6, optional, default True (matches
-    # existing behavior exactly when omitted). 0 = count-only mode, no PGS2 files written --
+    # WRITE_FILES: position 6, optional, default True (PGS2 files written when omitted).
+    # 0 = count-only mode, no PGS2 files written --
     # see main_batch_scanner()'s write_files param and write_scan_metrics_handoff() for how
     # the aggregate count still gets reported/handed back without any files on disk.
     WRITE_FILES = True

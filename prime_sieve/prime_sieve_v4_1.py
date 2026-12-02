@@ -192,7 +192,7 @@ def count_sieving_primes_cached(portal_folder, base_power, limit, use_known_pi_s
     another 10 windows deeper at floor 20 nudges L_final by single digits out of ~10^10).
     Counting that tiny sliver via count_sieving_primes_range(cached_l, limit) is dramatically
     cheaper than recounting the whole [0, limit] range from scratch, which is exactly what the
-    plain count_sieving_primes() path (and every version before this one) does on every call.
+    plain count_sieving_primes() path does on every call.
 
     Cache is a single small JSON file per floor: {"l_final": <largest L counted to>,
     "count": <pi(that L)>}. Three cases:
@@ -654,8 +654,7 @@ def main_batch_scanner(base_power, target_idx_list, window_m, write_files=True,
         sieving_primes_count, count_mode = count_sieving_primes_cached(
             BASE_STORAGE_10PN, base_power, L_final, use_known_pi_seed=use_known_pi_seed)
         t_count = time.perf_counter() - t_count_start
-        base_gen_seconds = t_count   # v4.1: was print-only in v4.py, now threaded through to
-                                      # write_scan_metrics_handoff() -- see this file's header
+        base_gen_seconds = t_count   # reported through write_scan_metrics_handoff()
         mode_note = {
             "cold": "full count, no cache yet for this floor",
             "cache_hit": "cache hit, L_final unchanged since last run on this floor",
@@ -668,9 +667,8 @@ def main_batch_scanner(base_power, target_idx_list, window_m, write_files=True,
               f"(computed in {t_count:.3f}s -- {mode_note})")
     else:
         sieving_primes_count = None
-        base_gen_seconds = None   # v4.1: genuinely not measured (this stat was skipped
-                                   # entirely) -- left as None (blank in the CSV) rather than
-                                   # 0.0, which would misleadingly claim it was free
+        base_gen_seconds = None   # not measured: None (blank in the CSV), not 0.0, which
+                                   # would claim it was free
         print(f"[*] Active sieving primes count (pi(L_final)): SKIPPED "
               f"(compute_sieving_primes_count=False, the default -- pure diagnostic stat, not "
               f"used by the sieve itself; can take minutes at extreme depth). Pass 1 as CLI "
@@ -743,10 +741,9 @@ def main_batch_scanner(base_power, target_idx_list, window_m, write_files=True,
     if errors:
         print(f"[!] WARNING: {errors} batches returned a primesieve error -- results INCOMPLETE.")
 
-    # v4.1: everything from here to each branch's write_scan_metrics_handoff() call below is
-    # timed as ONE "write" phase (unpack bits -> build candidate lists -> PGS2 file write) --
-    # the one phase of the three (base-gen/sieve/write) that had NO timer at all in v4.py, see
-    # this file's header. bytes_written sums os.path.getsize() over every window actually
+    # Everything from here to each branch's write_scan_metrics_handoff() call below is
+    # timed as ONE "write" phase (unpack bits -> build candidate lists -> PGS2 file write).
+    # bytes_written sums os.path.getsize() over every window actually
     # written this run (stays 0 in count-only mode, where nothing is written).
     t_write_start = time.perf_counter()
     bytes_written = 0
@@ -782,7 +779,7 @@ def main_batch_scanner(base_power, target_idx_list, window_m, write_files=True,
                 candidates = [floor_lo + int(k) for k in free_locally if (floor_lo + int(k)) > 1]
                 count = len(candidates)
                 write_prime_window(window_path, candidates, generated_at=generated_at)
-                bytes_written += os.path.getsize(window_path)   # v4.1
+                bytes_written += os.path.getsize(window_path)
             else:
                 count = int(np.count_nonzero(~segment))
                 if floor_lo == 1 and w > 0 and not segment[0]:
@@ -797,7 +794,7 @@ def main_batch_scanner(base_power, target_idx_list, window_m, write_files=True,
               f"it was skipped (not written partially).")
         for floor, count in floor_counts:
             print(f"    10p{floor}: {count:,} primes")
-        t_write = time.perf_counter() - t_write_start   # v4.1
+        t_write = time.perf_counter() - t_write_start
         print(f"\n[*] TOTAL PRIMES FOUND this run: {total_primes_found:,} across "
               f"{len(low_floor_segments)} floor(s)"
               + ("" if write_files else "  (NO FILES WRITTEN -- count-only mode)"))
@@ -850,14 +847,14 @@ def main_batch_scanner(base_power, target_idx_list, window_m, write_files=True,
             total_primes_found += len(candidates)
             os.makedirs(shard_folder, exist_ok=True)
             write_prime_window(window_path, candidates, generated_at=generated_at)
-            bytes_written += os.path.getsize(window_path)   # v4.1
+            bytes_written += os.path.getsize(window_path)
         else:
             count = int(np.count_nonzero(~segment))
             if distance == 1 and w > 0 and not segment[0]:
                 count -= 1
             total_primes_found += count
 
-    t_write = time.perf_counter() - t_write_start   # v4.1
+    t_write = time.perf_counter() - t_write_start
     print(f"\n[*] TOTAL PRIMES FOUND this run: {total_primes_found:,} across {N} windows"
           + ("" if write_files else "  (NO FILES WRITTEN -- count-only mode)"))
 
@@ -880,10 +877,9 @@ def write_scan_metrics_handoff(portal_folder, l_final, sieving_primes_count,
                                 write_seconds=None, bytes_written=None, numbers_processed=None):
     """Same role as prime_sieve_v3.py/v4.py's version -- writes the one JSON file
     orchestrator_v3.py reads back (read_scan_metrics_handoff()) to log a benchmark_log.csv
-    row without needing to re-derive anything itself. v4.1 ADDS the four timing/size fields
-    (base_gen_seconds, sieve_seconds, write_seconds, bytes_written) -- see this file's own
-    header for why they exist now when they didn't in v3/v4. Each is included only if not
-    None, same pattern the pre-existing optional fields already use (e.g. a
+    row without needing to re-derive anything itself, including the four timing/size fields
+    base_gen_seconds, sieve_seconds, write_seconds and bytes_written (see this file's
+    header). Each optional field is included only if not None (e.g. a
     compute_sieving_primes_count=False run has no base_gen_seconds to report, and this
     key simply won't be in the JSON at all rather than being written as a misleading 0)."""
     import json
