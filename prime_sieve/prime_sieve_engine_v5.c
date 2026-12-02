@@ -522,7 +522,7 @@ int sieve_odd_bucketed(const uint64_t *piece_lo, const uint64_t *piece_hi, uint6
 /* ==========================================================================================
  * count_sieving_primes -- pi(limit) via primesieve_count_primes() (same as v1/v3).
  *
- * count_sieving_primes_range -- ADDITIVE, does not touch anything above. Counts primes in
+ * count_sieving_primes_range -- counts only the primes in
  * [start, stop] instead of always starting at 0. Lets the Python side turn "count primes up
  * to L_final" into "count primes up to the PREVIOUSLY cached L, plus only the new primes
  * between that L and the new, slightly larger L_final" for repeat runs on the same floor --

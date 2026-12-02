@@ -574,10 +574,10 @@ def _detect_gpu_arch():
     falls back to CUDASieve's own makefile default and warns, rather than blocking outright
     -- an older GPU might still legitimately need that old default).
 
-    Multi-GPU machines: takes the FIRST device nvidia-smi reports. This project has no
-    concept yet of "build for which GPU" beyond generate_primes_in_range()'s own -g/gpu_index
-    RUNTIME passthrough -- building for the first device's architecture matches CUDASieve's
-    own default GPU-0 assumption."""
+    Multi-GPU machines: takes the FIRST device nvidia-smi reports. The build targets one GPU
+    architecture; generate_primes_in_range()'s -g/gpu_index chooses the device only at
+    RUNTIME -- building for the first device's architecture matches CUDASieve's own default
+    GPU-0 assumption."""
     if not shutil.which("nvidia-smi"):
         return None, None
     try:

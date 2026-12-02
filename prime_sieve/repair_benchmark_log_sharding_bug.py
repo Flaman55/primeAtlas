@@ -82,7 +82,7 @@ def format_offset(n):
 
 
 def _recount_from_disk(portal_folder, base_exponent, start_idx, end_idx):
-    """Mirrors the FIXED print_benchmark_summary() write_files=True branch exactly --
+    """Mirrors the sharded-storage scan of print_benchmark_summary()'s write_files=True branch --
     scans the real sharded files on disk and returns (windows_found, total_primes)."""
     source_dir = os.path.join(portal_folder, f"10p{base_exponent}", "source_primes")
     total_primes = 0
@@ -188,7 +188,7 @@ def repair_benchmark_log(portal_folder, apply_changes):
 
 
 def repair_floor_meta(portal_folder, repaired_keys, apply_changes):
-    """Mirrors the same fix into each affected floor's floor_meta.json (see
+    """Applies the same repair to each affected floor's floor_meta.json (see
     floor_meta_store.py -- every engine copies its logged row there so a floor's history
     travels with its own directory)."""
     by_floor = {}

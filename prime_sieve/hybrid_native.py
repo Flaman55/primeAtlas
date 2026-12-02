@@ -2,7 +2,7 @@
 
 The classical MAIN marking remains intentionally explicit here.  The C library
 accelerates only the filter's nondecreasing product enumeration, letting tests
-compare it directly with the Phase-3 reference before it is used by the runner.
+compare it directly with the reference backend (hybrid_reference.py).
 """
 
 from __future__ import annotations

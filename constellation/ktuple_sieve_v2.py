@@ -374,10 +374,8 @@ def step_for_concentrated(offsets, k, base_exponent, n_locations, window_m,
 
 def manual_list_locations(base_exponent, manual_offsets):
     """strategy=manual_list: an explicit, one-shot list of offsets from the floor's own
-    start -- no checkpoint, no striding, exactly what was there before this module
-    grew the checkpoint/step mechanism (kept as its own strategy alongside
-    manual_step, for precisely-chosen/irregular positions that a fixed step can't
-    express)."""
+    start -- no checkpoint, no striding (its own strategy alongside manual_step,
+    for precisely-chosen/irregular positions that a fixed step can't express)."""
     if not manual_offsets:
         raise ValueError("manual_list strategy requires a non-empty manual_offsets list")
     floor_base = 10 ** base_exponent
@@ -835,7 +833,7 @@ def run_ktuple_job(base_exponent, pattern, window_m, strategy, n_locations,
             raise ValueError("window_m leaves no digit positions to sweep at this floor "
                               "-- window_m is too wide relative to the floor's own width")
         # next_offset here holds the NEXT pass_counter, not a floor offset -- see
-        # the docstring's CONTINUATION FIX note above. Falls back to the
+        # the docstring's CONTINUATION note above. Falls back to the
         # caller-given pass_counter if the checkpoint is missing/reset/negative.
         current_offset = checkpoint["next_offset"] if checkpoint is not None else pass_counter
         if current_offset < 0:
@@ -947,7 +945,7 @@ if __name__ == "__main__":
     parser.add_argument("--pass-counter", type=int, default=0,
                          help="strategy=digit_sweep only -- starting pass (0, 1, 2, ...) "
                               "used only when no checkpoint exists yet or --reset-checkpoint "
-                              "(default 0 -- matches the original worked example exactly)")
+                              "(default 0 -- every position commits to digit 1)")
     parser.add_argument("--deep-prime-limit", type=int, default=2000)
     parser.add_argument("--mr-rounds", type=int, default=40)
     parser.add_argument("--auto", action="store_true",

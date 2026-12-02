@@ -270,8 +270,7 @@ def build_instance_cmd(orchestrator_path, base_exponent, start_idx, window_count
     would be wrong here). Positional order must match orchestrator_v3.py's __main__ CLI:
     <base_exponent> <window_count> <auto 0/1> <start_window> <write_files 0/1>
     <compute_sieving_primes_count 0/1> <workers> <batches_per_worker> <window_m> -- a 9-arg
-    signature (see orchestrator_v3.py's run_orchestrator() docstring for how each of these
-    became CLI-overridable rather than a hardcoded module constant).
+    signature (see orchestrator_v3.py's run_orchestrator() docstring for each argument).
 
     compute_sieving_primes_count/workers/batches_per_worker/window_m are ALWAYS appended
     explicitly (never omitted) so they occupy fixed positions 6/7/8/9 -- leaving any of them
@@ -314,12 +313,12 @@ def run_iteration(base_exponent, start_idx, n_instances, write_files, iteration_
     function doesn't do that tagging itself since it doesn't know its own total elapsed time
     (timed by the caller, in main(), not in here).
 
-    iteration_number feeds each instance's unique handoff-file suffix (concurrent-instance
-    fix, see this file's header) -- combined with the instance's own index within the
+    iteration_number feeds each instance's unique handoff-file suffix (handoff-file race
+    mitigation, see this file's header) -- combined with the instance's own index within the
     iteration, e.g. "i3n2" (iteration 3, instance 2), so every concurrently-running process
-    across the WHOLE session gets a filesystem-unique last_scan_metrics_<suffix>.json, not
-    just unique within one iteration (harmless overkill once iterations no longer overlap,
-    but free and makes stray leftover files self-explanatory if you ever go looking)."""
+    across the WHOLE run gets a filesystem-unique last_scan_metrics_<suffix>.json, not just
+    unique within one iteration (iterations never overlap, so this costs nothing, and a stray
+    leftover file names the iteration and instance that wrote it)."""
     chunk_sizes = [s for s in split_windows(window_count_per_run, n_instances) if s > 0]
     instance_ranges = []
     cursor = start_idx

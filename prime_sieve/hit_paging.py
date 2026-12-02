@@ -32,7 +32,7 @@ file, named f"HITS_10p{N}_k{K}_v{V}_page{P:05d}.bin" -- each one is an ordinary 
 file in its own right (written via prime_sieve_v1.write_prime_window()/
 append_prime_window() exactly like the cumulative file was), so every existing
 PGS2-reading primitive (read_prime_window, read_prime_window_header, ...) works on a
-single page completely unchanged; only the bookkeeping of WHICH page is new here.
+single page as is; this module adds only the bookkeeping of WHICH page holds an entry.
 """
 import bisect
 import json

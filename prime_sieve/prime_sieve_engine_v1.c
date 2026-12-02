@@ -1,22 +1,22 @@
 /* ==========================================================================================
- * prime_sieve_engine_v1.c -- sieve-generation core for the prime warehouse project, v1.
+ * prime_sieve_engine_v1.c -- sieve-generation core, v1.
  *
- * Instead of reading sieving primes from a warehouse file on disk (measured as a hard
- * speed ceiling -- ~99% of wall time, ~45s/chunk regardless of language/thread
- * architecture), this GENERATES them on the fly via primesieve_iterator
- * (segmented sieve of Eratosthenes + mod-210 wheel, zero disk access) and uses them
- * immediately to sieve the combined window [distance, distance+window_m) -- one function,
- * one ctypes call from Python, no intermediate buffers of raw sieving primes.
+ * GENERATES the sieving primes on the fly via primesieve_iterator (segmented sieve of
+ * Eratosthenes + mod-210 wheel, zero disk access) rather than reading them from a file on
+ * disk (a hard speed ceiling: ~99% of wall time, ~45s/chunk regardless of language/thread
+ * architecture), and uses them immediately to sieve the combined window
+ * [distance, distance+window_m) -- one function, one ctypes call from Python, no
+ * intermediate buffers of raw sieving primes.
  *
  * Segmentation of the sieving-prime axis [2, L_final] into chunks [start, stop) is done
- * ON THE PYTHON SIDE (orchestration via ProcessPoolExecutor -- proven in this project to be
- * free of the contention that plagued multi-pthread-in-one-process designs).
+ * ON THE PYTHON SIDE (orchestration via ProcessPoolExecutor -- separate processes, free of
+ * the contention of many pthreads inside one process).
  * Cost of primesieve_jump_to(start) is O(sqrt(start) * log log sqrt(start)) -- at
  * start~10^12 that's generating ~10^6 "bootstrap" primes, on the order of milliseconds --
  * so fine-grained segmentation (many small, independent segments) does not pay a repeated
  * "primesieve spin-up" penalty.
  *
- * ARCHITECTURAL SIMPLIFICATION vs. the old warehouse: NO anchor/higher-layer distinction.
+ * NO anchor/higher-layer distinction.
  * Every generated segment sieves the WHOLE combined window directly (window_m =
  * combined_size). Rationale: L_1 (smallest sieving-prime limit in a batch) and L_N
  * (largest) differ by a negligible fraction at this depth (10^7 window vs ~10^25 position
@@ -88,12 +88,11 @@ int generate_and_sieve_segment(uint64_t start, uint64_t stop,
 /* ==========================================================================================
  * generate_and_sieve_segment_bits -- bit-packed output buffer (one bit per position).
  *
- * The byte-per-position version above, at 200 windows (combined_size=2 billion bytes),
- * killed the process (OOM): the result buffer was 1 BYTE/position, allocated in EACH of
- * 24 worker processes -- up to 24 x 2GB = 48GB of buffers at once. This version packs the
- * result BIT-WISE (1 BIT/position, exactly how primesieve represents its own sieve
- * internally) -- 8x less memory: 200 windows -> 250MB/process instead of 2GB/process. The
- * rest of the logic is identical.
+ * Packs the result BIT-WISE (1 BIT/position, exactly how primesieve represents its own sieve
+ * internally): 8x less memory than the byte-per-position version above, whose result buffer
+ * of 1 BYTE/position, allocated in EACH of 24 worker processes, reaches 24 x 2GB = 48GB at
+ * 200 windows (combined_size=2 billion bytes) and is killed (OOM); here 200 windows take
+ * 250MB/process instead of 2GB/process. The rest of the logic is identical.
  *
  * out_dense_bits: OUTPUT buffer of length >= ceil(window_m/8) bytes, MUST be zeroed BEFORE
  *   calling. Bit `pos` (0-indexed from the start of the window) lives in byte

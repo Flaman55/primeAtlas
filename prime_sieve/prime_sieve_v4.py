@@ -116,7 +116,7 @@ def count_sieving_primes_cached(portal_folder, base_power, limit):
     another 10 windows deeper at floor 20 nudges L_final by single digits out of ~10^10).
     Counting that tiny sliver via count_sieving_primes_range(cached_l, limit) is dramatically
     cheaper than recounting the whole [0, limit] range from scratch, which is exactly what the
-    plain count_sieving_primes() path (and every version before this one) does on every call.
+    plain count_sieving_primes() path does on every call.
 
     Cache is a single small JSON file per floor: {"l_final": <largest L counted to>,
     "count": <pi(that L)>}. Three cases:

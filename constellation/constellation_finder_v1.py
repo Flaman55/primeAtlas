@@ -112,8 +112,7 @@ def _proc_diag():
     wrapper process itself died -- a complete black box as to whether memory was
     climbing, file descriptors were leaking, or neither (pointing instead at something
     outside this process's own visibility, e.g. the WSL VM or its 9P filesystem driver
-    hitting a wall on its own). Real numbers up to the moment of death narrow that down
-    enormously the next time this happens.
+    hitting a wall on its own). Real numbers up to the moment of death narrow that down.
 
     RSS via `resource.getrusage` (POSIX-only, see the top-of-file import guard --
     resource is None on Windows, only relevant to unitTests/test_constellation_finder_
@@ -775,7 +774,7 @@ def process_floor(base_exponent, max_windows=None):
     # (k, variant_id) -> last stored value in that pattern's cumulative hit file, tracked
     # IN MEMORY across this whole run so _append_hits_deduped() never has to re-decode
     # the already-accumulated hit file just to find where to resume gap-encoding from.
-    # Without this, every append re-read the WHOLE growing file (see
+    # Without this, every append would re-read the WHOLE growing file (see
     # append_prime_window()'s docstring in prime_sieve_v1.py) -- for common patterns like
     # k=2..5, which pick up new hits on nearly every window, that makes the total append
     # cost quadratic in the hit file's size over a floor's lifetime. Bootstrapped lazily

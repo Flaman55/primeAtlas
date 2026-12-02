@@ -80,5 +80,7 @@ tests, Known gaps).
   ([ADR 0006](../adr/0006-version-from-changelog.md)).
 - One file = one purpose, at most 1000 lines (`unitTests/test_line_ceiling.py`; frozen versions are the
   listed exceptions).
+- Comments and docstrings describe the current code in the present tense; history goes in
+  commit messages (`unitTests/test_comment_hygiene.py` checks the folders already reviewed).
 - One control per UI role (HeightGrip, ScrollPad, GenerationConsole), app-wide.
 - Every user-visible string goes through `Translator` (`strings_en.json` / `strings_pl.json`).

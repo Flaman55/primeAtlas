@@ -70,8 +70,8 @@ def part_a():
                       r' or "([^"]+)"$', src, re.MULTILINE)
     check(match is not None and match.group(1) == "v7", "orchestrator_v3.py defaults to v7")
     head = src[:src.find("import ")]
-    check("3.1" in head and "3.0" in head,
-          "orchestrator_v3.py's header names code version 3.1 and the change from 3.0")
+    check("3.1" in head and "v7" in head,
+          "orchestrator_v3.py's header names code version 3.1 and its default engine v7")
 
 
 def _descendants(widget):

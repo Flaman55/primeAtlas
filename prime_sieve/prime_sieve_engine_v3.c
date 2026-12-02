@@ -83,7 +83,7 @@ int generate_and_sieve_segment_bits(uint64_t start, uint64_t stop,
 }
 
 /* ------------------------------------------------------------------------------------------
- * generate_and_sieve_segment_bits_atomic -- the v3 change. Called once per batch, same as
+ * generate_and_sieve_segment_bits_atomic -- the atomic variant. Called once per batch, same as
  * v1's function, but into a buffer that MULTIPLE PROCESSES may be writing into concurrently
  * (see module header) -- hence the atomic fetch-or.
  * ------------------------------------------------------------------------------------------ */

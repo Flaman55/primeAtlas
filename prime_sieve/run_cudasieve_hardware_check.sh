@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run_cudasieve_hardware_check.sh -- single-command, fully automated real-hardware check for
-# prime_sieve_cudasieve.py's three TODO(needs real hardware) items (see that file's module
-# header, generate_primes_in_range()'s own docstring, and cmd_build()'s own docstring).
+# prime_sieve_cudasieve.py: install/build, then compare its output with primesieve (see
+# verify_cudasieve_hardware.py for the three checks).
 #
 # Chains exactly the same three CLI steps settings_tab.py's own installer UI already calls
 # (--status / --fetch-license / --build -- see prime_sieve_cudasieve.py's __main__ block),

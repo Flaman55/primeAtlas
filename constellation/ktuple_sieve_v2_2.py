@@ -375,7 +375,7 @@ if __name__ == "__main__":
     parser.add_argument("--pass-counter", type=int, default=0,
                          help="strategy=digit_sweep only -- starting pass (0, 1, 2, ...) "
                               "used only when no checkpoint exists yet or --reset-checkpoint "
-                              "(default 0 -- matches the original worked example exactly)")
+                              "(default 0 -- every position commits to digit 1)")
     parser.add_argument("--deep-prime-limit", type=int, default=2000)
     parser.add_argument("--mr-rounds", type=int, default=40)
     parser.add_argument("--auto", action="store_true",

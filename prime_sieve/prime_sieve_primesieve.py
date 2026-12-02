@@ -605,9 +605,9 @@ if __name__ == "__main__":
 
     # CONSTELLATION_PORTAL_DIR: the GUI's Settings tab lets the user point the whole portal
     # at a different disk/folder. When it launches this script as a WSL subprocess it sets
-    # this env var; if unset, falls back to the original hardcoded default so any manual WSL
-    # invocation keeps working unaffected. Same convention as every other engine in this
-    # folder -- see prime_sieve_v3.py's __main__ block.
+    # this env var; if unset, falls back to C:\CONSTELLATION_PORTAL (/mnt/c/... under WSL),
+    # so a manual WSL invocation runs without it. Same convention as every other engine in
+    # this folder -- see prime_sieve_v3.py's __main__ block.
     env_override = os.environ.get("CONSTELLATION_PORTAL_DIR")
     if env_override:
         BASE_STORAGE_10PN = env_override
