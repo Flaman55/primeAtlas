@@ -82,7 +82,7 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
     count from the WSL environment's available RAM (see "Window count, throughput, and RAM"
     below). See "The primesieve mode", "The cudasieve mode", and "The Hybrid mode" below for
     how the fourth, fifth, and sixth modes differ from the first three -- cudasieve is an
-    optional, opt-in GPU engine, hidden behind its own installer (Settings > Aktualizacje)
+    optional, opt-in GPU engine, hidden behind its own installer (Settings > Updates)
     and requiring an Nvidia GPU; Hybrid is a deliberately narrow, single-window
     experimental engine, not a general-purpose replacement for the other five.
     Exploration mode's own Floor field auto-continues from whichever
@@ -100,7 +100,7 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
     libprimesieve's own uint64 limit, the orchestrator otherwise) rather than always
     continuing from the end of what already exists -- Width acts as a hard cap on
     how many windows that single launch can cover, never rounded upward past it. An
-    off-by-default "Wypelnij luki najpierw" checkbox, shared by Floor and
+    off-by-default "Fill gaps first" checkbox, shared by Floor and
     Exploration mode, fills a floor's first interior gap (if one exists) instead of
     continuing from its highest file -- checked on every floor Exploration mode
     rolls forward past, not just the one it starts on, so a floor nobody has
@@ -154,8 +154,8 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
     11100, 11200, ..., within the "1"/"11" branches); any window budget left over
     after one sample per digit value at a position is spent as a contiguous block
     right at that digit's own offset, densifying rather than widening coverage
-    there. Its anchor never shifts by a raw offset the way the other three do (that
-    corrupted the digit alignment -- a leftover nonzero digit at a swept position
+    there. Its anchor never shifts by a raw offset the way the other three do (a raw
+    offset would corrupt the digit alignment -- a leftover nonzero digit at a swept position
     would add on top of that position's own 0..9 sweep and overflow past a single
     digit); instead, between batches (Auto, or repeated Run clicks) a pass counter
     increments by one each time, and every drilled position derives its OWN
@@ -179,11 +179,11 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
     checkpoint, so clicking Run again continues rather than re-scanning; the Auto
     button instead keeps the same WSL process scanning batch after batch,
     checkpointing after each, until a confirmed hit, Stop, or the floor is exhausted
-    -- a "Resetuj checkpoint" checkbox restarts from the Fragment-start field instead
+    -- a "Reset checkpoint" checkbox restarts from the Fragment-start field instead
     of continuing. Confirmed hits below the constellation finder's exhaustive
     frontier are written into the exact same per-`(k, variant)` hit file the
-    constellation finder itself writes to, so the Constellations tab needs no changes
-    at all to pick them up; hits beyond that frontier go to a
+    constellation finder itself writes to, so the Constellations tab reads them like
+    any other hit; hits beyond that frontier go to a
     `PROVISIONAL_HITS_*` log until the exhaustive scan reaches them. This mode never touches the
     constellation finder's own `CHECKPOINT.txt` -- its own checkpoint is a completely
     separate file, since these locations are not tied to any pre-existing prime
@@ -229,41 +229,40 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
   final "other columns" table. The progress bar shown during a generation
   run models the whole pipeline as a sequence of steps (prep, then each sieve batch,
   then done) rather than only moving during the sieve phase and sitting empty through prep.
-- **Research (Badania)** -- an inner notebook of five sub-tabs, grouped by shared
-  question shape rather than by conjecture name; all five now have real computational
-  logic behind them:
+- **Research** -- an inner notebook of six sub-tabs, grouped by shared
+  question shape rather than by conjecture name:
   - **Goldbach** -- checks the strong-Goldbach window property for a chosen `n`:
     whether every even number in `[4, Pmax+2]` (`Pmax` = largest prime `<= n`)
     decomposes into two primes both `<= Pmax` -- exactly the window the project's own
     Lean formalization (`additiveSelfContained_of_hasGoldbachRep`, linked directly
-    from this tab) proves unconditionally. "Sprawdz okno" runs a fresh, from-scratch
+    from this tab) proves unconditionally. "Check window" runs a fresh, from-scratch
     check (touch-once: stop at the first witness per `n`, with a full pair drill-down
-    in all-combinations mode); "Wizualizacja" instead opens a persistent diagram
-    window that reads primes from the already-generated magazyn rather than
+    in all-combinations mode); "Visualize" instead opens a persistent diagram
+    window that reads primes from the already-generated storage rather than
     re-sieving, with an `od`/`do` range to scan only part of a large window (`do`
     doubles as the window-defining `n`), a live progress bar (both in the main window
-    and inside the Wizualizacja window itself, for fullscreen use), an offer to
-    generate any missing storage range on the spot, and a "Rozloz liczbe" exhaustive
+    and inside the visualization window itself, for fullscreen use), an offer to
+    generate any missing storage range on the spot, and a "Decompose number" exhaustive
     decomposition checker for one specific number against the shown window's base.
-  - **Przedzialy kwadratowe (Square intervals)** -- checks whether `[a(n), b(n)]`
+  - **Square intervals** -- checks whether `[a(n), b(n)]`
     contains at least a required number of primes, for every `n` in a range: Legendre
     (`[n^2, (n+1)^2]`) and Oppermann (`[n^2, n^2+n]` and `[n^2+n, (n+1)^2]`, each half
     checked independently) both default to "at least 1"; Brocard (`[p_n^2, p_(n+1)^2]`,
     prime-indexed) defaults to "at least 4" -- the conjecture's own real threshold, not
     merely ">= 1". A fourth, custom preset takes any typed `a(n)`/`b(n)` formula pair.
-  - **Wielomiany pierwszorodne (Prime-generating polynomials)** -- reports how many of
+  - **Prime-generating polynomials** -- reports how many of
     `f(n)`'s values are prime over a range, for Landau's `n^2+1` (his still-open 4th
     problem), Euler's famous `n^2+n+41` (prime for `n=0..39`), or a typed custom
     formula. Unlike Square intervals' pass/fail verdict, this is a plain prime-count/
     density measurement -- "infinitely many primes of this form" is a statement about
     an infinite tail no finite range can confirm or refute.
-  - **Luki (Prime gaps)** -- raw consecutive-prime gaps `g_n = p_(n+1) - p_n`, plus a
+  - **Gaps** -- raw consecutive-prime gaps `g_n = p_(n+1) - p_n`, plus a
     selectable overlay: Andrica (`sqrt(p_(n+1)) - sqrt(p_n) < 1`) and Firoozbakht
     (`p_(n+1)^(1/(n+1)) < p_n^(1/n)`) are still-open per-`n` inequalities with their own
     covered/counterexamples verdict; Cramer (`gap / (ln p_n)^2`) is instead an
     asymptotic (limsup) statement, so that overlay reports the ratio itself (and its
     largest value in range) rather than a pass/fail verdict.
-  - **Przyblizenia pi(x) (pi(x) approximations)** -- compares the real prime-counting
+  - **pi(x) approximations** -- compares the real prime-counting
     function against two classical analytic approximations at a set of checkpoints:
     li(x) (the logarithmic integral, via this project's own pure-Python exponential-
     integral power series -- no scipy/mpmath dependency) and Riemann's R(x) (a
@@ -271,15 +270,15 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
     measurement-quality comparison, with no verdict at all.
 
   Every sub-tab past Goldbach shares the same data-source toggle -- a fresh in-memory
-  sieve, or a read from the already-generated magazyn (can report a specific missing
+  sieve, or a read from the already-generated storage (can report a specific missing
   floor) -- plus pagination and CSV export of the currently displayed page. pi(x)
   approximations additionally offers a third source, **primecount** (Kim Walisch's
   independent combinatorial prime-counting library, see "The primecount data source"
   below) for EXACT counts at x far beyond what any sieve-based source could reach.
-- **Settings** -- laid out as three vertically-scrollable sub-tabs (backup + restore +
+- **Settings** -- laid out as four vertically-scrollable sub-tabs (backup + restore +
   delete together run taller than a non-maximized window, so each sub-tab scrolls
   independently):
-  - **Ogolne** -- language switch, light/dark theme switch, and storage-location
+  - **General** -- language switch, light/dark theme switch, and storage-location
     configuration. Saving a language or theme change automatically relaunches the app
     (`primeatlas/app_restart.py`, `os.execv()` in-place process replacement -- exactly
     one PrimeAtlas process exists at any instant, never a manual close-and-reopen) --
@@ -294,12 +293,12 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
     contents"), an incomplete-restores list with its own resume/delete, per-floor delete
     (clears one chosen floor's primes and constellations together, or only that
     floor's constellations while leaving its primes untouched -- for a clean
-    constellation-finder re-run without regenerating prime data), and the existing
+    constellation-finder re-run without regenerating prime data), and a
     whole-database delete. "Delete benchmarks" clears every row of
     benchmark_log.csv alone (floors stay), for a fresh benchmark history. Two further sections cover moving real data (not just a
     manifest) between locations -- see "Full-data backup" and "Integrating an
     external storage" below.
-  - **Aktualizacje** -- an optional-library installer (currently `sympy`, used by the
+  - **Updates** -- an optional-library installer (currently `sympy`, used by the
     Primality tests sub-tab's factorization when present) that runs natively on
     Windows via `pip`, not through WSL -- checks whether it is already importable and
     installs it on request, with the install's own live output shown in place. Two
@@ -310,9 +309,9 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
     hardware-specific optional dependencies get an on-demand installer here rather
     than being forced on every install regardless of whether a given user ever touches
     the feature that needs them. Since none of sympy, primecount, primesieve, or
-    CUDASieve is authored by this project, an "Otworz na GitHub"-style button sits next
+    CUDASieve is authored by this project, an "Open on GitHub"-style button sits next
     to each one's own status/install controls, pointing at that library's real upstream
-    repository (primesieve's own attribution button lives on the "Srodowisko WSL"
+    repository (primesieve's own attribution button lives on the "WSL environment"
     section instead, since it's installed unconditionally as part of the mandatory
     first-run environment check rather than through its own dedicated section here).
     Also hosts PrimeAtlas's own self-update (`primeatlas/settings/app_update.py`): since the app runs
@@ -332,9 +331,12 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
     Two checkboxes control the feature overall: auto-check on startup (on by default --
     a background, non-blocking probe a few seconds after launch) and auto-download
     without asking (off by default, since unlike the read-only check this one changes
-    files on disk). A manual "Sprawdz teraz" button works independently of the
+    files on disk). A manual "Check now" button works independently of the
     auto-check toggle. When a downloaded update needs a restart to take effect, the
     same job-running guard used by the theme/language auto-restart above applies.
+  - **Limits** -- one field per Research ceiling (each from 1 to 100 times its
+    default), Apply and Restore defaults; applied values take effect on the next run,
+    without a restart.
 
 ## Search
 
@@ -368,12 +370,11 @@ Both halves of a search are bounded, not linear in how much is stored: the prime
 every window, and constellation participation (`constellations.py`'s
 `find_constellation_participation`) binary-searches a paged pattern's page HEADERS (cheap,
 no full decode) to find the one page a value could be on, then decodes only that page --
-instead of decoding every page of every populated pattern into one in-memory set first.
-That full-materialization approach was the actual "search grinds to a halt" bottleneck at
-archive scale (floor 25's k=2 alone: ~2 billion hits across ~2,000 pages) -- a dense
-pattern only ends up paged in the first place once it crosses `hit_paging.PAGE_SIZE`
+never every page of every populated pattern into one in-memory set, which at archive
+scale (floor 25's k=2 alone: ~2 billion hits across ~2,000 pages) would stall the search.
+A dense pattern is paged once it crosses `hit_paging.PAGE_SIZE`
 (constellation_finder_v2.py auto-migrates it there during generation), so an unpaged
-pattern is small by construction and still gets decoded+cached whole, same as before.
+pattern is small by construction and is decoded+cached whole.
 
 ## Floor semantics
 
@@ -462,7 +463,7 @@ primesieve mode is selected, not just in source comments.
 ## The primecount data source
 
 The Research tab's **pi(x) approximations** sub-tab can compute the real pi(x) three
-ways: a fresh in-memory sieve, a read from the already-generated magazyn, or
+ways: a fresh in-memory sieve, a read from the already-generated storage, or
 **primecount** -- Kim Walisch's OTHER independent, third-party, open-source library
 (https://github.com/kimwalisch/primecount, BSD license), a companion to primesieve
 above but solving a different problem: counting primes EXACTLY via combinatorial
@@ -476,19 +477,19 @@ checkpoint in one round trip, not one process launch per row).
 The payoff is reach: primecount runs in roughly `O(x^(2/3) / (log x)^2)` time and
 `O(x^(1/3) * (log x)^3)` memory, holding no sieve state at all, so it comfortably answers
 for x in the `10^12`-`10^15+` range (verified live: `pi(10**15)` in about 0.1s on a
-24-core machine) -- far past what a fresh sieve or the on-disk magazyn could ever
+24-core machine) -- far past what a fresh sieve or the on-disk storage could ever
 reach for this project's other sources, which are capped at a ~200MB in-memory array
 (`research_dynamic.SIEVE_BOUND`, adjustable in Settings > Limits). primecount gets the
 checkpoints in calls of at most 1000, each one wsl.exe command line.
 
 Unlike primesieve (installed unconditionally as part of the mandatory first-run
 environment check, see "Requirements" below) and like CUDASieve below, libprimecount is
-an on-demand, opt-in install: Settings > Aktualizacje has its own primecount section
+an on-demand, opt-in install: Settings > Updates has its own primecount section
 (status check + install button + live log, `apt install primecount libprimecount8
-libprimecount-dev libprimecount-dev-common` run as root inside WSL) alongside an "Otworz
-na GitHub" attribution button. The pi(x) approximations tab itself has no install button
+libprimecount-dev libprimecount-dev-common` run as root inside WSL) alongside an "Open
+on GitHub" attribution button. The pi(x) approximations tab itself has no install button
 of its own -- if "primecount" mode is selected before the library is installed, a small
-Zainstaluj/Anuluj dialog offers to install it right there (reusing that exact same
+Install/Cancel dialog offers to install it right there (reusing that exact same
 Settings-tab install function) and automatically retries the failed query once the
 install succeeds, rather than requiring a second manual click back in Settings.
 
@@ -505,7 +506,7 @@ that file's own module header, "PROCESS BOUNDARY, NOT LINKING", for why that dis
 specifically matters for a GPLv3 dependency: it is invoked purely as a separate OS
 subprocess, never vendored into this repository.
 
-Installing it is entirely optional and opt-in, from Settings > Aktualizacje
+Installing it is entirely optional and opt-in, from Settings > Updates
 (`primeatlas/settings/updates_section.py`): the installer clones/builds it fresh from its own GitHub
 repository into your WSL home folder and shows you its ACTUAL, just-fetched `License` file
 text, requiring explicit acceptance before the build step ever runs -- not a copy of the
@@ -625,9 +626,9 @@ bottleneck.
 single, shared, bit-packed buffer (one bit per candidate number -- prime or not),
 allocated once before any worker process starts, so every worker writes directly into
 the same physical memory instead of returning its own private copy. That buffer's size
-is `window_count * window_width / 8` bytes, growing *linearly* with window count. This
-is deliberately much cheaper than it used to be (earlier engine revisions gave every
-worker its own private buffer, multiplying peak RAM by the worker count), but it is
+is `window_count * window_width / 8` bytes, growing *linearly* with window count. One
+shared buffer keeps peak RAM independent of the worker count (a private buffer per worker
+would multiply it by the worker count), but it is
 still the hard ceiling: however much window count helps throughput, the whole combined
 buffer for one run has to fit in RAM at once. The Quick-gen panel's "Auto" button reads
 WSL's currently available memory and suggests a window count against exactly this
@@ -645,14 +646,14 @@ A backup is a lightweight JSON snapshot ("what SHOULD exist"), not a copy of the
 prime/constellation data -- a single floor can be hundreds of GB. Per floor it records:
 which `PRIME_WINDOW_*.bin` filenames exist, which constellation `k{K}/variant{V}` hit
 files exist plus that floor's `CHECKPOINT.txt` text, a copy of `benchmark_log.csv`, and
-(added 2026-08-18) each floor's `.portal_totals_cache.json` entry and
+each floor's `.portal_totals_cache.json` entry and
 `sieving_primes_count_cache.json` -- the two on-disk caches that exist purely to speed up
 prime-count display, not to hold data. Restoring these two costs nothing to skip (they
 just get recomputed the next time that floor is visited), but restoring them from the
 backup avoids that recompute -- for a heavily-populated floor, rescanning every window
 header from scratch has been measured at roughly 78 seconds for one 15,101-file floor.
 
-### Moving floor data between storages (magazyny)
+### Moving floor data between storages
 
 A floor's `10p{N}/` directory is self-contained enough to be physically copied from one
 storage location into another (e.g. building a fresh, empty storage but bringing some
@@ -673,9 +674,9 @@ action from the user. A floor's own `CHECKPOINT.txt`/`BOUNDARY_CHECKED.txt`
 (constellation-scan progress markers) have no merge logic of their own -- if a floor is
 merged in from a storage that had independently scanned some of the same windows, or a
 checkpoint simply names a window no longer present, some windows may get rescanned. That's
-harmless: rescanning a window whose hits are already recorded used to crash on the
-duplicate append (a strict-increase assertion in the on-disk hit format); it now silently
-skips the already-known values instead.
+harmless: rescanning a window whose hits are already recorded skips the already-known
+values instead of appending them again (the on-disk hit format requires strictly
+increasing values).
 
 Physically copying a WHOLE external storage's root (not just one floor's directory) this
 way, however, is NOT recommended -- see "Integrating an external storage" below for why,
@@ -723,10 +724,10 @@ overwriting `benchmark_log.csv` silently discards whichever side's rows aren't p
 (and a legacy `.portal_generation_settings.json`) are just self-healing/local-install
 convenience files with no real merge semantics either way.
 
-Settings tab -> Backup -> "Integruj zewnetrzny magazyn" does this correctly: point it at
-an external storage folder, click Podglad (preview) to see, PER FLOOR, whether it's a
+Settings tab -> Backup -> "Integrate external storage" does this correctly: point it at
+an external storage folder, click Preview to see, PER FLOOR, whether it's a
 brand-new floor or one that merely gains some missing files, plus a total size estimate
--- nothing is copied until Integruj is confirmed. Only floor directories are copied;
+-- nothing is copied until Integrate is confirmed. Only floor directories are copied;
 the three root-level files above are never overwritten. A floor's generation history
 (`floor_meta.json`) is imported additively, and then
 flows into the local `benchmark_log.csv` automatically the next time that floor is
@@ -797,11 +798,9 @@ with the other visualization packages, see `startup_dependency_check.py`) and is
 otherwise unavailable with a clear console message, never a crash. Window
 highlight checkboxes for the Bertrand, Legendre, and General Law windows (the same three
 families the standalone Structural Sieve HTML tool defines) can be enabled together,
-with the General Law family's own theta and mode fields. [CHANGED 2026-09-26, ported
-from that same HTML tool -- see its own SieveModel.js commit "Add exact Bertrand/
-Legendre modes to General Law's window selector"] The mode field offers two new RIGID
-choices, "bertrand"/"legendre", alongside the existing theta-parameterized "stepped"/
-"sliding" -- picking one locks the theta field to a fixed display value (1/0.5) and
+with the General Law family's own theta and mode fields. The mode field offers two RIGID
+choices, "bertrand"/"legendre" (ported from that same HTML tool), alongside the
+theta-parameterized "stepped"/"sliding" -- picking one locks the theta field to a fixed display value (1/0.5) and
 makes `general_law_window_bounds` reproduce that family's own window EXACTLY (reusing
 `is_bertrand_member`/`is_legendre_member`'s own `lo` and, for the tracked-ring anchor,
 `bertrand_anchor_at`/`legendre_anchor_at` directly -- see `general_law_anchor_at`'s own
@@ -810,8 +809,8 @@ approximated by a plain "largest prime below lo" recompute, concretely diverging
 n=10: floor(10/2)=5 vs. the real chain's 7), rather than only approximating it via
 theta the way stepped/sliding do. "sliding" -- the mode whose `n^theta` formula matches
 literature prime-gap bounds (Baker-Harman-Pintz theta=0.525, Runbo Li's 2023 refinement
-theta=0.52) as a drop-in special case -- became the default again as a result, now that
-Legendre no longer needs "stepped" as its only exact route. These fields, like
+theta=0.52) as a drop-in special case -- is the default, since the rigid "legendre"
+choice already gives Legendre's exact window. These fields, like
 point size and audio, are launch-time-only -- fixed for the life of one running
 subprocess and only editable again after Reset. Every one of these launch-time fields
 remembers its last-used value across app restarts (`AppSettings.ring_viz_params`) --
@@ -828,25 +827,23 @@ before the process is allowed to pause, so a paused, hidden process never leaves
 monitor stuck in exclusive-fullscreen mode).
 
 When two or more of Bertrand/Legendre/General Law are enabled at once, a ring strictly
-inside more than one of their windows gets an AVERAGED color (not the additively-summed-
-then-clamped-to-255 color it used to) -- [CHANGED 2026-09-26, Artur's own real bug
-report] Bertrand's `(n//2, n]` window is a near-total superset of Legendre/General Law's
-whenever n isn't tiny, so summing already-saturated colors (pink+green, or all three)
-clipped almost immediately to a washed-out near-white, reading as "unhighlighted" even
-though the blend arithmetic was doing exactly what it was designed to -- confirmed
-directly against real portal data (18 primes strictly inside Legendre's window but
-outside General Law's at n=2,520,000, theta=0.4, rendering (255,255,224) instead of a
-recognizable color). Averaging means each contributing family's color visibly pulls the
+inside more than one of their windows gets an AVERAGED color, not an additively-summed,
+clamped-to-255 one: Bertrand's `(n//2, n]` window is a near-total superset of
+Legendre/General Law's whenever n isn't tiny, so summing already-saturated colors
+(pink+green, or all three) clips almost immediately to a washed-out near-white that reads
+as "unhighlighted" (e.g. 18 primes strictly inside Legendre's window but outside General
+Law's at n=2,520,000, theta=0.4, would render (255,255,224) instead of a recognizable
+color). Averaging means each contributing family's color visibly pulls the
 result toward itself instead of washing to white (`ring_window_colors._blend_family_colors`,
 used by both `compute_highlight_colors` -- per-ring -- and `compute_tracked_colors`).
 
 The HUD's own three window-range lines ("Bertrand window: ...", etc.) are a SEPARATE
-concern and, after a same-day back-and-forth, do NOT blend at all -- `window_label_colors`
+concern and do NOT blend at all -- `window_label_colors`
 always gives each enabled family its own plain, unconditional color (pink/green/purple),
 even though no ring ever shows pure green in practice (Bertrand always swallows
 Legendre's window whole): the label's job is identifying "this is Legendre", not
 describing what a blended ring looks like. That job belongs to a separate, dynamically-
-sized color LEGEND instead (Artur's own follow-up request) -- one extra HUD line per
+sized color LEGEND instead -- one extra HUD line per
 distinct NESTED SHELL among the enabled families (e.g. "Bertrand + Legendre:", then
 "Bertrand + Legendre + General Law:"), each in that shell's own averaged color.
 `ring_windows.nested_shell_colors` derives these from a key structural fact: every
@@ -854,46 +851,39 @@ window family here shares the exact same right edge n, so any two enabled window
 never a partial, crossing overlap -- one is always a strict superset of the other (or
 they coincide exactly), a total order by `lo`. Sorting enabled families by `lo` and
 walking outermost-to-innermost therefore gives exactly `len(distinct lo values) - 1`
-shells, not every 2^k-1 subset or every C(k,2) pair -- Artur's own live correction after
-watching an earlier (wrong) all-pairwise design render: 3 families with 3 distinct `lo`
+shells, not every 2^k-1 subset or every C(k,2) pair: 3 families with 3 distinct `lo`
 values give exactly 2 legend lines, not 3. Families whose `lo` ties EXACTLY (e.g.
 General Law at theta=0.5, provably identical to Legendre) open the same shell together,
 one legend line, not a separate boundary between them.
 
 Legendre's (and General Law's rigid `'legendre'` mode's) own ring highlight also has a
 fade-continuity layer on top of plain window membership, `ring_windows.
-is_legendre_highlighted`/`is_general_law_highlighted` -- [ADDED 2026-09-26, Artur's own
-live bug report against this exact module, screenshots at N=144/145/169] plain strict
+is_legendre_highlighted`/`is_general_law_highlighted`: plain strict
 membership alone extinguishes an ENTIRE Legendre level's worth of highlighted primes in
 the single step the level advances, even though the new level hasn't produced a member
 of its own yet -- visually jarring next to Bertrand, whose much wider window never
 empties out all at once (consecutive Bertrand windows always overlap by construction, so
-it never needed a fix like this). The fade: treat the previous level's own members as a
+it needs no such layer). The fade: treat the previous level's own members as a
 queue, oldest (smallest) first; for every member the current level has produced so far
 (count `m`), retire exactly one -- the smallest still-surviving -- member of that queue.
 This also surfaces, for free, whether the new level is richer or sparser than the old
 one (a slower-filling new level leaves old members lit longer). Deliberately a PURE
 function of n, like everything else in this module -- both "the previous level's own
 full membership" and "how many members the current level has produced so far" are
-directly recomputable from n alone, no per-tick queue kept anywhere, so this can't
-suffer the same rewind/backward-step desync class of bug Artur found by accident while
-producing the screenshots that prompted this fix. An EARLIER, different attempt at this
-same idea (a per-ring "stay lit until your own next self-multiple" rule) was removed
-from this same file, the same day, after Artur found it showed green dots nearly as wide
-as Bertrand's own window for most primes -- see `is_legendre_highlighted`'s own
-[HISTORY] doc-comment note for the exact diagnosis; this design is bounded by the
-previous level's own actual population instead of an arbitrary per-prime multiple, so it
-cannot reproduce that failure mode. `compute_highlight_colors` restores the same
-two-tier strict/sticky blend precedence this needs (a family's fade-only match on a ring
+directly recomputable from n alone, no per-tick queue kept anywhere, so rewinding or
+stepping backward cannot desync it. The fade is bounded by the previous level's own
+actual population, not by an arbitrary per-prime multiple (a per-ring "stay lit until
+your own next self-multiple" rule would light green dots nearly as wide as Bertrand's own
+window for most primes). `compute_highlight_colors` applies a
+two-tier strict/sticky blend precedence (a family's fade-only match on a ring
 is excluded from the blend whenever another enabled family strictly matches that ring
 too, e.g. Bertrand's much wider window "beats" a fading Legendre remnant rather than
-diluting it into a blend) via a new `STRICT_MEMBER_FUNCTIONS` registry (the plain
-membership tests) alongside `WINDOW_MEMBER_FUNCTIONS` (now the fade-aware tests).
-`'sliding'`/`'bertrand'` stay unchanged, with no fade layer at all -- both already read as
-smoothly continuous by construction (confirmed by live-testing the equivalent
-RelationalMathematics website feature this same session).
+diluting it into a blend) via a `STRICT_MEMBER_FUNCTIONS` registry (the plain
+membership tests) alongside `WINDOW_MEMBER_FUNCTIONS` (the fade-aware tests).
+`'sliding'`/`'bertrand'` have no fade layer at all -- both already read as
+smoothly continuous by construction.
 
-General Law's `'stepped'` mode [ADDED 2026-09-26, same-day follow-up] gets the SAME
+General Law's `'stepped'` mode gets the SAME
 fade queue as `'legendre'` (shared via `ring_windows._fade_previous_level`), with one
 crucial difference: the retirement pace (`exposure_count`) is NOT `'stepped'`'s own live
 count. `'stepped'` scales its window narrower than Legendre's via a tent factor, and
@@ -902,19 +892,19 @@ again for the rest of that level -- `'stepped'`'s own `lo` keeps creeping up thr
 the level, so a prime can satisfy it right when it's born and then drop back OUT later in
 the SAME level with no level change involved. A naive live-count would therefore be
 non-monotonic within a level, which could resurrect an already-retired previous-level
-member. Fix: pace retirement using Legendre's OWN plain membership count instead --
+member. Retirement is therefore paced by Legendre's OWN plain membership count instead --
 provably exact, not approximate, since every prime in the current level satisfies
 `'stepped'`'s own window at least momentarily right when it's born (its own `lo` at that
 exact n is always `< n`, for any theta, including the tent's own empty-window guard
 edges), making "how many primes has `'stepped'` ever exposed the viewer to this level"
 always identical to Legendre's own monotonic count. `'stepped'`'s own live mask (what
-survivors get OR'd with) stays exactly as narrow/flickery as before -- that within-level
-flicker is a separate, already-accepted property of a narrow window (same as `'sliding'`
+survivors get OR'd with) is as narrow/flickery as its window -- that within-level
+flicker is a property of a narrow window (same as `'sliding'`
 mode's own sparse look), not something this fade layer smooths over.
 
 All of this -- the per-ring blend, `window_label_colors`, and `nested_shell_colors` --
 is driven entirely by small registries (`WINDOW_BOUNDS_FUNCTIONS`, `WINDOW_MEMBER_
-FUNCTIONS`, `STRICT_MEMBER_FUNCTIONS`, alongside the pre-existing `ANCHOR_FUNCTIONS`/
+FUNCTIONS`, `STRICT_MEMBER_FUNCTIONS`, `ANCHOR_FUNCTIONS`/
 `WINDOW_FAMILY_COLORS`) -- a future 4th window family (as long as it shares the same
 "always ends at n" convention every family here already follows) needs only a new entry
 in each registry, and automatically gets however many extra shells its own `lo` creates
@@ -925,19 +915,14 @@ meaningful in "range" mode -- `_on_mode_changed` greys out their widgets when
 "sequential" mode is selected, but (like every other launch-time field) their
 underlying values are left untouched, not cleared, so a value set during an earlier
 range-mode session (including one loaded back from `AppSettings.ring_viz_params`
-on a fresh app start) is still sitting there the next time the tab opens. That's
-harmless for Load Range From/To and Max load count -- `_on_open` only reads them
-at all when `mode_var` says "range", and renderer.py itself ignores an unrelated
-`--max-load-count` outside `--load-range` -- but the sliding-window checkbox used
-to be read unconditionally, forwarding a stale checked value as `--slide-load-range`
-even in sequential mode, where renderer.py has no `--load-range` to slide over and
-hard-fails its own argparse ("--slide-load-range requires --load-range"). Real bug,
-2026-09-26, Artur's own reproduction: a plain sequential-mode launch crashed at
-startup this way. Fixed by gating the checkbox read on `mode_var == "range"` the
-same way Load Range From/To already were, rather than clearing the BooleanVar
-itself (so the checkbox still shows its last range-mode choice next time "range"
+on a fresh app start) is still sitting there the next time the tab opens. `_on_open`
+reads all three only when `mode_var` says "range": renderer.py ignores an unrelated
+`--max-load-count` outside `--load-range`, but hard-fails its own argparse on
+`--slide-load-range` without it ("--slide-load-range requires --load-range"), so a
+sequential-mode launch never forwards a stale checked value. The BooleanVar itself is
+not cleared, so the checkbox still shows its last range-mode choice next time "range"
 mode is picked, same remembers-its-last-used-value convention as every other field
-here).
+here.
 
 A second, independent drawing mode (`--viz-mode line`, a "Line mode" checkbox next to
 Load Range in the tab) replaces the ring-per-modulus display with a literal number-line:
@@ -951,7 +936,7 @@ seed can give a pattern that occurs once only, e.g. k=3, p0=3 -> 0, 2, 4) and
 previews them as you type, naming the catalog pattern they match; None draws the primes
 alone. N becomes the pattern's anchor, moved with the exact same playback/scrub
 controls as ring mode; every member (`n + offset`) is drawn as an oversized marker
-(reusing the existing hit-point-size mechanism), green when it lands on a real prime and
+(reusing the hit-point-size mechanism), green when it lands on a real prime and
 red when it doesn't, with a full-screen flash and an on-canvas HUD line when every member
 matches at once. Unrelated to the ring/gear math above -- see line_geometry.py and
 `RenderSession.rebuild_line` for the separate code path.
@@ -974,18 +959,17 @@ one-keypress jump to the next genuine occurrence, or to the next miss.
 
 Line mode's coordinate mapping self-adjusts for real archive-scale windows
 (`line_geometry.line_view_bounds`): a loaded span under ~20,000 maps straight to the whole
-window (unchanged from the mode's original behavior), but a real archive-scale span (a
+window, but a real archive-scale span (a
 --load-range many orders of magnitude wider than a single k-tuple's own internal spacing)
 switches to a small, FIXED-width viewport camera-anchored on the current pattern anchor N
 instead -- the same "stay bounded regardless of how huge N itself is" idea ring mode's own
 phase (`n % p`) already relies on, just applied to a local neighborhood instead of a
-modulus. This exists because the whole-window mapping, once cast to the GPU's float32
-vertex buffer, silently loses a k-tuple's own small internal offsets at real archive scale
-(confirmed live, 2026-09-18: a k=4 pattern's genuinely uneven `[0,2,6,8]` spacing rendered
-as evenly-spaced-looking dots) -- the local viewport keeps the mapped span small enough for
-float32 to resolve correctly, and as a side effect only renders the (few hundred) background
-dots actually inside that viewport rather than the entire loaded array, which also cut a
-real 2,000,000-prime archive load's own per-frame rebuild time from ~410ms to under 1ms.
+modulus. The whole-window mapping, once cast to the GPU's float32 vertex buffer, loses a
+k-tuple's own small internal offsets at archive scale (a k=4 pattern's uneven `[0,2,6,8]`
+spacing renders as evenly-spaced-looking dots) -- the local viewport keeps the mapped span
+small enough for float32 to resolve correctly, and renders only the (few hundred)
+background dots actually inside that viewport rather than the entire loaded array (a
+2,000,000-prime archive load rebuilds a frame in under 1 ms instead of ~410 ms).
 The HUD's `Pattern:` line shows `[view: local]` whenever this fallback is active.
 
 An optional "Curved axis" checkbox (`--line-axis-curved`) bends line mode's straight dot-row
@@ -1005,84 +989,75 @@ Once a real pattern (with a genuine wheel, `pattern_wheel_modulus > 1`) is activ
 `build_line_vertex_data`'s own `wheel_modulus` parameter): every full wheel-period-sized chunk
 of the loaded window gets its own lap, at a bigger radius than the last, so a window spanning
 several wheel periods shows that structure directly (a window narrower than one period still
-renders as a single partial arc, unchanged) -- Artur's own follow-up, 2026-09-19: "jesli
-zakres starcza na niepelny okrag ... mamy niepelny okrag, jesli periodyk powoduje spirale o
-kilku stopniach zagniezdzenia to tak to bedzie wygladac." Every lap's own phase-zero point
+renders as a single partial arc). Every lap's own phase-zero point
 (`value - lo` a multiple of the wheel period) lands at the SAME angle regardless of which lap,
-so a single straight radial red line (the same boundary marker, now reaching out to
-`spiral_outer_radius`'s bigger radius instead of a fixed one) crosses every lap's own
+so a single straight radial red line (the same boundary marker, reaching out to
+`spiral_outer_radius`) crosses every lap's own
 phase-zero point at once, with no separate per-lap marker needed. The radial distance between
 successive laps is a purely arbitrary visual choice: for a fixed wheel period, the ratio of a
 k-tuple's smallest meaningful value-delta's own world-space arc length to float32's own
 precision limit is CONSTANT at every lap, independent of that lap's own radius (both the
-circumference and the float32 rounding step scale together with radius) -- verified
-numerically (~3,500x safety margin at a real k=4 pattern's period, at any lap) before this was
-implemented, not assumed. Because that precision guarantee doesn't depend on the loaded
+circumference and the float32 rounding step scale together with radius) -- about a
+3,500x safety margin at a real k=4 pattern's period, at any lap. Because that precision
+guarantee doesn't depend on the loaded
 window's own span at all, the spiral layout maps the WHOLE loaded window directly, bypassing
 `line_view_bounds`' own local-anchor-centered-viewport fallback entirely (that fallback exists
 only to protect the plain straight/single-circle layouts, whose own precision DOES degrade
-with span) -- a real archive-scale window with millions of loaded primes can therefore cost as
-much to lay out this way as it did before that fallback existed (see this section's own
-`~410ms -> under 1ms` note above), a known, deliberate tradeoff for showing the window's true
+with span) -- a real archive-scale window with millions of loaded primes therefore costs as
+much to lay out this way as the whole-window mapping (~410 ms per rebuild for 2,000,000
+primes, see above), a deliberate tradeoff for showing the window's true
 multi-period structure rather than a small recentering slice.
 
 By default, `--load-range` loads a single FIXED slice from FROM ascending, capped at
 `--max-load-count` (2,000,000 by default) -- at real archive-floor scale a huge requested
 range (e.g. essentially all of floor 25) can leave that slice covering only a razor-thin
-sliver of what was actually asked for (confirmed live, 2026-09-25: a ~2.22e25-wide range
-loaded only ~1.15e8 worth, i.e. ~5.2e-18 of it), so most of the range -- and most of a
-sparse k-tuple pattern's real occurrences in it -- stays permanently out of reach. An
-optional "Slide the loaded window" checkbox (`--slide-load-range`, off by default -- Artur's
-own explicit call, 2026-09-25, so a machine that doesn't suit the extra disk I/O keeps
-today's exact fixed-slice behavior unless this is deliberately turned on) replaces that
+sliver of what was actually asked for (a ~2.22e25-wide range loads only ~1.15e8 worth,
+i.e. ~5.2e-18 of it), so most of the range -- and most of a
+sparse k-tuple pattern's real occurrences in it -- stays out of reach. An
+optional "Slide the loaded window" checkbox (`--slide-load-range`, off by default, so a
+machine that doesn't suit the extra disk I/O keeps the fixed-slice behavior unless this
+is deliberately turned on) replaces that
 fixed slice with a bidirectional TRAVELING window instead: `RenderSession` keeps three
 chunks (`chunk_back`/`chunk_current`/`chunk_forward`), only the middle one ever rendered, each
 sized to `--max-load-count`'s own value -- `renderer.py` also has an independent
 `--slide-chunk-size` CLI flag for a direct/advanced invocation to size them differently, but
-the GUI deliberately never exposes it as a separate field (Artur's own follow-up call,
-2026-09-25: too many parameters hurts the app's own intuitiveness -- one number, "how much is
-loaded," rather than a second one only power users would ever want to diverge from it).
+the GUI deliberately never exposes it as a separate field: one number, "how much is
+loaded," rather than a second one only power users would ever want to diverge from it.
 Crossing the visible chunk's own edge swaps it, not reloads it --
 the already-preloaded neighbor becomes the new visible chunk instantly, and a fresh one is
-loaded right behind it (`sources.load_archive_before`, a new backward-walking counterpart to
-the existing forward-only `load_archive`, via the same cheap "list filenames, binary-search
+loaded right behind it (`sources.load_archive_before`, the backward-walking counterpart to
+the forward-only `load_archive`, via the same cheap "list filenames, binary-search
 headers, decode only what's needed" pattern `storage.find_prime_in_floor` and the
-constellation-search fix above already use) -- so scrubbing/seeking/playback can now traverse
+constellation search above use) -- so scrubbing/seeking/playback can traverse
 the WHOLE logical `--load-range` span a chunk at a time instead of getting stuck wherever the
 first chunk happened to land. That fresh-neighbor load runs on a background daemon thread
-(`RenderSession._ensure_forward_chunk`/`_ensure_back_chunk`), not the GLFW main thread --
-Artur's own real report, 2026-09-25: "przełączenie między nimi trwa dość długo" (switching
-between them takes quite a while) -- an earlier synchronous version of this loaded the fresh
-neighbor right inside the swap itself, blocking the whole single-threaded render loop (no
-frame draw, no input) for however long that disk read took, on EVERY swap, defeating the
-whole point of having a "ready" neighbor at all. `_wait_for_forward_chunk`/
-`_wait_for_back_chunk` still block when a swap genuinely races ahead of its own background
-prefetch (construction itself, or a fast multi-chunk seek) -- never worse than the old fully
-synchronous behavior, just no longer paid on every ordinary swap. `_pattern_primes_set` is
+(`RenderSession._ensure_forward_chunk`/`_ensure_back_chunk`), not the GLFW main thread, so
+an ordinary swap never blocks the single-threaded render loop (no frame draw, no input)
+for a disk read. `_wait_for_forward_chunk`/
+`_wait_for_back_chunk` block only when a swap races ahead of its own background
+prefetch (construction itself, or a fast multi-chunk seek). `_pattern_primes_set` is
 rebuilt as the union of all three currently-loaded
 chunks on every swap (a k-tuple's own offsets could otherwise straddle a chunk seam), while
 the pattern cursor's own valid bounds (`_pattern_window_bounds`) stay scoped to the visible
 chunk alone -- two deliberately different ranges. All of the sliding logic lives in one place
 (`RenderSession._pattern_wheel_step`), so `tick`/`bump_n`/`scrub_advance`/`_pattern_seek`
-needed no changes at all to benefit from it, including a single seek call crossing several
+slide through it without logic of their own, including a single seek call crossing several
 chunk boundaries before landing on a real match.
 
 Both `range_load_from` and `range_load_to` are HARD boundaries a slide can never cross, in
-either direction -- `sources.load_archive_before`'s own new `not_below` parameter (regression
-fix, 2026-09-25: Artur's own real report that scrubbing backward past his range's own FROM
-hung the renderer -- the function previously had no way to know that boundary existed at all,
-and kept walking into earlier floors as long as the PORTAL had more real data there, which a
-real archive almost always does all the way down to 2,3,5,7) stops the backward walk the
-moment it reaches the floor containing `range_load_from`, mirroring how the forward direction's
-`load_archive(upto=range_load_to)` has always hard-bounded by `upto`. `_slide_forward`/
-`_slide_backward` print an explicit, deduped console message (Artur's own explicit request)
+either direction -- `sources.load_archive_before`'s own `not_below` parameter stops the
+backward walk the moment it reaches the floor containing `range_load_from` (without it the
+walk would continue into earlier floors as long as the storage has data there, which a
+real archive almost always does all the way down to 2,3,5,7), mirroring how the forward
+direction's `load_archive(upto=range_load_to)` hard-bounds by `upto`. `_slide_forward`/
+`_slide_backward` print an explicit, deduped console message
 the first time a move is refused specifically because it would exceed `range_load_to`/
 `range_load_from` -- silent again once movement resumes, so it never spams a held key at the
 edge, but reports again if the user leaves and later returns to that same edge. The same
 message also appears as an on-canvas HUD line (`rebuild_line`'s own `edge_lines`, forcing one
 extra rebuild via `n_force_rebuild` since N staying unchanged at a genuine edge would otherwise
-never trigger the main loop's own refresh at all) -- a console-only message wasn't enough since
-Artur is watching the GL window itself, not tailing console text. Both the console dedup flags
+never trigger the main loop's own refresh at all), since the viewer watches the GL window,
+not the console. Both the console dedup flags
 and the HUD line clear on ANY genuine move away from the edge, not only a real chunk-crossing
 slide -- a plain step that resolves entirely within the already-loaded `chunk_current` (no
 slide needed at all, the common case right after bouncing off an edge) is still real movement
@@ -1091,16 +1066,15 @@ point every navigation path already funnels through) clears both flags the momen
 next candidate, regardless of direction.
 
 With sliding enabled, `_pattern_seek`'s own uncapped crawl (see above) can need to cross MANY
-chunks before reaching a sparse pattern's next real MATCH! -- Artur's own real report,
-2026-09-25: a small `--max-load-count`/chunk size (e.g. 500) against a k=5 pattern made the
-window "zawiesza się" (hangs), since each crossing beyond the single-chunk-deep prefetch is a
-real blocking disk load and `_pattern_seek` used to run synchronously on the GLFW main thread.
+chunks before reaching a sparse pattern's next real MATCH!, and with a small
+`--max-load-count`/chunk size (e.g. 500) against a k=5 pattern each crossing beyond the
+single-chunk-deep prefetch is a real blocking disk load.
 Rather than a mathematical shortcut (a density estimate, or reusing the separately-computed
-constellation "magazyn" of already-found hits -- both considered and dropped: the magazyn's own
+store of already-found constellation hits -- neither is used: that store's own
 per-floor `CHECKPOINT.txt`/done-range bookkeeping only proves a sub-span was actually searched
 for constellations, not merely that prime data exists there, so trusting "no stored hit" as
 "no real hit" would risk a false negative in whatever sub-range the finder hasn't reached yet),
-`RenderSession._start_pattern_seek` simply moves the WHOLE `_pattern_seek` call onto a
+`RenderSession._start_pattern_seek` moves the WHOLE `_pattern_seek` call onto a
 background daemon thread when `sliding_enabled` -- `tick`/`bump_n`/`scrub_advance` kick it off
 (or no-op if one is already running) and return immediately; the worker commits `self.n` (found)
 or stops playback with a printed message (`tick`, not found) once the search actually resolves,
@@ -1109,31 +1083,24 @@ never clobber state reset() already moved past. `rebuild_line` surfaces a "Searc
 next pattern match..." HUD line for as long as `_seek_thread` is alive, so the window visibly
 shows it's working instead of looking frozen. Only ONE seek runs at a time by design (chunk_back/
 chunk_current/chunk_forward and their own background-load threads assume a single owner, no
-locking of their own) -- v1 has no true cancellation, so reversing direction mid-search is
+locking of their own) -- there is no true cancellation, so reversing direction mid-search is
 simply ignored until the in-flight one resolves; this is scoped to `sliding_enabled` sessions
 only, since without sliding `_pattern_wheel_step` can't loop across chunks at all (every
-pre-existing, non-sliding call site keeps calling `_pattern_seek` synchronously, unchanged). The
-worker's whole body runs inside try/except/finally (regression fix, 2026-09-25: an unhandled
-exception used to leave `_seek_thread` permanently non-None, silently wedging ALL future
-navigation in both directions, since every no-op guard treats any non-None value as "already
-running" whether the thread is genuinely still working or simply died) -- `finally` always frees
-the slot, and any real exception prints its traceback instead of freezing the window with no
-explanation at all.
+non-sliding call site calls `_pattern_seek` synchronously). The
+worker's whole body runs inside try/except/finally: every no-op guard treats a non-None
+`_seek_thread` as "already running", so `finally` always frees the slot, and any real
+exception prints its traceback instead of freezing the window with no explanation at all.
 
 Even backgrounded, a small `chunk_size` still means many real chunk crossings for a sparse
-pattern -- so the crawl ITSELF now searches with a bigger internal stride
-(`_SEEK_STRIDE_CHUNK_SIZE`, the app's own existing 2,000,000 `--max-load-count` default, never
+pattern -- so the crawl ITSELF searches with a bigger internal stride
+(`_SEEK_STRIDE_CHUNK_SIZE`, the app's own 2,000,000 `--max-load-count` default, never
 smaller than the user's real `chunk_size`) via `RenderSession._effective_chunk_size`, and only
 shrinks back down to the user's own configured `chunk_size` once a match is actually found
 (`_recenter_render_chunks`, a fresh small `load_archive`/`load_archive_before` pair centered on
-the match) -- Artur's own proposal, 2026-09-25: "a gdyby przeszukiwanie działało na tych
-domyślnych 2 milionach ale samo renderowanie było dla wyznaczonej liczby" (what if the SEARCH
-worked on the default 2 million while the RENDERING stayed at the configured number). This is
-purely internal -- `_SEEK_STRIDE_CHUNK_SIZE` is never a second GUI/CLI field a user has to keep
-in sync (see [[feedback_configurable_perf_params]]'s own refinement on not splitting one knob
-into two) -- and skipped entirely when a match resolves within the already-loaded `chunk_current`
-(no real crossing needed, the common case), so the recenter reload is only ever paid when it was
-actually earned.
+the match). This is purely internal -- `_SEEK_STRIDE_CHUNK_SIZE` is never a second GUI/CLI
+field a user has to keep in sync -- and skipped entirely when a match resolves within the
+already-loaded `chunk_current` (no real crossing needed, the common case), so the recenter
+reload is only ever paid when it was actually earned.
 
 ## Prime tree
 
@@ -1311,8 +1278,8 @@ prime_atlas_v2.py           entry point: sys.path setup, the startup dependency 
 primeatlas/                 backend + GUI-tab package, split into one subdirectory per
                               functional block (each with its own `__init__.py`); the
                               package's own `primeatlas/__init__.py` stays at the top
-                              level and re-exports the pure-logic pieces originally
-                              built for the Settings tab, plus primality testing and
+                              level and re-exports the Settings tab's pure-logic
+                              pieces, plus primality testing and
                               the Goldbach structural-window backend -- see that file's
                               own docstring
 
@@ -1340,7 +1307,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   constellations_section.py     ConstellationsSectionMixin: Constellations tab + sub-tabs,
                               jumps between Storage and Records table, the app-level
                               "const" search completion handler
-  research_section.py           ResearchSectionMixin: Research tab + its five sub-tabs
+  research_section.py           ResearchSectionMixin: Research tab + its six sub-tabs
   visualization_section.py      VisualizationSectionMixin: Rings / Tree / Sphere sub-tabs
   single_tabs_section.py        SingleTabsSectionMixin: Generation, Benchmark, About tabs
   settings_wiring.py            SettingsWiringMixin: Settings tab and its wsl_helpers
@@ -1624,9 +1591,9 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               atomic writes, remove()/remove_prefix(); no tkinter
                               import (app_dynamic opens it before any window exists)
   totals_search_coordinator.py TotalsSearchCoordinator -- the two PersistentWorkers
-                              (floor-totals scanning, prime/constellation search) that
-                              used to live directly on PortalBrowserApp itself in
-                              prime_atlas_v2.py; shared by the Prime numbers tab's tree,
+                              (floor-totals scanning, prime/constellation search)
+                              owned outside PortalBrowserApp;
+                              shared by the Prime numbers tab's tree,
                               the Benchmark tab's grand-total line, and the Prime
                               numbers/Constellations search boxes
   locales/                      strings_en.json, strings_pl.json, app_settings.json
@@ -1646,8 +1613,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               dp_verify.verify_floor() over the active floor
                               (unitTests/test_primes_tab_dp.py)
   primes_tree_coordinator.py    PrimesTreeCoordinator -- background floor-list
-                              scan/reload logic for this tab's own tree, that used to
-                              live directly on PortalBrowserApp itself
+                              scan/reload logic for this tab's own tree, kept out of
+                              PortalBrowserApp
 
   primeatlas/constellations/    "Constellations" tab
   constellations_hits_tab.py    ConstellationsHitsTab -- Constellations -> Storage
@@ -1673,7 +1640,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               floor-list scan/reload logic for this tab's own hits
                               tree, direct sibling of primes/primes_tree_coordinator.py
 
-  primeatlas/research/          "Research" tab's five sub-tabs (UI/pure-logic pairs)
+  primeatlas/research/          "Research" tab's six sub-tabs (UI/pure-logic pairs)
   research_goldbach_tab.py, research_goldbach.py
                               ResearchGoldbachTab (UI) / storage-bridging layer over
                               goldbach_window.py's pure arithmetic -- Research -> Goldbach
@@ -1695,15 +1662,15 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   research_squares_tab.py, research_squares.py, squares_window.py
                               ResearchSquaresTab (UI) / storage-bridging layer /
                               Square intervals check+custom-formula core arithmetic --
-                              Research -> Przedzialy kwadratowe
+                              Research -> Square intervals
   research_polynomials_tab.py, research_polynomials.py, polynomials_window.py
                               ResearchPolynomialsTab (UI) / storage-bridging layer /
                               Prime-generating polynomials prime-count/density core
-                              arithmetic -- Research -> Wielomiany pierwszorodne
+                              arithmetic -- Research -> Prime-generating polynomials
   research_gaps_tab.py, research_gaps.py, gaps_window.py
                               ResearchGapsTab (UI) / storage-bridging layer / Prime gaps
                               + Andrica/Firoozbakht/Cramer overlay core arithmetic --
-                              Research -> Luki
+                              Research -> Gaps
   research_pi_approx_tab.py, research_pi_approx.py, pi_approx_window.py
                               ResearchPiApproxTab (UI, incl. the primecount install-
                               offer dialog) / storage-bridging layer / li(x)/R(x)-vs-
@@ -1711,7 +1678,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               pure-Python exponential-integral (Ei) power series and
                               Gram-series zeta(s) -- no scipy/mpmath dependency (see
                               "The primecount data source" above) -- Research ->
-                              Przyblizenia pi(x)
+                              pi(x) approximations
                               (research_squares.py/research_polynomials.py/research_
                               gaps.py/research_pi_approx.py are thin storage-bridging
                               re-exports of research_goldbach.py's own read_is_prime_
@@ -1733,7 +1700,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               whole numbers and arithmetic (^ a power, exact /), every
                               value capped at 100,000 digits; FormulaError and its text
   research_irreducibility_tab.py
-                              ResearchIrreducibilityTab -- Research -> Nieredukowalnosc:
+                              ResearchIrreducibilityTab -- Research -> Irreducibility:
                               links to the Irreducibility repository and paper, seven
                               sub-tabs built from the files below
   irreducibility_radices_view.py, irreducibility_compare_view.py,
@@ -1789,7 +1756,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               totals_progress bar and one output-parsing pipeline, so
                               only one may run at a time: starting any engine
                               hard-locks every other engine's Run/Generate buttons
-                              (including the Quick-gen panels' own "Generuj" buttons,
+                              (including the Quick-gen panels' own "Generate" buttons,
                               not just the lower-level loop_run_btn) via
                               _lock_other_run_buttons/_unlock_other_run_buttons,
                               rather than isolating their state.
@@ -1928,8 +1895,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               backup/integrate/installer logs
   generation_offer_coordinator.py GenerationOfferCoordinator -- the three "offer to
                               generate this missing fragment, then let the caller
-                              re-check" bridge methods that used to live directly on
-                              PortalBrowserApp itself, plus offer_fill_storage_range
+                              re-check" bridge methods, kept out of PortalBrowserApp,
+                              plus offer_fill_storage_range
                               (the visualization's empty-storage fill: plan_storage_fill
                               run through GenerationTab.start_storage_fill, one
                               _launch_direct_window_range step per finished run)
@@ -2640,11 +2607,9 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   primality_child.py          the child: runs the job, reports each test row and
                               factor on its own stdout line, exits when stdin closes
 
-  primeatlas/settings/          "Settings" tab (originally the whole point of this
-                              package, before it grew into every other tab too -- see
-                              this package's own __init__.py docstring)
-  settings_tab.py             SettingsTab -- the Settings tab (Ogolne/Backup/
-                              Aktualizacje/Limity sub-tabs, each independently
+  primeatlas/settings/          "Settings" tab
+  settings_tab.py             SettingsTab -- the Settings tab (General/Backup/
+                              Updates/Limits sub-tabs, each independently
                               scrollable): shared state, the Notebook and the Backup
                               sub-tab layout, composed from the mixins below
   general_section.py            GeneralSection mixin: language and theme pickers with
@@ -2682,11 +2647,11 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   integration, restore and full backup: unitTests/test_benchmark_rows_safety.py
   app_restart.py                execv()-based in-place relaunch, used by the
                               theme/language auto-restart and the self-update
-                              restart-after-download prompt (Settings > Ogolne /
-                              Aktualizacje)
+                              restart-after-download prompt (Settings > General /
+                              Updates)
   app_update.py                 GitHub-API/git-fetch based self-update check + fetch-
                               and-fast-forward download, with OS-verified git-lock
-                              recovery (Settings > Aktualizacje) -- pure Python, no
+                              recovery (Settings > Updates) -- pure Python, no
                               tkinter
   env_setup.py                 first-run environment check/installer: discovers and
                               repairs a fresh machine's WSL/Ubuntu/apt-package setup
@@ -2968,7 +2933,7 @@ prime_sieve/                 sieve and orchestration pipeline (invoked via WSL)
                               data source" above), no custom engine/batching, same
                               shape as prime_sieve_primesieve.py's own binding
   primecount_query.py        one-shot standalone libprimecount queries (pi/pi_batch/
-                              nth/version) behind the Research tab's Przyblizenia pi(x)
+                              nth/version) behind the Research tab's pi(x) approximations
                               sub-tab's "primecount" data-source mode
   env_versions.py            one-shot probe behind Settings -> WSL environment ->
                               Component versions: distro, Python, numpy, gcc, and for
@@ -3255,8 +3220,8 @@ INSTALL_WSL_PRIMEATLAS.md    manual WSL 2 / Ubuntu / apt setup, step for step wh
                               virtualization)
 ```
 
-Generated data is stored under a folder named `CONSTELLATION_PORTAL` (the name predates
-and is independent of the application's own name). By default this folder is created
+Generated data is stored under a folder named `CONSTELLATION_PORTAL` (the name is
+independent of the application's own name). By default this folder is created
 next to `prime_atlas_v2.py`, so the application is self-contained regardless of where
 its directory is placed on disk. The location can be overridden either through the
 Settings tab or by setting the `CONSTELLATION_PORTAL_DIR` environment variable, which
@@ -3297,7 +3262,7 @@ only the GUI requirements above):
 - Optional: `libprimecount` (Kim Walisch's OTHER library, see "The primecount data
   source" above), for the Research tab's pi(x) approximations sub-tab's "primecount"
   data source -- exact pi(x) at x far beyond what a sieve-based source can reach. Not
-  required for anything else in the app. Installable from Settings > Aktualizacje's own
+  required for anything else in the app. Installable from Settings > Updates's own
   primecount section (`apt install primecount libprimecount8 libprimecount-dev
   libprimecount-dev-common` inside WSL, run as root) -- or accept the install prompt
   the pi(x) tab itself offers the moment "primecount" mode is used without it.
@@ -3332,14 +3297,15 @@ Start-menu shortcuts, then lays out:
   touches the registry or a Python you already have). Pinned to 3.13, not 3.14: moderngl and
   glcontext ship no 3.14 wheels, so pip would try to compile them.
 - `git\` -- a private MinGit, not on PATH; `app_update.py`'s `git_executable()` prefers it,
-  so Settings > Aktualizacje self-update works on installed machines.
+  so Settings > Updates self-update works on installed machines.
 - `app\` -- a `git clone` of this repo (a re-run of the installer fast-forward-pulls instead),
   with `requirements.txt` pip-installed into the private Python. Generated data defaults to
   `app\CONSTELLATION_PORTAL`; the uninstaller asks before deleting it (default: keep).
 
 The installer bundles both runtimes instead of downloading them itself, and launches git/pip
-directly rather than through `cmd.exe`: an earlier downloader build was quarantined by Windows
-Defender's ML heuristic (`Trojan:Win32/Bearfoos.B!ml`). The exe is unsigned, so SmartScreen
+directly rather than through `cmd.exe`: an installer that downloads runtimes and runs them
+through `cmd.exe` is the pattern Windows Defender's ML heuristic flags
+(`Trojan:Win32/Bearfoos.B!ml`). The exe is unsigned, so SmartScreen
 still shows "Windows protected your PC" on first run (More info > Run anyway). WSL setup for
 the Generation pipeline is still handled by the app's own first-run wizard.
 

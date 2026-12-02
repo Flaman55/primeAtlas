@@ -10,7 +10,7 @@ standard-library helpers.
 | Part | Files |
 |---|---|
 | Format | `prime_sieve_v1.py` (PGS2 read/write, varints), `pgs2_vector.py`, `window_integrity.py` |
-| Engines | `prime_sieve_v6_1.py` + `engine_v6_lib.py` + `work_plan_v6.py` + `wheel30_layout.py` + `wheel30_writer.py` (default, code v6.1; `prime_sieve_v6.py`, v6.0, kept for comparison), `prime_sieve_v7_4.py` + `work_plan_v7_2.py` + `engine_v7_4_lib.py` (`prime_sieve_engine_v7_4.c` + `engine_jump_gear.h`, code v7.4; `prime_sieve_v7_2.py` + `engine_v7_2_lib.py` on `prime_sieve_engine_v7_2.c`, v7.2, kept for comparison and for v73_verify, `prime_sieve_v7_1.py` + `work_plan_v7_1.py`, v7.1, and `prime_sieve_v7_0.py` + `work_plan_v7.py` + `engine_v7_lib.py` on `prime_sieve_engine_v7_0.c`, v7.0, kept for comparison), `prime_sieve_v5_2.py` + `engine_v5_lib.py` + `work_plan_v5.py` (code v5.2), `parallel_window_writer.py` (write phase of v5.2, v6 and v7), `prime_sieve_pt1.py` + `pt1_plan.py` + `pt1_lib.py` (`prime_sieve_engine_pt1.c` + `engine_pt_core.h` + `engine_pt_pss.h`, code pt1.1), `pt1_verify.py` + `pt1_verify_store.py` (the verification P -> D), `prime_sieve_primesieve.py`, `prime_sieve_cudasieve.py`, `hybrid_*.py`; frozen `prime_sieve_v3.py`, `prime_sieve_v4.py`, `prime_sieve_v4_1.py`, `prime_sieve_v5.py` (v5.1, still the home of helpers v6 and pt1 import) |
+| Engines | `prime_sieve_v7_4.py` + `work_plan_v7_2.py` + `engine_v7_4_lib.py` (default, `prime_sieve_engine_v7_4.c` + `engine_jump_gear.h`, code v7.4; `prime_sieve_v7_2.py` + `engine_v7_2_lib.py` on `prime_sieve_engine_v7_2.c`, v7.2, kept for comparison and for v73_verify, `prime_sieve_v7_1.py` + `work_plan_v7_1.py`, v7.1, and `prime_sieve_v7_0.py` + `work_plan_v7.py` + `engine_v7_lib.py` on `prime_sieve_engine_v7_0.c`, v7.0, kept for comparison), `prime_sieve_v6_1.py` + `engine_v6_lib.py` + `work_plan_v6.py` + `wheel30_layout.py` + `wheel30_writer.py` (code v6.1; `prime_sieve_v6.py`, v6.0, kept for comparison), `prime_sieve_v5_2.py` + `engine_v5_lib.py` + `work_plan_v5.py` (code v5.2), `parallel_window_writer.py` (write phase of v5.2, v6 and v7), `prime_sieve_pt1.py` + `pt1_plan.py` + `pt1_lib.py` (`prime_sieve_engine_pt1.c` + `engine_pt_core.h` + `engine_pt_pss.h`, code pt1.1), `pt1_verify.py` + `pt1_verify_store.py` (the verification P -> D), `prime_sieve_primesieve.py`, `prime_sieve_cudasieve.py`, `hybrid_*.py`; frozen `prime_sieve_v3.py`, `prime_sieve_v4.py`, `prime_sieve_v4_1.py`, `prime_sieve_v5.py` (v5.1, the home of helpers v6 and pt1 import) |
 | Orchestrators | `orchestrator_loop_v2.py`, `orchestrator_v3.py`, `orchestrator_loop_helpers.py`, `overlap_pipeline.py` |
 | Shared storage helpers | `window_sharding.py`, `storage_kinds.py` (D/P stores), `dp_verify.py`, `benchmark_log_schema.py`, `floor_meta_store.py`, `hit_paging.py`, `generation_stop.py`, `sieving_prime_count_v5.py` |
 | Queries | `primesieve_query.py`, `primecount_query.py`, `prime_count_primecount.py` |
@@ -49,7 +49,7 @@ Measured on a 12-core Zen 3 with 64 GB (count-only, 24 threads, same peak RAM 20
 | floor 27 | about 0.05 G | 0.20 G | 0.37 G |
 
 v6.1 (`prime_sieve_engine_v6_1.c`, run by `prime_sieve_v6_1.py`, which is v6.0's script on
-the new engine) changes how the marks are made, not which: its output is v6.0's bit for bit
+the v6.1 engine) changes how the marks are made, not which: its output is v6.0's bit for bit
 (`test_engine_v6_1_identity` compares whole runs and both engine calls on boundary inputs).
 On floor 19 the segmented primes took most of v6.0's sieve (10 of 18 s per 1e11 numbers),
 about 4 ns per mark: each mark divided its offset by 30 and looked up its bit. One wheel
@@ -91,8 +91,8 @@ After each batch `orchestrator_v3.py` lets every new D window prove its P counte
 (`dp_verify.reconcile_many()`, also behind the Storage tab's "Verify P against D"). The pairs
 are compared by the run's worker threads, then `DP_PROVEN.txt` and `DP_MISMATCH.txt` are
 written once and the proven P files removed; an interrupted batch leaves at worst a pair that
-is compared again. 2,000 pairs of 160 KB on a /mnt drive with 30,000 listed D/P windows: 140 s
-when the list was rewritten per window, 21 s on one thread, 8 s on 24. The time goes to the
+is compared again. 2,000 pairs of 160 KB on a /mnt drive with 30,000 listed D/P windows: 21 s
+on one thread, 8 s on 24 (rewriting the list per window instead: 140 s). The time goes to the
 benchmark row as `verify_seconds`, inside `total_seconds`.
 
 ## How pt1 proves its P windows
@@ -173,7 +173,7 @@ before launching the scanner and again when its `[*] Batch sieve done in` line a
 pipe, in the orchestrator process; the batches' sum minus `base_gen_seconds` (the optional
 pi(L_final) diagnostic, no sieve work) goes to the row next to the engine's own `sieve_seconds`,
 so the gap is the startup the engine's timer leaves out (Python start, imports, buffer
-allocation, library load, sieving primes). The scanner's code and argv are unchanged; it runs with
+allocation, library load, sieving primes). The measurement needs no change to the scanner's code or argv; it runs with
 `PYTHONUNBUFFERED=1` so the line arrives when printed (v4.1 and v5 do not flush it), which costs
 nothing measurable at a few dozen lines per run. Count-only runs are read the same way. pt1
 prints no such line (it overlaps sieve and write) and keeps the column blank; a stopped run too.
@@ -428,9 +428,9 @@ hit pages ([data.md](../data.md)).
   from full wall-clock timing rows; it is a selectable engine without a measured range where it wins.
 - v7's threshold depends only on the run's width and the knob; its best value also depends on
   the floor and the thread count, so on narrow runs the knob has to be raised by hand.
-- The bucket stage is now the larger part of a floor-19 sieve and nearly all of a floor-25 one.
+- The bucket stage is the larger part of a floor-19 sieve and nearly all of a floor-25 one.
   Each prime streams its hits across the whole buffer, so a thread writes to every region's
-  bucket at once and every hit goes to RAM and back. The next step: per-slice buckets that
+  bucket at once and every hit goes to RAM and back. Not built: per-slice buckets that
   hold each medium prime for the segment of its next hit (primesieve's scheme), RAM per
   thread growing with the primes kept (primesieve's floor-19 count peaks at 19 GB).
 - Presieve stops at 17 (measured: tables up to 167 gain nothing once the wheel turn is

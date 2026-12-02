@@ -106,8 +106,8 @@ uncommitted changes later committed as cc71d97; the `prime_sieve_engine_v5.so` h
 records is the one in cc71d97.
 
 The output folder is on the Windows drive, reached from WSL through `/mnt/h`, which is
-where a PrimeAtlas storage normally lives. The engine is chosen in the Generation settings
-(v4.1 is the default).
+where a PrimeAtlas storage normally lives. The engine is chosen in the Generation settings;
+these runs choose it through `PRIMEATLAS_SCANNER_VERSION`.
 
 ## What v5 changes
 
@@ -210,7 +210,7 @@ One window of width 10^10 (series C) covers the same numbers as 1000 windows of 
 
 It needs about 10 GB RAM with v5 (20 GB with v4.1) instead of 1.7 GB and is not faster than
 1000 windows of 10^7. What matters is the length of the contiguous range handled by one run,
-not the width of a window; the default of 1000 windows of 10^7 stays.
+not the width of a window; the default is 1000 windows of 10^7.
 
 ## Cost model
 

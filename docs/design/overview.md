@@ -1,8 +1,8 @@
 # PrimeAtlas design: overview
 
 Where to start reading the project. The file-by-file map is README `## Architecture`; decisions are in
-[`docs/adr/`](../adr/). This folder describes the parts, how they talk and what they keep, as they are
-now. It is updated in the same PR as the code it describes.
+[`docs/adr/`](../adr/). This folder describes the parts, how they talk and what they keep, in their
+current state; a code change updates the pages it affects.
 
 | Page | What it answers |
 |---|---|
@@ -26,7 +26,7 @@ library and not a server: one user, one machine, one storage folder at a time.
 
 ```
  Windows                                              WSL (Ubuntu)
- prime_atlas_v2.py ── PortalBrowserApp (tkinter) ──wsl.exe──> orchestrator_loop_v2.py ─> orchestrator_v3.py ─> prime_sieve_v6.py / v5_2 (.so)
+ prime_atlas_v2.py ── PortalBrowserApp (tkinter) ──wsl.exe──> orchestrator_loop_v2.py ─> orchestrator_v3.py ─> prime_sieve_v7_4.py / the chosen engine (.so)
         │                │                          │       constellation_finder_v2_3.py
         │                │                          │       ktuple_sieve_v2_2.py
         │                │ log tail (.generation_logs/), stop request files, exit code
