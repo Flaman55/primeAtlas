@@ -11,6 +11,8 @@ Spec:
   C. Atlas: every label text is rasterized once into one RGBA atlas; each label's uv
      rectangle lies inside [0, 1] and matches its pixel size (needs Pillow; skipped
      without it).
+  D. A no-break space (the pl notation's digit group separator) draws the same pixels
+     as a plain space (Pillow's built-in font has no glyph for it).
 
 Usage:
     python unitTests/test_world_labels.py
@@ -96,8 +98,23 @@ def section_c_atlas():
     check(none[0] is None and none[1] == [] and none[2] == [], "no labels give no atlas")
 
 
+def section_d_no_break_space():
+    print("\n--- D: no-break space ---")
+    from primeatlas.visualization.shared.hud_text import _PIL_AVAILABLE
+    from primeatlas.visualization.shared.world_labels import WorldLabel, build_label_atlas
+    if not _PIL_AVAILABLE:
+        print("skip: Pillow not installed")
+        return
+    for text in ("p=1\u00a0234", "40\u00a0945 copies x 1\u00a0234"):
+        nbsp = build_label_atlas([WorldLabel(0, 0, text, (1.0, 0.8, 0.2))], font_size=20)
+        plain = build_label_atlas([WorldLabel(0, 0, text.replace("\u00a0", " "), (1.0, 0.8, 0.2))],
+                                  font_size=20)
+        check(nbsp[0].shape == plain[0].shape and bool((nbsp[0] == plain[0]).all())
+              and nbsp[1] == plain[1], f"{text!r} draws the same pixels as with a plain space")
+
+
 if __name__ == "__main__":
-    for section in (section_a_lod, section_b_quads, section_c_atlas):
+    for section in (section_a_lod, section_b_quads, section_c_atlas, section_d_no_break_space):
         try:
             section()
         except Exception as e:  # noqa: BLE001

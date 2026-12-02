@@ -546,6 +546,17 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   pustego okna. Okno rysuje przez scenę, która rysuje też bez okna, co jest podstawą eksportu
   wideo.
 
+### +30 — Visualizations: numbers with spaces show no boxes
+
+- English: Fix: with the space notation (the Polish default), the visualization window drew
+  the space between digit groups as a box (N = 1▯202), in the on-canvas status text and in
+  the labels next to points; it is now a space. The tabs and the printed status line are
+  unchanged.
+- Polski: Poprawka: przy zapisie ze spacją (domyślnym dla polskiego) okno wizualizacji
+  rysowało odstęp między grupami cyfr jako prostokąt (N = 1▯202), w tekście stanu na
+  kanwie i w etykietach przy punktach; teraz jest to spacja. Zakładki i wypisywana linia
+  stanu się nie zmieniają.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs
