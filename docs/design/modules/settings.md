@@ -123,7 +123,7 @@ refuses, it writes the defaults over the fields. The ScrollPad width applies on 
 spin arrows and on leaving the field: Enter and the arrows refuse a red width, while leaving the
 field (`<FocusOut>`, which also fires on a tab or window switch) applies a usable width and
 leaves a red one as typed and unused, without a dialog. An empty field goes back to the saved
-value, as before. The ranges are the ones the setters clamp to: width 16 to 160
+value. The ranges are the ones the setters clamp to: width 16 to 160
 (`app_settings.SCROLL_PAD_WIDTH_MIN/MAX`), brightness and font size from `core/theme.py`.
 
 ## Parameters and texts

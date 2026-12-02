@@ -52,7 +52,7 @@ Each action first refuses a red number field it reads (`number_field.refuse_prob
 "already running" guard and before any other check, with exactly the fields it reads: Records
 Scan and Density Scan the floor from/to, Records PDF and CSV export the export pages from/to,
 the calculator's Compute the exponent and offset, Storage Search (button and Enter) the search
-number. An empty field behaves as before (no floor bound, offset 0, the "enter an integer"
+number. An empty field keeps its plain meaning (no floor bound, offset 0, the "enter an integer"
 search error). The minima are the lower bounds the actions check: the calculator's exponent and
 offset 0, the search number 0, the export pages 1, the floors 0. The floors stop at
 `QUICK_FLOOR_MAX` (35, the highest floor Generation fills), the search number at 10^36 - 1

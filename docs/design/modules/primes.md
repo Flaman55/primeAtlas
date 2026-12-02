@@ -51,7 +51,7 @@ default limit.
 Each action first refuses a red number field it reads (`number_field.refuse_problem`), after its
 "already running" guard: Prime numbers Search (button and Enter) the search number, Primality
 Check and Factorize N and the time limit, the primesieve calculator's Compute only the selected
-operation's fields (count lo/hi, nth n/start, next and prev x). An empty field behaves as before.
+operation's fields (count lo/hi, nth n/start, next and prev x). An empty field passes this check.
 The minima are the lower bounds the actions check: Primality N 2 and time limit 1, primesieve n 1
 and start 0, the search number 0. The search number stops at 10^36 - 1
 (`window_planning.QUICK_NUMBER_MAX`, the top of the highest floor Generation fills), and the floor

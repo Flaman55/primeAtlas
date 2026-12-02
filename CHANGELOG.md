@@ -583,6 +583,17 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   wcześniejszych wersji. Pomoc opcji --pass-counter mówi, co robi przebieg 0. Test pilnuje,
   by komentarze w tych folderach nie odwoływały się do dawnej poprawki. Działanie bez zmian.
 
+### +33 — README and design docs describe the current app
+
+- English: README, BENCHMARK.md and the design pages describe the app as it is now, in the
+  present tense, without dated notes or the story of earlier versions. Tab and button names
+  are the English ones, the Research tab lists its six sub-tabs and Settings its four
+  (Limits added), and the design pages name v7 as the default engine. No behaviour changes.
+- Polski: README, BENCHMARK.md i strony projektowe opisują aplikację taką, jaka jest teraz,
+  w czasie teraźniejszym, bez datowanych notatek i historii wcześniejszych wersji. Nazwy kart
+  i przycisków są angielskie, karta Badania wymienia swoje sześć podkart, a Ustawienia cztery
+  (doszły Limity), a strony projektowe podają v7 jako domyślny silnik. Działanie bez zmian.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

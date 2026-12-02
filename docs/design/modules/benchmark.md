@@ -183,7 +183,7 @@ Close stay under them at any height, and the window opens within the screen.
 Changes apply at once;
 the summary next to the Filter button and the PDF subtitle name the selection; the PDF tables
 and the tab's table list the kept runs (a floor with none is left out; nothing kept shows one
-explanatory row), rebuilt on every change. Session only, like the other chart toggles.
+explanatory row), rebuilt on every change.
 
 Its "Sieve measure" radio (`sieve_measure.py`, with an info tip) sets what the sieve chart and the
 PDF's sieve page measure: the engine's sieve phase (`sieve_seconds`, default), the sieve with
