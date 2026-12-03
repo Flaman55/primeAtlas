@@ -52,10 +52,10 @@ def _test_basic_multi_floor_load():
               f"load_archive(upto=30) across two floors returns every prime "
               f"<=30 in ascending order (got {list(result)!r})")
         # uint64, not int64 -- see to_prime_array's own doc-comment
-        # (shared/bigint.py): the fast path doubled its ceiling from int64's
-        # ~9.2e18 to uint64's ~1.8e19 by dropping the sign bit primes never
-        # used, since a real archive floor (10p25/10p27) needs every bit of
-        # headroom before falling back to the slow `object` path.
+        # (shared/bigint.py): the fast path takes uint64's ~1.8e19 ceiling,
+        # not int64's ~9.2e18 (primes never use the sign bit), since a real
+        # archive floor (10p25/10p27) needs every bit of headroom before
+        # falling back to the slow `object` path.
         check(result.dtype == np.uint64, "load_archive result is uint64")
 
         result_partial = load_archive(portal_dir, upto=20)
@@ -68,9 +68,8 @@ def _test_basic_multi_floor_load():
 
 
 def _test_gap_between_floors():
-    """The exact case the old blind floor+=1 loop handled inefficiently but
-    correctly, and the new list_floors()-based enumeration must ALSO handle
-    correctly (not just efficiently): floor 0 populated, floor 1 MISSING
+    """Floor enumeration (list_floors()) must skip a missing floor
+    correctly: floor 0 populated, floor 1 MISSING
     entirely (e.g. never generated), floor 2 populated."""
     from primeatlas.visualization.shared.sources import load_archive
 
@@ -90,8 +89,8 @@ def _test_gap_between_floors():
 
 
 def _test_batching_does_not_change_result():
-    """Batching load_archive's reads is an internal memory-shape change, not
-    a behavior change -- a tiny batch_files=1 (forces one file
+    """Batching load_archive's reads changes only the memory shape, never
+    the result -- a tiny batch_files=1 (forces one file
     per batch) must return the EXACT SAME array as a large batch_files that
     reads everything in one batch."""
     from primeatlas.visualization.shared.sources import load_archive
@@ -298,7 +297,7 @@ def _test_slide_chunk_size_defaults_to_max_load_count():
     build_renderer_argv's argv construction) by monkeypatching renderer.run
     to a no-op that just records the resolved `args`, and sys.argv to a
     fake invocation -- main() never reaches any GL/moderngl code before
-    calling run(args), so this is safe in this headless sandbox (same
+    calling run(args), so this is safe headless (same
     "no GL/glfw import until run()" guarantee this whole test file's own
     docstring already relies on)."""
     from primeatlas.visualization.shared import renderer
@@ -544,9 +543,8 @@ def _test_load_archive_before_high_floor_beyond_uint64():
 
 def _test_initial_n_for_source():
     """run() must open the ring view on the N the user actually asked for,
-    not on the last loaded prime.
-    Regression test for initial_n_for_source()'s extraction of that fix --
-    see that function's own docstring for the full bug description."""
+    not on the last loaded prime (initial_n_for_source(); see its own
+    docstring)."""
     from primeatlas.visualization.shared.range_data import initial_n_for_source
 
     primes = np.array([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37], dtype=np.int64)
@@ -565,8 +563,8 @@ def _test_initial_n_for_source():
     check(initial_n_for_source("archive", 37, primes) == 37,
           "source=archive with a prime --upto still returns --upto itself, not primes[-1]")
 
-    # synthetic: no real user-specified N (only --count) -- keeps the old
-    # primes[-1] behavior, since there is nothing else meaningful to open on.
+    # synthetic: no real user-specified N (only --count) -- opens on
+    # primes[-1], since there is nothing else meaningful to open on.
     check(initial_n_for_source("synthetic", 1000, primes) == int(primes[-1]),
           f"source=synthetic still opens on the last generated value (got "
           f"{initial_n_for_source('synthetic', 1000, primes)}, expected {int(primes[-1])})")

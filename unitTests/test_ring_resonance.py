@@ -102,8 +102,8 @@ def _test_resonance_events_in_range():
     # A floor-25-scale range-mode tick has active primes ~10**25 and (for a
     # long while) to_n only ~10**21 -- the smallest active prime already
     # exceeds to_n, so no resonance is possible ANYWHERE in the span; this
-    # must return [] WITHOUT ever attempting the old
-    # `np.zeros(to_n - from_n + 1, ...)` allocation, which raised
+    # must return [] WITHOUT allocating
+    # `np.zeros(to_n - from_n + 1, ...)`, which raises
     # "ValueError: Maximum allowed dimension exceeded" at this magnitude.
     huge_primes = np.array([12345678901234567890000023, 12345678901234567890000127], dtype=object)
     huge_to_n = 1234567890123456789009  # ~10**21, four orders of magnitude below the primes above
@@ -143,8 +143,8 @@ def _small_primes_upto(limit):
 
 
 def _test_resonance_scan_vectorized_matches_brute():
-    """The scan behind the ring-viz scrub-jump freeze (known bug #1: 4.4 s at
-    N=20M, blocking the GLFW loop so Esc/close could not be processed) must stay
+    """The scan behind the ring-viz scrub-jump (a slow scan blocks the GLFW
+    loop, so Esc/close cannot be processed) must stay
     exactly equal to the per-n brute force across every shape of input the
     renderer can pass: an offset from_n, from_n=0 (every p divides 0), active
     sets not starting at 2 (sliding window), object-dtype arrays, primes above
@@ -178,8 +178,8 @@ def _test_resonance_scan_vectorized_matches_brute():
 
 
 def _test_resonance_scan_large_n_is_fast():
-    """Known bug #1's own measurement: N=5M took 1.09 s, 20M 4.38 s -- all inside the
-    single-threaded GLFW loop. A 10M full backfill must now finish well under a second
+    """A per-n scan takes 1.09 s at N=5M and 4.38 s at 20M, all inside the
+    single-threaded GLFW loop. A 10M full backfill must finish well under a second
     (generous bound, the vectorized scan takes ~0.25 s here)."""
     from primeatlas.visualization.rings.ring.ring_resonance import resonance_events_in_range
     primes = _small_primes_upto(10_000_000)

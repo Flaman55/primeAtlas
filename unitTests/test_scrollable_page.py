@@ -22,8 +22,8 @@ A. ScrollablePage alone:
      and hiding it for ever; the content shrinking to another height then hides it.
 B. The app: every page uses it -- Primes (Storage, primesieve, Primality), Constellations
    (Storage, Calculator, Records), Research (five sub-tabs), Benchmark, About, the four
-   Settings sub-tabs, Generation and the visualization tabs; the three old copies of the
-   canvas/scrollbar code are gone; at 1050x680 each shown page has its scrollbar exactly
+   Settings sub-tabs, Generation and the visualization tabs; three listed modules hold no
+   canvas/scrollbar code of their own; at 1050x680 each shown page has its scrollbar exactly
    when its content is taller than the viewport, and the Benchmark page (three charts one
    under another) scrolls; in a short
    window the About page scrolls and keeps the NOTICE box at its natural height.

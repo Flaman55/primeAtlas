@@ -43,8 +43,8 @@ def check(condition, message):
 def _seed_floor(storage_path, base_exponent):
     """One UNPAGED pattern (k=3/v=1, small) and one PAGED pattern (k=2/v=1, migrated
     via the real migrate_hit_file_to_pages(), page_size small enough to force multiple
-    pages) -- so every assertion below distinguishes "did the paging fix regress the
-    common unpaged case" from "does the paging fix actually work"."""
+    pages) -- so every assertion below covers both the common unpaged case and the
+    paged one."""
     const_dir = os.path.join(storage_path, f"10p{base_exponent}", "constellations")
 
     unpaged_vdir = os.path.join(const_dir, "k3", "variant1")

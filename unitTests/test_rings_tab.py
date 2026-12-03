@@ -7,8 +7,8 @@ The RingsTab widget itself is exercised against a REAL local subprocess, not a
 mocked LocalLoggedRunner -- monkeypatching primeatlas.visualization.rings.rings_argv.RENDERER_SCRIPT to
 point at a tiny fixture script (written to a temp file) that just prints a couple
 of lines and exits 0 or 1, instead of the real primeatlas/visualization/shared/renderer.py
-(which imports moderngl/glfw and needs a real GPU/display -- neither exists in
-this sandbox, and isn't the point of this test anyway). This exercises the actual
+(which imports moderngl/glfw and needs a real GPU/display -- neither is the
+point of this test). This exercises the actual
 LocalLoggedRunner subprocess-launch + queue-drain + __exit__ handling end-to-end,
 which is exactly what LocalLoggedRunner's own docstring says it's meant to be
 testable against ("a trivial local command ... without any WSL install required").
@@ -16,11 +16,6 @@ No moderngl/glfw import ever happens on this path.
 
 Usage (Windows, real display):
     python unitTests\\test_rings_tab.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tkextract/usr/lib/python3.10:/tmp/tkextract/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tkextract/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_rings_tab.py
 """
 import os
 import sys
@@ -49,7 +44,7 @@ _LAUNCHED_ARGV = []
 
 
 def _patch_app_settings(app_settings):
-    """Neuters persistence so this test's many _on_open() calls (each now also writing
+    """Neuters persistence so this test's many _on_open() calls (each also writing
     ring_viz_params, see rings_tab.py's own doc-comment) never touch the real
     primeatlas/locales/app_settings.json -- same convention as every other tab test
     file's own _patch_app_settings (e.g. test_primes_tab.py).
@@ -64,8 +59,8 @@ def _patch_app_settings(app_settings):
 
 def _stub_app_update_check():
     """Settings > Updates starts a background `check_for_update()` (GitHub API / git
-    fetch) when the app is built. In this test that meant network access, and its worker
-    thread's self.after() raised "main thread is not in main loop" -- this test drives Tk
+    fetch) when the app is built. In this test that would mean network access, and its worker
+    thread's self.after() would raise "main thread is not in main loop" -- this test drives Tk
     with update() instead of mainloop(), and Tkinter only accepts calls from other threads
     while mainloop() runs. The check is unrelated to the Rings tab, so it is not started."""
     from primeatlas.settings.settings_tab import SettingsTab
@@ -105,10 +100,10 @@ def _pump(app, seconds):
 
 def _install_launch_recorder(rings_tab_module):
     """Records each renderer argv the moment RingsTab creates its LocalLoggedRunner.
-    Reading tab._runner.cmd AFTER _on_open() returned raced the fake renderer: under
-    heavy CPU load the process could exit and _on_open()'s own synchronous
-    _poll_queue() drain it -- resetting tab._runner to None -- before the test looked,
-    so these argv checks saw [] at random. Recording at construction time does not
+    Reading tab._runner.cmd AFTER _on_open() returns races the fake renderer: under
+    heavy CPU load the process can exit and _on_open()'s own synchronous
+    _poll_queue() drain it -- resetting tab._runner to None -- before the test looks,
+    leaving [] to check. Recording at construction time does not
     depend on how long the process lives."""
     real_runner = rings_tab_module.LocalLoggedRunner
 
@@ -129,9 +124,9 @@ def _open_and_capture(tab):
 
 def _pump_until_idle(app, tab, timeout=30.0):
     """Pumps Tk until the launched (fake) renderer has exited and its exit has been
-    drained (tab._runner back to None), then a short settle. Replaces a fixed 3 s wait,
-    which under CPU load (full suite, parallel runs) ended before a fake process had even
-    started up."""
+    drained (tab._runner back to None), then a short settle. A fixed wait is not enough:
+    under CPU load (full suite, parallel runs) a fake process may not even have started
+    up when it ends."""
     deadline = time.time() + timeout
     while tab._runner is not None and time.time() < deadline:
         app.update()
@@ -145,7 +140,7 @@ def _test_empty_storage_offer(app, tab, rings_tab_module, tmp_portal, shown):
     from empty (= 2), to = N; range: From/To. Generate hands (from, to) to the app's
     storage-fill offer; once that reports success the visualization starts by itself;
     failure only reports. Cancel launches nothing. Without an offer callable (or with
-    data in storage) Start launches directly as before."""
+    data in storage) Start launches directly."""
     import primeatlas.visualization.rings.rings_argv as rings_argv_module
     print("\n--- empty storage: offer to generate ---")
     rings_tab_module.find_highest_populated_floor = lambda portal: None
@@ -476,8 +471,8 @@ def main():
     _pump_until_idle(app, tab)
     os.remove(fake_ok_script3)
 
-    # Range mode with one field blank/invalid now fails LOUDLY (an error
-    # dialog, no launch at all) instead of falling back to sequential --
+    # Range mode with one field blank/invalid fails LOUDLY (an error
+    # dialog, no launch at all) and never falls back to sequential --
     # explicit mode means explicit validation.
     tab.load_range_from_entry.delete(0, "end")
     tab.load_range_from_entry.insert(0, "100")
@@ -755,8 +750,8 @@ def main():
           f"resume on the next Start/Resume click (got {tab.n_entry.get()!r})")
 
     # --- Reset: discards the resume state, even while a process is still
-    # running (Reset is only enabled while running, same as the old Stop
-    # button it replaced) -- but does NOT touch the N field's own contents;
+    # running (Reset is only enabled while running) -- but does NOT touch the
+    # N field's own contents;
     # unlocking fields on Reset is intentional, silently discarding what was
     # typed is not -- see _on_reset's own doc-comment in rings_tab.py.
     fake_hud_script2 = _write_fake_renderer(0)
@@ -788,7 +783,7 @@ def main():
     # own sys.stdin), not a mock -- same real-subprocess philosophy as the
     # rest of this file (see module docstring).
     # Deliberately sleeps a couple seconds AFTER printing RESUMED, rather than
-    # exiting right away -- otherwise, on a fast sandbox, the __exit__
+    # exiting right away -- otherwise, on a fast machine, the __exit__
     # sentinel can land in the SAME _poll_queue drain batch as the
     # RING_VIZ_RESUMED line (both process._read_loop and the OS process exit
     # can outrun a single _pump() window), which would make the "resumed but
@@ -866,8 +861,7 @@ def main():
     check(tab.status.get() == tab.T("rings.status_running"),
           f"status bar shows the running message after resume (got {tab.status.get()!r})")
     # Fields unlock only after Reset -- resuming is still not a fresh
-    # launch, so the fields stay LOCKED here, unlike the earlier
-    # (superseded) design where resume re-enabled them.
+    # launch, so the fields stay LOCKED here.
     check(str(tab.n_entry["state"]) == "disabled",
           f"N field STAYS locked after resume -- only Reset unlocks it "
           f"(got {tab.n_entry['state']!r})")

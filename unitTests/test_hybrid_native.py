@@ -1,4 +1,4 @@
-"""WSL test for native tuple filtering against the Phase-3 reference.
+"""WSL test for native tuple filtering against the Python reference (hybrid_reference.py).
 
 Build first:
     cd /mnt/h/PrimeAtlas_gpt/primeAtlas/prime_sieve

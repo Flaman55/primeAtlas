@@ -17,11 +17,6 @@ neutered before touching storage_path in a test like this.
 
 Usage (Windows, real display):
     python unitTests\\test_const_records_worker.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tkextract/usr/lib/python3.10:/tmp/tkextract/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tkextract/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_const_records_worker.py
 """
 import os
 import shutil
@@ -108,9 +103,8 @@ def main():
         check(any("info" == kind for kind, _a, _k in shown),
               f"a 'saved' confirmation was recorded via messagebox.showinfo (got: {shown})")
 
-        # --- real, determinate progress bar during export: replaces the old
-        # indeterminate spinner, which gave no genuine incremental progress feedback
-        # during a real, minutes-long export ---------------------------------------
+        # --- real, determinate progress bar during export: a minutes-long export
+        # shows incremental progress, not an indeterminate spinner --------------------
         import primeatlas.constellations.constellations_records_tab as const_records_tab_module
 
         collected = []

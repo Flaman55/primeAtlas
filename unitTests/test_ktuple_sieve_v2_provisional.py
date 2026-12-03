@@ -25,9 +25,6 @@ Covers three layers:
 
 Usage (Windows, real Python -- pure Python, no Tk/display dependency):
     python unitTests\\test_ktuple_sieve_v2_provisional.py
-
-Usage (this sandbox, headless):
-    python3 unitTests/test_ktuple_sieve_v2_provisional.py
 """
 import functools
 import os

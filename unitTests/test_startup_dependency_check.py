@@ -2,10 +2,10 @@
 test_startup_dependency_check.py -- covers startup_dependency_check.py (repo root), the
 pre-import check for native-Windows Python packages (numpy, moderngl, glfw, Pillow, sounddevice) that runs from
 prime_atlas_v2.py BEFORE `from primeatlas import ...` -- primeatlas/__init__.py itself pulls
-in numpy (via research/goldbach_window.py), so on a fresh machine without numpy the app
-used to die with a bare ImportError before any window was shown.
+in numpy (via research/goldbach_window.py), so on a fresh machine without numpy that import
+raises ImportError before any window is shown.
 
-Written against the intended behavior (spec first), not the implementation. Sections:
+Sections:
 
   A. Pure logic -- requirements parsing, import-name mapping, pip argv, missing detection,
      language resolution, locale strings.

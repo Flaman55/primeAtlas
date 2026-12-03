@@ -1,8 +1,8 @@
 """The HTML report's script is split into parts by function (primeatlas/benchmark/report_js/),
 which report_html.py joins into one script.
 
-Checks: every .js file of the folder is a listed part and every listed part exists; the old
-single report_chart.js is gone; no part is over MAX_PART_LINES; every top-level name is
+Checks: every .js file of the folder is a listed part and every listed part exists; no
+single report_chart.js exists; no part is over MAX_PART_LINES; every top-level name is
 defined in one part only; the joined script is one function wrapper with one "use strict"
 that no part repeats; a missing part fails the export instead of writing a partial script.
 Through node (skipped without it): each part parses on its own, and the joined script, run in

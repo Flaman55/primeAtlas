@@ -138,7 +138,7 @@ def main():
     check(any(number_format.decimal(71_556_448, 0) in e[4] for e in hover),
           "the 71 556 448 point's text has all its digits")
 
-    # 4: log axis unchanged.
+    # 4: log axis keeps the e notation.
     left, right, _ = draw(canvas, [big], [small], places1=0, places2=3, log_y=True)
     check(texts(left) == expected(y_scale([big], True), 0)
           and all("e" in s for s in texts(left)), f"log ticks stay 'NeM': {texts(left)}")
@@ -153,7 +153,7 @@ def main():
     want = [PAD_TOP + plot_h - zoomed.frac(v) * plot_h for v in zoomed.ticks()]
     check(all(abs(a - b) < 0.01 for a, b in zip(ys, want)), "zoomed ticks keep their places")
 
-    # 2: below a million the axis is exact, as before.
+    # 2: below a million the axis is exact.
     tiny = Series("v5", tag="v5", points=[(19, 12.5), (20, 640_000.0)], color="#1c5fa8", dashed=False)
     left, _right, _ = draw(canvas, [tiny], None, places1=1)
     check(texts(left) == [number_format.decimal(v, 1) for v in y_scale([tiny]).ticks()],

@@ -105,7 +105,7 @@ def _test_sliding_seek_runs_in_background_not_blocking_main_thread():
 
 
 def _test_sliding_seek_ignores_further_nav_input_while_in_flight():
-    """No true cancellation in v1 (see _start_pattern_seek's own
+    """No true cancellation (see _start_pattern_seek's own
     doc-comment) -- a second nav call arriving while a seek is already
     running must be a pure no-op, not start a second, concurrent thread
     (chunk_back/chunk_current/chunk_forward have no locking of their own).
@@ -320,11 +320,11 @@ def _test_sliding_seek_bump_and_scrub_not_found_leave_n_unchanged_async():
 
 
 def _test_sliding_seek_reset_during_flight_discards_stale_result():
-    """Regression coverage for `_seek_epoch` (see reset()'s own
+    """Coverage for `_seek_epoch` (see reset()'s own
     doc-comment): a background pattern seek started BEFORE reset() must
     not clobber the fresh post-reset state (n=1, playback stopped,
     viz_mode back to "rings") once it finally resolves -- even though the
-    search itself keeps running to completion in the background (v1 has
+    search itself keeps running to completion in the background (there is
     no true cancellation, see _start_pattern_seek's own doc-comment), its
     result must be silently discarded."""
     from primeatlas.visualization.shared import session as session_module
@@ -428,7 +428,7 @@ def _test_sliding_seek_exception_clears_seek_thread_not_wedged_forever():
     session.scrub_advance(is_right=True, ctrl_held=False, is_first_press=True)
     # This second seek is real and can resolve near-instantly (11,13 is
     # already a match within the already-loaded window, no chunk crossing
-    # needed) -- it may already be done by the time we get back here, so
+    # needed) -- it may already be done when scrub_advance() returns, so
     # only join IF a thread handle is still present rather than asserting
     # one always is (that would be a race, not a real property to test).
     if session._seek_thread is not None:
@@ -531,8 +531,8 @@ def _test_sliding_seek_fast_in_chunk_match_skips_recenter():
 
         session.scrub_advance(is_right=True, ctrl_held=False, is_first_press=True)
         # An in-chunk match can resolve near-instantly (no real I/O at
-        # all) -- the thread may already be done by the time we get back
-        # here, so only join IF a handle is still present (same race
+        # all) -- the thread may already be done when scrub_advance()
+        # returns, so only join IF a handle is still present (same race
         # avoidance as the exception-safety test's own "second seek" check).
         if session._seek_thread is not None:
             session._seek_thread.join(timeout=10)

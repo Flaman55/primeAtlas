@@ -3,7 +3,7 @@
 The header is compiled into a small driver with gcc and checked against exact integer
 arithmetic:
   - jump_gear_from(): the gear is on up to first = JUMP_FIRST_MAX = (2^128 - 1) // 30 and off
-    from JUMP_FIRST_MAX + 1 (30 first wraps u128 there; 2^126, the old limit, is off too), on
+    from JUMP_FIRST_MAX + 1 (30 first wraps u128 there; 2^126 is off too), on
     up to span = 2^48 and off above it, off at jump_from = 0; when on, the lowest q is
     max(jump_from, 2 span, first // 2^62 + 1);
   - jump_block_len(): never above Q // 60, at least 1, and unchanged where that cap does not

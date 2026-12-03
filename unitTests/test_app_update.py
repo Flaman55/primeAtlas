@@ -4,7 +4,7 @@ wired into Settings > Updates and PortalBrowserApp's startup hook: lock/access
 recovery, OS-verified lock release, and the GitHub-API-based check path (see
 app_update.py's module docstring).
 
-No real git repo, network, or GitHub remote anywhere in this sandbox -- every subprocess
+No real git repo, network, or GitHub remote in these tests -- every subprocess
 boundary is stubbed by monkeypatching the module's own _run_git(), same "thin, separately
 named, mockable" split env_setup.py's _run_windows() uses (see test_env_setup.py's own
 docstring for the precedent). _sleep() and _github_api_get() get the same treatment, so the
@@ -166,7 +166,7 @@ def section_a():
           f"{fetch_attempts['n']}")
 
     # --- reading local HEAD fails (should not normally happen, defensive path) -- this is
-    #     now checked before either the API or git-fetch path is even attempted ---
+    #     checked before either the API or git-fetch path is attempted ---
     au._run_git = make_stub([
         (lambda a: a[:2] == ["rev-parse", "--is-inside-work-tree"], (0, "true\n", "")),
         (lambda a: a == ["rev-parse", "HEAD"], (1, "", "fatal: bad revision 'HEAD'")),

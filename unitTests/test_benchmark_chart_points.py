@@ -2,7 +2,7 @@
 axis (primeatlas/benchmark/chart_points.py, benchmark.benchmark_series(), the "floor" filter
 dimension of chart_filter.py).
 
-Floor axis, last run: the old reduction (last row per floor and line). MIN/MAX: the lowest or
+Floor axis, last run: the last row per floor and line. MIN/MAX: the lowest or
 highest value of the group, ties to the later run. SELECTED: the selected run's group shows
 that run, every other group its last run; a selected run outside the kept rows changes
 nothing. ALL: every run its own point, in log order, repeated runs one above the other, the

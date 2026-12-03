@@ -3,13 +3,13 @@ test_benchmark_mode_controls.py -- the Generation tab's "Benchmark (no storage w
 checkbox, on the real tab (isolated app, no WSL).
 
 Checks: the checkbox sits next to Generate in every Quick-gen panel copy, and the advanced
-form no longer has a write-files checkbox (one control per role); checked means the shared
+form has no write-files checkbox (one control per role); checked means the shared
 write_files setting is off, in both directions and there-and-back; the choice is remembered
 under generation.loop.write_files, so an install that had files switched off opens in
 benchmark mode; it is disabled and shows checked while native primesieve mode is selected (a
 native run is always a benchmark) and usable again in another mode or with Native
 off; a run launched with it checked passes write_files 0 to the engine, unchecked 1; the
-label and its info text exist in English and Polish and the old "PGS2 files" wording is gone.
+label and its info text exist in English and Polish and no string says "PGS2 files".
 
 Usage (Windows, real display):
     python unitTests/test_benchmark_mode_controls.py

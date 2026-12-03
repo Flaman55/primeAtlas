@@ -5,8 +5,8 @@ temporary storage and REAL PGS2 window files (via prime_sieve_v1.write_prime_win
 mocking of the constellation engine itself.
 
 Companion to test_constellation_finder_engine.py (v1's own checkpoint/boundary/dedup
-tests, still valid against v2 unchanged since only the checkpoint's own read/write
-format and process_floor()'s window-selection logic changed) -- this file covers only
+tests, which hold for v2 too: v2 differs only in the checkpoint's read/write format
+and process_floor()'s window selection) -- this file covers only
 what v2 adds: resuming from a set of DONE RANGES instead of a single last-processed
 pointer.
 
@@ -21,9 +21,6 @@ exactly the hole and nothing else.
 
 Usage (Windows, real Python -- pure Python + numpy, no Tk/display dependency at all):
     python unitTests\\test_constellation_finder_v2_checkpoint.py
-
-Usage (this sandbox, headless -- no display needed for this file either):
-    python3 unitTests/test_constellation_finder_v2_checkpoint.py
 """
 import os
 import shutil

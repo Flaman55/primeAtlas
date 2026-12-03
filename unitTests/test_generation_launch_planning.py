@@ -5,17 +5,16 @@ _launch_direct_window_range, _try_fill_quick_gen_gap) exactly the way clicking G
 does, but with the actual subprocess launch stubbed out (_apply_primesieve_params_and_run
 /_apply_orchestrator_direct_params_and_run replaced with recorders) -- these three
 functions decide WHAT to generate and WHERE to write it; nothing downstream of that
-decision can be exercised in this sandbox (no libprimesieve.so.12, no WSL -- see
+decision runs here (no libprimesieve.so.12, no WSL -- see
 test_generation_window_arithmetic.py's own module docstring), but everything upstream of
-it -- the exact layer responsible for every historical Generation bug on record -- can be,
-and is, exercised for real here: real temp portal folder, real seeded window files, real
+it is exercised for real: real temp portal folder, real seeded window files, real
 method calls, only the final "start a subprocess" step swapped for a recorder.
 
 Companion to test_generation_window_arithmetic.py, which covers the lower-level pure
 functions (_round_range_to_window, _floor_window_count, _trim_existing_from_target_idx_
 range, etc.) these three methods are built out of; this file covers the methods
-themselves, including the three documented historical incidents each was written to fix
-(see each test section's own comment for which incident it targets) and the
+themselves, including the memory-bounded start, the floor boundary and the window-count
+budget (see each test section's own comment) and the
 engine-selection logic in _launch_direct_window_range (primesieve vs. orchestrator-direct,
 by PRIMESIEVE_MAX_STOP).
 
@@ -29,11 +28,6 @@ directly -- this suite drives them via app.generation_tab_widget.X instead of ap
 
 Usage (Windows, real display):
     python unitTests\\test_generation_launch_planning.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tkextract/extracted/usr/lib/python3.10:/tmp/tkextract/extracted/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tkextract/extracted/usr/lib/x86_64-linux-gnu:/tmp/tkextract/extracted/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_generation_launch_planning.py
 """
 import os
 import shutil
@@ -318,8 +312,8 @@ def _check_fill_gaps_reaches_every_gap(app_dynamic, gen, portal, recorder, W):
 class _LaunchRecorder:
     """Stands in for _apply_primesieve_params_and_run/_apply_orchestrator_direct_params_
     and_run -- records exactly what _launch_direct_window_range decided to launch instead
-    of actually starting a WslLoggedRunner subprocess (which needs a real WSL/engine this
-    sandbox doesn't have -- see this file's own module docstring)."""
+    of actually starting a WslLoggedRunner subprocess (which needs a real WSL/engine --
+    see this file's own module docstring)."""
 
     def __init__(self):
         self.calls = []  # list of (engine_name, base_exponent, target_idx_start, window_count_per_run)
@@ -365,7 +359,7 @@ def main():
         gen.quick_hybrid_main_cap_var.set("997")
         gen.quick_hybrid_filter_prime_count_var.set("11")
         gen._on_quick_generate_clicked()
-        # Preflight now runs in the background and increases the filter when needed.
+        # Preflight runs in the background and increases the filter when needed.
         import time
         from prime_sieve.hybrid_policy import parameters
         deadline = time.monotonic() + 10
@@ -380,9 +374,9 @@ def main():
         gen.quick_mode_var.set("floor")
 
         # =====================================================================
-        # BUG #1 -- MemoryError on floor 25: a starting point picked deep into an
-        # otherwise-empty floor used to backfill target_idx from 0, building a Python
-        # list with hundreds of quadrillions of entries. Floor 9 (base 10**9, holding
+        # Memory-bounded start: a starting point picked deep into an otherwise-empty
+        # floor must not backfill target_idx from 0 (a Python list with hundreds of
+        # quadrillions of entries -> MemoryError on floor 25). Floor 9 (base 10**9, holding
         # windows 0..899 -- see _floor_window_count(9)) is empty here; requesting a
         # literal starting point at window 500 must launch starting AT window 500, never
         # at 0. (NOTE: 10**9 + 500*W, not 10**8 + 500*W -- window index 500 does not fit
@@ -423,7 +417,7 @@ def main():
               f"the clamped plan still targets floor 7 (got {plan2.get('floor')!r})")
 
         # =====================================================================
-        # BUG #3 -- "1001 windows for a Width=1000 request" off-by-one: Floor mode's
+        # Window-count budget ("1001 windows for a Width=1000 request"): Floor mode's
         # Starting-point path treats its Width field as a WINDOW-COUNT BUDGET, not a
         # literal end -- rounding BOTH ends outward (the Range-mode behavior) silently
         # adds one extra window whenever the starting point isn't itself window-aligned.
@@ -432,7 +426,7 @@ def main():
         misaligned_start = 10 ** 8 + 3 * W + 12345  # not a multiple of W
         budget = 5
         naive_end = misaligned_start + budget * W
-        # Without the max_window_count cap: reproduces the historical off-by-one.
+        # Without the max_window_count cap: reproduces the off-by-one.
         plan3_uncapped = gen._quick_gen_plan_literal_range(misaligned_start, naive_end)
         check(plan3_uncapped.get("window_count_per_run") == budget + 1,
               f"DOCUMENTING the historical bug: omitting max_window_count on a "

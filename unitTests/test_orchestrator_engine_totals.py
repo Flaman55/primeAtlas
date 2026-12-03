@@ -7,7 +7,7 @@ run_batch() copies the scanner's stdout through unchanged and picks up its
 stdout, so parallel instances never see each other's report). run_orchestrator() logs that
 count when every batch reported one and the reported windows add up to the run; otherwise
 (a batch without the line, a low-floor run reporting floors, a stopped run) it counts the
-headers as before.
+headers.
 
 The scanner is a tiny script for run_batch() and a fake run_batch for run_orchestrator(),
 so no WSL or real engine is needed.

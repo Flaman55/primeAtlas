@@ -12,9 +12,6 @@ to confirm the incremental path and the full-rescan path agree on the same numbe
 
 Usage (Windows, real Python):
     python unitTests\\test_storage.py
-
-Usage (this sandbox, headless):
-    python3 unitTests/test_storage.py
 """
 import os
 import shutil
@@ -136,8 +133,7 @@ def _test_round_trip_bump_matches_full_rescan():
     known delta must land on the EXACT SAME total a full update_floor_totals_cache()
     rescan would have found by actually reading every file's header -- otherwise the fast
     incremental path and the manual verify path would disagree, which is exactly the kind
-    of silent drift the manual verify-totals safety net exists to catch, not something
-    this feature should be introducing on its own on the very first day."""
+    of silent drift the manual verify-totals safety net exists to catch."""
     from primeatlas.core import storage
     import prime_sieve_v1
     import window_sharding

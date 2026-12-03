@@ -53,7 +53,7 @@ def _set_entry(entry, value):
 
 def _tab_ceiling_checks(app, shown, tab, run, last, button, tree, names, module, sources,
                         cases):
-    """Criteria 9 and 10 on a Research tab: each case (field texts, locale key, needed,
+    """Ceilings on a Research tab: each case (field texts, locale key, needed,
     ceiling) is refused with that translated message on every source, before any storage
     read, twice in a row; Run is enabled again and the previous result, its rows and the
     field texts stay. A case whose field is past its maximum is refused by that field's own
@@ -402,7 +402,7 @@ def _run(tmp_portal, prime_sieve_v1, window_sharding):
           "a failed install does not clear the pending retry job (nothing was retried)")
 
 
-    # --- criteria 9 and 10: ceilings refuse at once, with the translated message -----
+    # --- ceilings refuse at once, with the translated message ------------------------
     import primeatlas.research.research_pi_approx_tab as pi_module
     names = {"source_var": "pi_source_var", "busy": "_pi_busy"}
     pi_calls = []

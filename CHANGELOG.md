@@ -618,6 +618,19 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   trybu linią dowodu. Angielskie teksty, w których zostały polskie słowa („magazyn”, nazwy
   kart i przycisków), używają angielskich.
 
+### +36 — Test comments describe the current code
+
+- English: Comments and docstrings in the tests (unitTests/) describe what each test checks,
+  in the present tense, without the story of earlier versions or references to numbered
+  criteria. Usage notes with paths from one build machine are removed, and the remaining
+  references point to functions and files that exist. The comment check now covers
+  unitTests/ too. No behaviour changes.
+- Polski: Komentarze i docstringi w testach (unitTests/) opisują, co sprawdza każdy test,
+  w czasie teraźniejszym, bez historii wcześniejszych wersji i odwołań do numerów kryteriów.
+  Usunięte są instrukcje uruchomienia ze ścieżkami z jednej maszyny, a pozostałe odwołania
+  wskazują istniejące funkcje i pliki. Test komentarzy obejmuje teraz także unitTests/.
+  Działanie bez zmian.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

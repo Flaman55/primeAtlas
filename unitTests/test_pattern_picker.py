@@ -104,7 +104,7 @@ def main():
     root.update()
     check(picker.pattern()["id"] == 2 and len(seen) == 1 and seen[0]["id"] == 2, "variant -> id 2")
 
-    # Info line: tracked and untracked patterns, same texts the Calculator showed.
+    # Info line: tracked and untracked patterns, the const_calc texts.
     tracked = pattern_catalog_v1.patterns_for_k(7)[0]
     check(pattern_info(T, tracked) == T("const_calc.pattern_info", offsets="0, 2, 6, 8, 12, 18, 20",
                                         record_digits=tracked["record_digits"],
@@ -118,7 +118,7 @@ def main():
 
     root.destroy()
 
-    # The three users hold the one control (no copy of the cascade left behind).
+    # The three users hold the one control (none builds its own copy of the cascade).
     for module in ("primeatlas.constellations.constellations_calc_tab",
                    "primeatlas.generation.ktuple_section",
                    "primeatlas.visualization.rings.pattern_source"):

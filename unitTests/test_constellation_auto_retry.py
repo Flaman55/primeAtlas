@@ -1,5 +1,5 @@
 """
-test_constellation_auto_retry.py -- tests for the floor-25-scale fix, spread across
+test_constellation_auto_retry.py -- tests for long-floor constellation runs, spread across
 primeatlas/generation/engine_argv.py (read_constellation_checkpoint, build_constellation_finder_
 argv's own max_windows) and primeatlas/generation/constellation_section.py (GenerationTab._maybe_auto_
 retry_constellation, _maybe_continue_constellation_batch, _scan_const_chunk_for_batch_
@@ -9,10 +9,9 @@ test_constellation_finder_engine.py -- this file is specifically the GUI-side wi
 around it.
 
 Background: running constellation_finder_v2_3.py against floor 25 (545,000 source
-windows) makes the WSL wrapper process die silently partway through a run -- no
+windows) can make the WSL wrapper process die silently partway through a run -- no
 Python traceback, no exit code written (see WslLoggedRunner's own docstring for
-this exact failure shape), confirmed on a SECOND run to die with literally zero
-progress each time. Two complementary fixes:
+this exact failure shape). Two complementary mechanisms handle it:
 
   1. REACTIVE: since constellation_finder_v2_3.py's own process_floor() writes
      CHECKPOINT.txt after every successfully processed window, a bare relaunch of the
@@ -127,8 +126,8 @@ def _test_auto_retry_gives_up_with_zero_progress():
 
 
 def _test_auto_retry_relaunches_on_real_progress():
-    """A relaunch that DID make forward progress (checkpoint advanced) is exactly the
-    floor-25 scenario this fix targets: schedule a relaunch of the identical command."""
+    """A relaunch that DID make forward progress (checkpoint advanced) is the floor-25
+    crash case: schedule a relaunch of the identical command."""
     tmp = tempfile.mkdtemp(prefix="primeatlas_const_retry_test_")
     try:
         app = _build_app(tmp)
@@ -303,9 +302,9 @@ def _test_graceful_stop_writes_sentinel_and_cleans_up():
 def _test_graceful_stop_falls_back_to_hard_kill_after_grace_period():
     """If the process is still running once the grace period elapses (stuck somewhere
     that never reaches process_floor()'s own loop-top stop check -- e.g. the WSL/DrvFs
-    degradation the whole floor-25 fix exists to work around), the ORIGINAL hard
-    terminate()+pkill must still fire: this feature must never turn Stop into a button
-    that can silently do nothing forever."""
+    degradation the batching works around), the hard terminate()+pkill must still
+    fire: the graceful stop must never turn Stop into a button that can silently do
+    nothing forever."""
     tmp = tempfile.mkdtemp(prefix="primeatlas_const_retry_test_")
     try:
         app = _build_app(tmp)

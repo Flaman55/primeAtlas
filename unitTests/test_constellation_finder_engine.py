@@ -37,9 +37,6 @@ Every check() states the specific expected vs. actual value.
 
 Usage (Windows, real Python -- pure Python + numpy, no Tk/display dependency at all):
     python unitTests\\test_constellation_finder_engine.py
-
-Usage (this sandbox, headless -- no display needed for this file either):
-    python3 unitTests/test_constellation_finder_engine.py
 """
 import os
 import shutil
@@ -75,8 +72,8 @@ def main():
         def _write_window(floor, name, primes):
             # source_primes/ is sharded into shard_NNNNN subfolders (see
             # window_sharding.py) -- constellation_finder_v1.list_source_
-            # windows() now walks those via list_sharded_files() rather than a flat
-            # os.listdir(), so fixtures must be placed the same way real writers do.
+            # windows() walks those via list_sharded_files(), so fixtures must be
+            # placed the same way real writers do.
             # Any valid shard placement works for a test this small; shard_00000
             # (window_index=0) is simplest and matches how a real low floor writes.
             source_dir = os.path.join(tmp_portal, f"10p{floor}", "source_primes")
@@ -93,7 +90,7 @@ def main():
             return prime_sieve_v1.read_prime_window(path)
 
         # =====================================================================
-        # BUG-TARGET #1 -- within-floor peek-ahead: floor 20 gets two windows; the
+        # Within-floor peek-ahead: floor 20 gets two windows; the
         # only k=2 (twin, offsets [0,2]) hit straddles the window boundary (200 is the
         # last value of window A, 202 is the FIRST value of window B).
         # =====================================================================
@@ -142,7 +139,7 @@ def main():
               f"disturbing it (got hits={hits_k2_f20_third!r}, expected [200, 500])")
 
         # =====================================================================
-        # BUG-TARGET #2 -- the floor-boundary-crossing fix. Floor 3
+        # Floor-boundary crossing: floor 3
         # ([1000, 10000)) gets one window whose last value (9998) is close enough to the
         # floor boundary (10000) that a k=2 pattern's tail (9998+2=10000) could only be
         # found by looking into floor 4's own first window -- something ONLY
@@ -201,7 +198,7 @@ def main():
               "no boundary-spanning hit is possible here, so none should be recorded")
 
         # =====================================================================
-        # BUG-TARGET #3 -- re-scan safety: resetting floor 20's checkpoint
+        # Re-scan safety: resetting floor 20's checkpoint
         # to force a full re-scan of already-processed windows (simulating a regressed/
         # copied-in checkpoint) must NOT crash on append_prime_window()'s strict-
         # increase assertion, and must NOT double the recorded hit count.
@@ -226,7 +223,7 @@ def main():
               f"[200, 200, 500, 500])")
 
         # =====================================================================
-        # max_windows batching (floor-25-scale fix): a floor with 4
+        # max_windows batching: a floor with 4
         # windows, processed 2-at-a-time, must resume correctly across calls and only
         # run the boundary check once truly caught up -- see process_floor()'s own
         # docstring on why this exists (WSL dying mid-run on a floor with hundreds of

@@ -57,8 +57,8 @@ def main():
     sec = sections(text)
     setup = sec.get("setup", "")
 
-    # A mangled "\a"/"\b"/"\v" escape once turned {sys}\attrib.exe into {sys}<BEL>ttrib.exe --
-    # it still compiled, and the uninstaller's attrib call silently did nothing.
+    # A mangled "\a"/"\b"/"\v" escape turns {sys}\attrib.exe into {sys}<BEL>ttrib.exe --
+    # it still compiles, and the uninstaller's attrib call silently does nothing.
     control = [hex(ord(c)) for c in text if ord(c) < 32 and c not in "\r\n\t"]
     check(not control, f"no control characters in the script (found {control})")
 
@@ -101,9 +101,8 @@ def main():
     check("python.org/ftp/python/" in text and "git-for-windows/git/releases/download/" in text,
           "pinned sources are python.org and the official git-for-windows releases")
     code_lower = sec.get("code", "").lower()
-    # Windows Defender flagged the first (downloader) build as Trojan:Win32/Bearfoos.B!ml --
-    # an ML heuristic that keys on "new unsigned exe downloads files and runs a hidden
-    # cmd.exe". The offline build removes both behaviors.
+    # Windows Defender's ML heuristic Trojan:Win32/Bearfoos.B!ml keys on "new unsigned exe
+    # downloads files and runs a hidden cmd.exe"; the offline build does neither.
     check("createdownloadpage" not in code_lower and "downloadtemporaryfile" not in code_lower,
           "no download code in the installer itself (Python and MinGit are bundled)")
     check("{cmd}" not in code_lower and "cmd.exe" not in code_lower,

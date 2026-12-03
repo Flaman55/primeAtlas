@@ -11,8 +11,8 @@ B. HTML, SVG and PDF draw only the lines the tab shows: a chart without a visibl
    without a chart is left out with its heading; a hidden line is absent from the legend
    and from the page's data (on the width axis only its hidden floor); with no chart left
    the HTML has no chart section and no chart link, the PDF starts its tables under the
-   title, and an SVG export writes nothing and the tab says so. With nothing hidden the
-   export is as before.
+   title, and an SVG export writes nothing and the tab says so. With nothing hidden every
+   chart that has points is exported with all its lines.
 C. The page script: a chart shows when the page's filter leaves it a point and hides when it
    leaves none; hiding the last line by its legend keeps the chart and its legend; a page
    with no chart builds only its filter controls.

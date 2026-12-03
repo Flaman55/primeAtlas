@@ -1,7 +1,6 @@
 """
-test_gen_progress_bar_engine_gating.py -- regression test for disabling the shared
-bottom progress bar for engines that don't print granular progress to stdout
-(primesieve/cudasieve mode).
+test_gen_progress_bar_engine_gating.py -- the shared bottom progress bar stays off for
+engines that don't print granular progress to stdout (primesieve/cudasieve mode).
 
 primesieve mode (prime_sieve_primesieve.py) and cudasieve mode (prime_sieve_cudasieve.py)
 both do ONE blocking call with no per-batch reporting, so the only line of theirs that
@@ -21,11 +20,6 @@ future accidental regex/format drift the same way a mock never would.
 
 Usage (Windows, real display):
     python unitTests\\test_gen_progress_bar_engine_gating.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tmp_tk/usr/lib/python3.10:/tmp/tmp_tk/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tmp_tk/usr/lib/x86_64-linux-gnu:/tmp/tmp_tk/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_gen_progress_bar_engine_gating.py
 """
 import os
 import shutil

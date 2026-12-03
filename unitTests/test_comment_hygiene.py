@@ -22,7 +22,8 @@ _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 _REPO_ROOT = os.path.dirname(_SCRIPT_DIR)
 
 SCANNED_FOLDERS = ("prime_sieve", "constellation", "primeatlas", "installer", "tests",
-                   "prime_atlas_v1.py", "prime_atlas_v2.py", "startup_dependency_check.py")
+                   "unitTests", "prime_atlas_v1.py", "prime_atlas_v2.py",
+                   "startup_dependency_check.py")
 """The folders and top-level files whose comments are written in the present tense."""
 
 STORY_PHRASE = re.compile(r"\b(the|this) fix\b", re.IGNORECASE)

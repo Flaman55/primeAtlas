@@ -22,9 +22,6 @@ Two levels covered:
 
 Usage (Windows, real Python -- no Tk/display dependency):
     python unitTests\\test_constellation_finder_v2_automigration.py
-
-Usage (this sandbox, headless):
-    python3 unitTests/test_constellation_finder_v2_automigration.py
 """
 import os
 import shutil

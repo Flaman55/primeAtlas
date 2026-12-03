@@ -10,7 +10,7 @@ C. Settings tab: the six logs (restore, full backup, storage integrate, libs, pr
    CUDASieve) are visible consoles with Clear/detach/grip; their log methods write into
    every mirror, Clear empties every mirror.
 D. Source: the Settings tab (settings_tab.py and its *_section.py mixins) builds no bare
-   ScrolledText log any more (only the license text in the CUDASieve consent dialog).
+   ScrolledText log (only the license text in the CUDASieve consent dialog).
 E. HeightGrip on value lists: Listbox and Treeview targets, several targets at once, a
    callable target (a widget rebuilt later), clamping, on_change on release.
 F. Height bars are grips everywhere: the Generation tab and the Records table tab build

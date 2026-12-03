@@ -164,8 +164,7 @@ def section_c():
     # like the sections above do would silently fall back to the REAL time.sleep for every
     # case after the first, since nothing re-arms it before the next call. That would still
     # look like it "worked" (the retries would just really wait a few seconds instead of
-    # being instant) while quietly recording nothing into `sleeps`, which is exactly the
-    # bug this comment is here to prevent reintroducing.
+    # being instant) while quietly recording nothing into `sleeps`.
     orig_run_git = au._run_git
     orig_sleep = au._sleep
     orig_release = au._release_all_locks

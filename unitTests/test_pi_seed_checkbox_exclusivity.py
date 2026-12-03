@@ -1,5 +1,5 @@
 """
-test_pi_seed_checkbox_exclusivity.py -- GUI regression test for the mutual-exclusion fix
+test_pi_seed_checkbox_exclusivity.py -- GUI test of the mutual exclusion
 between the Generation tab's two "how to compute pi(L_final)" checkboxes:
 self._loop_count_sieving_var (sieve pi(L_final) from zero) and self._loop_use_pi_seed_var
 (seed from a known value) are ALTERNATIVES, not an independent
@@ -15,11 +15,6 @@ the way test_pi_seed.py's _seed_from_known_pi()/count_sieving_primes_cached() te
 
 Usage (Windows, real display):
     python unitTests\\test_pi_seed_checkbox_exclusivity.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tmp_tk/usr/lib/python3.10:/tmp/tmp_tk/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tmp_tk/usr/lib/x86_64-linux-gnu:/tmp/tmp_tk/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_pi_seed_checkbox_exclusivity.py
 """
 import os
 import shutil

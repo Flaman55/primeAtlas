@@ -1,25 +1,23 @@
 """
-test_cudasieve_integration.py -- covers the `cudasieve-v2` branch's GPU-engine port
-(tasks #457-464): the engine file's window_sharding integration, engine_argv.py's argv
+test_cudasieve_integration.py -- covers the cudasieve GPU engine
+(prime_sieve_cudasieve.py): the engine file's window_sharding integration, engine_argv.py's argv
 builders, window_planning.py's constants, wsl_blocking.py's Popen()+poll()-loop WSL launcher (run_cudasieve_wsl_blocking),
 AppSettings' cudasieve_status cache, GenerationTab's cudasieve Quick-gen mode, and
 SettingsTab's cudasieve installer state machine.
 
 Six independent sections, each runnable on its own logic (no real WSL, no real CUDASieve
-binary, no CUDA hardware anywhere in this sandbox -- every WSL-launching or subprocess
+binary, no CUDA hardware needed -- every WSL-launching or subprocess
 boundary is stubbed with a recorder/fake, same approach test_generation_launch_planning.py
 uses for _apply_primesieve_params_and_run/_apply_orchestrator_direct_params_and_run):
 
   A. engine_argv.py/window_planning.py -- pure argv builders + constants (no I/O at all)
-  B. wsl_blocking.py -- run_cudasieve_wsl_blocking's Popen()+poll() timeout loop, the exact
-     fix for the real Windows subprocess.run(timeout=...) hang documented in that
-     function's own docstring -- verifies wait()/communicate() are NEVER called (that is
-     precisely the historical bug) and that the timeout path actually returns instead of
-     hanging.
+  B. wsl_blocking.py -- run_cudasieve_wsl_blocking's Popen()+poll() timeout loop, which
+     avoids the Windows subprocess.run(timeout=...) hang documented in that function's
+     own docstring -- verifies wait()/communicate() (the untimed calls that hang) are
+     NEVER called and that the timeout path actually returns instead of hanging.
   C. app_settings.py -- AppSettings.cudasieve_status get/set persistence round-trip
-  D. prime_sieve/prime_sieve_cudasieve.py -- window_sharding.py integration (the one real
-     interface-drift fix this port needed, since window sharding landed after the old
-     `cudasieve` branch forked): multi-window sharded write, low-floor sharded write,
+  D. prime_sieve/prime_sieve_cudasieve.py -- window_sharding.py integration: multi-window
+     sharded write, low-floor sharded write,
      count-only mode, and benchmark_log.csv schema parity with every other engine.
   E. GenerationTab -- cudasieve Quick-gen mode: mode-switch frame raise, Auto-from
      clamp/compute, full _on_quick_generate_clicked dispatch (below-min/beyond-ceiling
@@ -36,13 +34,8 @@ test_generation_launch_planning.py.
 Usage (Windows, real display):
     python unitTests\\test_cudasieve_integration.py
 
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tmp_tk/usr/lib/python3.10:/tmp/tmp_tk/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tmp_tk/usr/lib/x86_64-linux-gnu:/tmp/tmp_tk/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_cudasieve_integration.py
-
 Sections A-D need no display at all (pure logic / temp-file I/O); E-F build the real Tk
-app and therefore need the Xvfb invocation above.
+app and therefore need a display (on Linux: Xvfb).
 """
 import csv
 import json
@@ -125,8 +118,8 @@ def section_a():
 
 class _FakePopen:
     """Stands in for subprocess.Popen -- records whether wait()/communicate() were ever
-    called (the exact untimed fallback call that caused the real Windows hang this
-    function's own docstring documents) and lets the test script the poll() sequence."""
+    called (the untimed calls that hang on Windows, as this function's own docstring
+    documents) and lets the test script the poll() sequence."""
 
     instances = []
 
@@ -480,7 +473,7 @@ def section_d():
 
 class _FakeWslLoggedRunner:
     """Stands in for WslLoggedRunner -- records constructor args and start() calls instead
-    of launching a real WSL subprocess (no WSL exists in this sandbox)."""
+    of launching a real WSL subprocess (the test needs no WSL)."""
 
     instances = []
 
@@ -607,9 +600,7 @@ def section_e():
         recorder_calls.clear()
         error_calls.clear()
         # 10**15 is comfortably above CUDASIEVE_MIN_PRINTABLE_TOP (2**40 ~= 1.0995e12)
-        # and comfortably below CUDASIEVE_MAX_STOP (2**64-1 ~= 1.8447e19) -- floor 41
-        # used in an earlier draft of this test was itself beyond the uint64 ceiling,
-        # which is exactly the rejection this section tests separately above.
+        # and comfortably below CUDASIEVE_MAX_STOP (2**64-1 ~= 1.8447e19).
         start = 10 ** 15
         gen.quick_cudasieve_from_var.set(str(start))
         gen.quick_cudasieve_width_var.set("2")

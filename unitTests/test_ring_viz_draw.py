@@ -32,11 +32,10 @@ def check(condition, message):
 # build_vertex_data's window-highlight-color blending and hud_lines_for_n's
 # HUD text -- both pure numpy/Python, no moderngl/glfw
 # import (the module only imports those inside run(), which none of these
-# tests call), so they're fully exercisable in this headless sandbox.
+# tests call), so they run headless.
 # Cross-checked against ring_geometry's own already-tested functions
 # directly, not hand-picked expected values -- see test_ring_geometry.py's
-# own docstring note about why (an earlier hand-derived-expectation mistake
-# in that file, caught and fixed the same way).
+# own docstring note about why.
 # ---------------------------------------------------------------------------
 
 def _test_build_vertex_data_no_windows_matches_old_behavior():
@@ -100,9 +99,9 @@ def _test_build_vertex_data_track_primes_white_dot():
     DOT can blend into the sea of same-colored window-member dots. The
     tracked ring's POINT (not its separate outline circle, which stays
     the window's own color -- see build_tracked_outline_draws/
-    tracked_outline_color, unchanged by this) should be plain white so it's
+    tracked_outline_color) should be plain white so it's
     instantly identifiable regardless of the window color around it. Covers
-    the new `track_primes` param build_vertex_data now takes."""
+    build_vertex_data's `track_primes` param."""
     from primeatlas.visualization.rings.ring.ring_draw import build_vertex_data
     from primeatlas.visualization.rings.ring.ring_window_colors import compute_highlight_colors
 
@@ -133,8 +132,8 @@ def _test_build_vertex_data_track_primes_white_dot():
                   f"non-tracked ring prime={p} keeps its normal window-highlight color, "
                   f"unaffected by the other ring's white override (got {data[i, 2:5]})")
 
-    # track_primes=() (the default) reproduces the exact prior behavior --
-    # no white anywhere, identical to the plain Bertrand-highlight test above.
+    # track_primes=() (the default) gives no white anywhere, identical to the
+    # plain Bertrand-highlight test above.
     data_no_track, _count2, _pos2 = build_vertex_data(primes, n, max_radius, enabled_ids={"bertrand"})
     check(not np.allclose(data_no_track[idx23, 2:5], (1.0, 1.0, 1.0), atol=1e-6),
           "with no track_primes given (the default), ring 23 is NOT forced white -- it just "
@@ -329,12 +328,11 @@ def _test_hud_lines_for_n():
 
 
 def _test_zoom_to_point():
-    """Regression test for zoom_to_point()'s fix -- see that function's own
-    docstring for the full
-    before/after bug description (old on_scroll only multiplied zoom, never
-    adjusted pan, so every zoom anchored on the ring field's mathematical
-    center instead of the cursor -- zooming in on a panned-to tail raced
-    back toward the center, zooming out flew the view away entirely)."""
+    """zoom_to_point() keeps the world point under the cursor fixed: a zoom
+    that only multiplies zoom without adjusting pan anchors on the ring
+    field's mathematical center instead of the cursor (zooming in on a
+    panned-to tail races back toward the center, zooming out flies the view
+    away) -- see that function's own docstring."""
     from primeatlas.visualization.shared.draw_primitives import zoom_to_point
 
     # Core invariant: whatever world-space point sits under `cursor` before
@@ -368,11 +366,10 @@ def _test_zoom_to_point():
               f"world=({world_x},{world_y}) maps to screen=({screen_after_x},{screen_after_y}) "
               f"after zoom, expected ({cx},{cy}))")
 
-    # Regression check for the OLD (buggy) behavior specifically: with the
-    # bug, new_pan == old_pan always (pan never adjusted) -- confirm the fix
-    # actually changes pan whenever the cursor isn't exactly at world (0,0)'s
-    # current screen position (the one case where old and new coincidentally
-    # agree, since that point's own zoom-anchor never needed correcting).
+    # Pan changes whenever the cursor isn't exactly at world (0,0)'s current
+    # screen position (the one case where a zoom without pan correction
+    # coincidentally agrees, since that point's own zoom-anchor never needs
+    # correcting).
     old_zoom, old_pan, cursor, viewport, factor = 1.0, (400.0, 300.0), (700.0, 550.0), (800.0, 600.0), 1.1
     _new_zoom, new_pan = zoom_to_point(old_zoom, old_pan, cursor, viewport, factor)
     check(new_pan != old_pan,
@@ -478,9 +475,8 @@ def _test_filter_active_tracked():
 
 
 def _test_hud_lines_for_n_tracked_state():
-    """hud_lines_for_n's tracked_state param (renamed/extended from an
-    earlier tracked_active -- see hud_lines_for_n's own doc-comment): None
-    means no lines at all, a
+    """hud_lines_for_n's tracked_state param (see hud_lines_for_n's own
+    doc-comment): None means no lines at all, a
     too_large dict produces the single overflow line, and a real state dict
     produces the full tracked/LCM/phase/to-resonance block, using format_big
     for the numeric values."""
@@ -601,15 +597,12 @@ def _test_format_big():
     formatted_neg = format_big(-big, digit_threshold=15)
     check(formatted_neg.startswith("-1.234"), f"sign preserved past the threshold too (got {formatted_neg!r})")
 
-    # format_big(LCM of ~500 real archive-floor-25-scale tracked primes)
-    # crashed with "ValueError: Exceeds the limit (4300 digits) for integer
-    # string conversion" -- Python 3.11+'s int-to-str safety limit fired
-    # inside format_big's OWN str(value) call, before its truncation logic
-    # ever ran. This reproduces that exact class of value (well past 4300
-    # digits) and confirms format_big itself no longer ever calls str() on
-    # the full value. 12,000 nines is comfortably past Python's default
-    # sys.get_int_max_str_digits() (4300) -- str(huge) alone would raise
-    # here on an unpatched format_big.
+    # format_big(LCM of ~500 real archive-floor-25-scale tracked primes):
+    # Python 3.11+'s int-to-str safety limit raises "ValueError: Exceeds the
+    # limit (4300 digits) for integer string conversion" on str() of the full
+    # value, so format_big must never call str() on it before truncating.
+    # 12,000 nines is comfortably past Python's default
+    # sys.get_int_max_str_digits() (4300) -- str(huge) alone would raise here.
     huge = 10 ** 12_000 - 1  # 12,000 nines -- built via arithmetic, not int("9"*12000),
     # since str->int parsing hits the exact same Python 3.11+ digit limit this test exists to guard against
     formatted_huge = format_big(huge)
@@ -633,7 +626,7 @@ def _test_format_big():
 # ---------------------------------------------------------------------------
 # Tracked-ring outline circles, center marker, flash overlays. Only the PURE
 # GEOMETRY/COLOR/DECAY math is tested here -- the actual GL draw calls in
-# run() need a real GPU/display this sandbox does not have, same split as
+# run() need a real GPU/display, same split as
 # every other GL-adjacent piece in this file.
 # ---------------------------------------------------------------------------
 
@@ -687,9 +680,9 @@ def _test_tracked_outline_color():
     check(gray == (180 / 255.0, 180 / 255.0, 180 / 255.0, 0.5),
           f"not matched -> flat gray regardless of the color that would have been used (got {gray!r})")
 
-    # Exactly ONE window family enabled and matched -- used to fall back to
-    # gray (activeWindowCount > 1 was required); now gets that single
-    # family's own color, same as the HUD label does.
+    # Exactly ONE window family enabled and matched -> that single
+    # family's own color, same as the HUD label does (no
+    # activeWindowCount > 1 requirement).
     colored_single_window = tracked_outline_color(True, (255.0, 51.0, 204.0))
     check(colored_single_window == (1.0, 51 / 255.0, 204 / 255.0, 0.5),
           f"matched with only a single window family active now gets that family's "
@@ -702,7 +695,7 @@ def _test_tracked_outline_color():
 
 def _test_resolve_effective_track_primes():
     """resolve_effective_track_primes's own docstring: window anchors and a
-    manual track_primes list are now shown TOGETHER
+    manual track_primes list are shown TOGETHER
     (union) whenever any family is on, else auto-orbit's current pick, else
     the plain track_primes fallback."""
     from primeatlas.visualization.rings.ring.ring_draw import resolve_effective_track_primes
@@ -725,8 +718,8 @@ def _test_resolve_effective_track_primes():
           f"an overlapping prime is not duplicated (got {result_overlap!r})")
 
     # A window family on but not yet resolved to any anchor -> the manual
-    # track_primes list still shows (regression case: a window being on
-    # used to hide manually-tracked rings entirely).
+    # track_primes list still shows (a window being on never hides
+    # manually-tracked rings).
     result_empty_anchor = resolve_effective_track_primes(
         window_anchors=[], enabled_ids={"generalLaw"},
         auto_orbit=True, orbit_current_prime=7, track_primes=[2, 3])
@@ -768,8 +761,8 @@ def _test_build_tracked_outline_draws():
     """build_tracked_outline_draws -- one (radius, rgba) tuple per
     tracked-and-active ring, using compute_tracked_colors under the hood,
     matching tracked_outline_color's own gating rules (matched -> colored,
-    unmatched/no-window -> gray; see that function's own doc-comment for
-    the change dropping the old ">1 window family" requirement)."""
+    unmatched/no-window -> gray, with no ">1 window family" requirement;
+    see that function's own doc-comment)."""
     from primeatlas.visualization.rings.ring.ring_draw import build_tracked_outline_draws
     from primeatlas.visualization.rings.ring.ring_geometry import ring_positions
     from primeatlas.visualization.rings.ring.ring_window_anchors import bertrand_anchor_at
@@ -800,9 +793,9 @@ def _test_build_tracked_outline_draws():
     # Exactly ONE window family enabled: the tracked prime that IS that
     # family's own anchor must get
     # its full solid color end-to-end through build_tracked_outline_draws,
-    # not gray -- this is the real regression case (tracked_outline_color's
-    # own unit test covers the same rule in isolation; this covers the
-    # whole pipeline that used to silently re-introduce activeWindowCount).
+    # not gray -- tracked_outline_color's own unit test covers the same
+    # rule in isolation; this covers the whole pipeline, which must not
+    # re-introduce an activeWindowCount gate.
     anchor = bertrand_anchor_at(primes, n)
     check(anchor is not None, "sanity: n=10 already has a resolved Bertrand anchor")
     single_window_draws = build_tracked_outline_draws(primes, n, {"bertrand"}, 0.5, "stepped", [int(anchor)], pos["radius"])

@@ -25,11 +25,6 @@ be neutered before touching storage_path in a test like this.
 
 Usage (Windows, real display):
     python unitTests\\test_goldbach_worker.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tkextract/usr/lib/python3.10:/tmp/tkextract/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tkextract/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_goldbach_worker.py
 """
 import os
 import shutil

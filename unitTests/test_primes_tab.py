@@ -1,9 +1,7 @@
 """
 test_primes_tab.py -- functional regression test for PrimesTab (primeatlas/
-primes_tab.py + primeatlas/core/storage.py), extracted from prime_atlas_v2.py as part of
-the tab-by-tab backend/UI split. This was the second tab extracted after Benchmark,
-and the first one where the search
-machinery had to stay app-level (see primes_tab.py's own module docstring) -- so this
+primes_tab.py + primeatlas/core/storage.py). The search machinery stays app-level
+(see primes_tab.py's own module docstring) -- so this
 test exercises BOTH the tab's self-contained floor/preview UI AND the injected-callable
 seam into prime_atlas_v2.py's shared search worker.
 
@@ -37,11 +35,6 @@ PrimesTab instance) directly:
 
 Usage (Windows, real display):
     python unitTests\\test_primes_tab.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tkextract/usr/lib/python3.10:/tmp/tkextract/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tkextract/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_primes_tab.py
 """
 import os
 import shutil
@@ -117,8 +110,8 @@ def _test_cumulative_floor_totals():
           f"(got {result})")
 
     # A gap in KNOWN TOTALS (floor 1 exists on disk but its total hasn't been
-    # (re-)computed yet) poisons its OWN cumulative too now (inclusive means floor 1's
-    # cumulative needs floor 1's own count, unlike the earlier exclusive version).
+    # (re-)computed yet) poisons its OWN cumulative too (inclusive means floor 1's
+    # cumulative needs floor 1's own count).
     result = _cumulative_floor_totals([0, 1, 2], {0: (4, 1, 100), 2: (143, 1, 100)})
     check(result == {0: 4, 1: None, 2: None},
           f"an unknown TOTAL (floor 1's count not yet known) poisons floor 1's own "
@@ -202,15 +195,15 @@ def main():
         node3 = node_by_text["10p3"]
 
         # --- cumulative running-total column ------------------------------------------
-        # Startup no longer auto-triggers a real per-floor rescan
+        # Startup triggers no real per-floor rescan
         # (compute_all_floor_totals()) -- see storage.py's own module docstring for the persisted-totals
         # feature: a fresh portal folder's .portal_totals_cache.json doesn't exist yet,
         # so floor_total_known is genuinely empty right after startup, and the
         # cumulative column is correctly blank for BOTH floors at this point (nothing
         # to assert here beyond that; asserted implicitly by the totals verify below
         # actually changing things). Explicitly invoking the manual verify-totals
-        # button (widget._verify_all_totals, the manual safety-net verify that replaced
-        # the old automatic behavior) is what makes floor 0's real total known.
+        # button (widget._verify_all_totals, the manual safety-net verify) is what
+        # makes floor 0's real total known.
         widget._verify_all_totals()
         _pump(app, 5.0)
 

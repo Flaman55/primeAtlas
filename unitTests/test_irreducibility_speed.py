@@ -1,6 +1,6 @@
 """
 test_irreducibility_speed.py -- the time budget of Research -> Irreducibility at the field
-maxima and the results that the faster residue arithmetic keeps.
+maxima and the results of its residue arithmetic.
 
 At the layout maxima of irreducibility_numbers.py (MAX_START, MAX_SIZE, MAX_COUNT for D and
 for K) every computation of Comparison, Ranges and Arithmetic aims at BUDGET seconds and passes
@@ -264,7 +264,7 @@ def test_blocks_text():
 
 
 def test_no_block_warning():
-    """D5: no block-size warning left."""
+    """D5: no block-size limit and no block-size warning text."""
     check(not hasattr(layout, "LIMIT_BLOCK"), "irreducibility_layout has no LIMIT_BLOCK")
     import json
     for lang in ("en", "pl"):
