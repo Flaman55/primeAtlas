@@ -187,8 +187,7 @@ def main():
                   f"bytes from the kept windows ({row['bytes_written']} vs {size})")
             check(row["sieve_seconds"] == "" and row["write_seconds"] == "",
                   "no stale handoff metrics in a stopped row")
-            # criterion 10: Benchmark charts and Storage times read a stopped row like a
-            # completed one
+            # Benchmark charts and Storage times read a stopped row like a completed one
             from primeatlas.core.storage import aggregate_write_seconds_by_floor
             from primeatlas.benchmark import benchmark
             check(FLOOR in aggregate_write_seconds_by_floor(rows),
@@ -247,7 +246,7 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    # 3) failed batch without a stop request: error as before
+    # 3) failed batch without a stop request: an error
     tmp = tempfile.mkdtemp(prefix="primeatlas_orch_error_")
     try:
         def failed_batch(*_a, **_k):

@@ -20,7 +20,7 @@ launches stubbed):
   5. a saved value past its maximum loads as typed and red;
   6. switching Tree -> Assembly -> Tree keeps every text and which fields are red;
   7. a field's tip names its range;
-  8. in-range values reach the argv as before: cell spacing "12" as "12", "auto" as "auto",
+  8. in-range values reach the argv as typed: cell spacing "12" as "12", "auto" as "auto",
      a blank one is left out.
 Windows, real display:
     python unitTests/test_viz_limits_app.py

@@ -5,7 +5,7 @@ are the only exceptions; each one must still exist and still be over the ceiling
 the list cannot go stale.
 
 Run:
-    python unitTests\test_line_ceiling.py
+    python unitTests\\test_line_ceiling.py
 """
 import os
 import subprocess

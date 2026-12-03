@@ -87,9 +87,8 @@ def section_a():
     #     "...\\AI Agent Ollama\\..." ancestor folder) must come back quoted on Windows,
     #     since os.execv() there -- unlike subprocess.Popen -- does NOT quote argv itself:
     #     an unquoted space gets split into two arguments by the relaunched process, which
-    #     then can't find itself and exits immediately -- this is
-    #     exactly why the auto-restart-after-theme/language-change could silently fail to
-    #     reopen PrimeAtlas from a checkout location containing a space. ---
+    #     then can't find itself and exits immediately, so the restart after a theme or
+    #     language change would not reopen PrimeAtlas from such a location. ---
     orig_argv = sys.argv
     sys.argv = ["/some/dir with space/prime_atlas_v2.py"]
     try:

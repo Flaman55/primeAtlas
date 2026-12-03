@@ -1,8 +1,7 @@
 """Executable tests for the pure hybrid-extension planner.
 
 No WSL, PGS2 storage, C backend or primality library is needed here.  These
-tests pin down the integer boundary proof which later phases may optimize but
-must not weaken.
+tests pin down the integer boundary proof, which an optimization may not weaken.
 
 Usage (Windows or WSL):
     python unitTests\\test_hybrid_planner.py

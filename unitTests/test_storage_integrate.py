@@ -15,9 +15,6 @@ layout it also depends on.
 
 Usage (Windows, real Python):
     python unitTests\\test_storage_integrate.py
-
-Usage (this sandbox, headless):
-    python3 unitTests/test_storage_integrate.py
 """
 import os
 import shutil
@@ -76,7 +73,7 @@ def main():
 
         ext_cache = {}
         # Real scan for name_a/name_b only -- mimics "external side already visited this
-        # floor once", then we DELETE name_c's entry to simulate it being unseen there.
+        # floor once", then name_c's entry is DELETED to simulate it being unseen there.
         storage.update_floor_totals_cache(external, base_exponent, ext_cache)
         del ext_cache[f"10p{base_exponent}"]["files"][name_c]
         ext_cache[f"10p{base_exponent}"]["total"] -= 5  # keep the entry internally consistent

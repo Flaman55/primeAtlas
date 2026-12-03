@@ -63,7 +63,7 @@ def main():
 
     root = tk.Tk()
 
-    # 16: first run -> From the list, k=2 id 1 (twins).
+    # First run -> From the list, k=2 id 1 (twins).
     source = _make(root, {})
     check(source.source_var.get() == "list", f"first run: From the list (got {source.source_var.get()!r})")
     check(source.picker.pattern() == pattern_catalog_v1.patterns_for_k(2)[0], "first run: k=2 id 1")
@@ -71,7 +71,7 @@ def main():
                                       "pattern_offsets": [0, 2]},
           f"list mode launches the catalog offsets (got {source.launch_pattern()})")
 
-    # 1: only the selected mode's controls show.
+    # Only the selected mode's controls show.
     check(_shown(source, root) == (True, False), "list mode: the picker shows, the k/p0 fields do not")
     source.source_var.set("manual")
     check(_shown(source, root) == (False, True), "manual mode: the k/p0 fields show, the picker does not")
@@ -83,14 +83,14 @@ def main():
     check([str(r["value"]) for r in radios] == ["list", "manual", "none"],
           f"three radios in order List / Manual / None (got {[str(r['value']) for r in radios]})")
 
-    # 3: list mode's info line is the picker's.
+    # List mode's info line is the picker's.
     source.picker.select(k=7, variant_id=1)
     root.update()
     check("0, 2, 6, 8, 12, 18, 20" in source.picker.info_var.get(), "list mode shows the offsets info line")
     check(source.launch_pattern()["pattern_offsets"] == [0, 2, 6, 8, 12, 18, 20], "list launches k=7 id 1")
     source.frame.pack_forget()
 
-    # 17, 18: saved settings.
+    # Saved settings.
     cases = [
         ({"pattern_k": "7", "pattern_p0": "11"}, "manual"),
         ({"pattern_k": "", "pattern_p0": ""}, "list"),
@@ -118,7 +118,7 @@ def main():
           "a saved id not in the catalog -> that k's first variant")
     source.frame.pack_forget()
 
-    # 5, 9, 10: manual mode launches the seed; empty or invalid input launches nothing.
+    # Manual mode launches the seed; empty or invalid input launches nothing.
     source = _make(root, {"pattern_source": "manual"})
     check(source.hint_var.get() == T("rings.pattern_manual_hint"), "manual mode has its how-to line")
     _type(source.k_entry, "4")
@@ -132,12 +132,12 @@ def main():
         _type(source.p0_entry, p0_text)
         check(source.launch_pattern() is None, f"manual k={k_text!r} p0={p0_text!r} -> invalid (None)")
 
-    # 11: none launches no pattern.
+    # None launches no pattern.
     source.source_var.set("none")
     check(source.launch_pattern() == {"pattern_seed_k": None, "pattern_seed_start": None,
                                       "pattern_offsets": None}, "none -> no pattern flags")
 
-    # 6: the live preview follows every keystroke.
+    # The live preview follows every keystroke.
     source.source_var.set("manual")
 
     def preview(k_text, p0_text):
@@ -162,7 +162,7 @@ def main():
           "k past the limit -> 'computed when the window starts'")
     check(PREVIEW_P0_MAX == 10 ** 9, "the preview limit is 10^9 (criterion 6)")
 
-    # 15: values survive mode switches; saved parameters hold each mode's own values.
+    # Values survive mode switches; saved parameters hold each mode's own values.
     _type(source.k_entry, "5")
     _type(source.p0_entry, "11")
     source.source_var.set("list")
@@ -176,7 +176,7 @@ def main():
                                     "pattern_list_k": "13", "pattern_list_id": "3"},
           f"saved parameters (got {source.saved_params()})")
 
-    # 14: the widgets locked while paused.
+    # The widgets locked while paused.
     entries, buttons, dropdowns = source.lock_widgets()
     check(source.k_entry in entries and source.p0_entry in entries, "the k/p0 fields lock")
     check(all(r in buttons for r in source.radios), "the three radios lock")

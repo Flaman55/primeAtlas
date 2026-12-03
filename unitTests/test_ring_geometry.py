@@ -53,7 +53,7 @@ def _test_legendre_level_at():
           "legendre_level_at(16) == 3 (closing edge of level 3, NOT opening of level 4)")
     check(legendre_level_at(17) == 4, "legendre_level_at(17) == 4")
 
-    # At floor-25 scale (N ~ 10**25), the old np.sqrt(n - 1) crashed with
+    # At floor-25 scale (N ~ 10**25), np.sqrt(n - 1) fails with
     # "TypeError: loop of ufunc does not support argument 0 of type int
     # which has no callable sqrt method" -- a Python int this far outside
     # float64's representable range. math.isqrt is exact and
@@ -110,10 +110,10 @@ def _test_ring_positions():
 
 
 def _test_to_prime_array():
-    """At floor-25/floor-27 scale (~10**25-10**27 magnitude), the old
-    hardcoded `dtype=np.int64` cast raised OverflowError. to_prime_array is
-    the shared fix every prime-handling function in this module (and
-    renderer.py) now routes through -- see its own doc-comment for the
+    """At floor-25/floor-27 scale (~10**25-10**27 magnitude), a hardcoded
+    `dtype=np.int64` cast raises OverflowError. to_prime_array is the
+    shared conversion every prime-handling function in this module (and
+    renderer.py) routes through -- see its own doc-comment for the
     uint64-fast-path/object-fallback design."""
     from primeatlas.visualization.shared.bigint import to_prime_array, UINT64_MAX
 
@@ -174,11 +174,10 @@ def _test_parse_big_int():
 
 
 def _test_ring_positions_beyond_uint64():
-    """At floor-25/floor-27 scale, the old int64-hardcoded ring_positions
-    crashed. Confirms the fix at that magnitude, AND the separate latent bug
-    the fix also caught along the way: the OLD `n_int % (1 << 63)`
-    pre-reduction was mathematically WRONG (not just imprecise) for any
-    n >= 2**63 -- see ring_positions' own doc-comment."""
+    """At floor-25/floor-27 scale, int64-hardcoded positions overflow, and a
+    `n_int % (1 << 63)` pre-reduction is mathematically WRONG (not just
+    imprecise) for any n >= 2**63 -- see ring_positions' own doc-comment.
+    Both are checked at that magnitude."""
     from primeatlas.visualization.rings.ring.ring_geometry import ring_positions
 
     primes = np.array([10 ** 25 + 3, 10 ** 25 + 7, 10 ** 25 + 13], dtype=object)
@@ -197,10 +196,9 @@ def _test_ring_positions_beyond_uint64():
     check(list(pos_hit["is_hit"]) == [False, True, False],
           "ring_positions: is_hit fires exactly when n equals one of the huge primes")
 
-    # The specific historical bug: n beyond uint64 but primes still uint64-
-    # sized -- the OLD `n_int % (1<<63)` reduction silently gave the WRONG
-    # phase here (nothing makes 2**63, or any other fixed power of two,
-    # a multiple of an arbitrary prime).
+    # n beyond uint64 but primes still uint64-sized: a `n_int % (1<<63)`
+    # reduction would give the WRONG phase here (nothing makes 2**63, or
+    # any other fixed power of two, a multiple of an arbitrary prime).
     small_primes = np.array([7, 11, 13], dtype=np.uint64)
     huge_n = (1 << 64) + 5
     pos_uint64_primes = ring_positions(small_primes, n=huge_n, max_radius=50.0)
@@ -350,10 +348,9 @@ def _test_is_legendre_highlighted():
         mask = is_legendre_highlighted(primes_here, n)
         return set(primes_here[mask].tolist())
 
-    # n=121: level JUST advanced to 10 (window (100,121]), zero members of
-    # its own yet -- ALL 5 of level 9's own members ((81,100] = {83,89,97}...
-    # wait, level 9 is (81,100], real members {83,89,97} -- verified directly
-    # against the implementation, not hand-derived) stay highlighted.
+    # n=121: level JUST advanced to 10 (window (100,121]); its own 5
+    # members (101..113) are highlighted (checked against the
+    # implementation, not hand-derived).
     check(highlighted_set(121) == {101, 103, 107, 109, 113},
           "n=121: level 10 window (100,121] has produced its own 5 members already (100<n<=121 spans "
           "most of the level in one jump from n=120->121 since 121=11^2) -- level 9's own remnants "
@@ -453,11 +450,10 @@ def _test_is_general_law_highlighted():
         check(list(got) == list(expected),
               f"GL 'legendre' mode matches is_legendre_highlighted exactly at n={n}")
 
-    # 'stepped' mode, THE FIX ITSELF: theta=0.3 (narrower than Legendre) over
-    # the SAME real level-11/12 transition. Verified directly against the
-    # implementation (not hand-derived) before writing this test -- see
-    # is_general_law_highlighted's own 'stepped' doc-comment for the
-    # exposure-count substitution this depends on.
+    # 'stepped' mode: theta=0.3 (narrower than Legendre) over the SAME real
+    # level-11/12 transition, checked against the implementation (not
+    # hand-derived) -- see is_general_law_highlighted's own 'stepped'
+    # doc-comment for the exposure-count substitution this depends on.
     def highlighted_set_stepped(n):
         primes_here = primes[primes <= n]
         mask = is_general_law_highlighted(primes_here, n, 0.3, "stepped")

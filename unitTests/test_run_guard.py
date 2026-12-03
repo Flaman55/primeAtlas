@@ -266,7 +266,7 @@ def recovery_case():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    # e) criterion 9: only windows written at most 60 s before the run's newest window are
+    # e) only windows written at most 60 s before the run's newest window are
     # read; a cut one among them is deleted, older windows are not read
     tmp = tempfile.mkdtemp(prefix="primeatlas_run_guard_early_cut_")
     try:

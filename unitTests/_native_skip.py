@@ -3,10 +3,9 @@ _native_skip.py -- shared by the WSL-only hybrid tests (test_hybrid_native,
 test_hybrid_sieve, test_hybrid_reference_primesieve).
 
 They need Linux shared libraries (prime_sieve/hybrid_filter_engine.so, libprimesieve),
-which cannot exist on native Windows -- run there they used to end in a RuntimeError
-traceback that looked like a regression in every full-suite run. On Windows (os.name ==
-"nt") a missing library now means SKIPPED; inside WSL, where these tests are meant to run,
-a missing library is still a real failure.
+which cannot exist on native Windows. On Windows (os.name == "nt") a missing library
+means SKIPPED, so a full-suite run there shows no false failure; inside WSL, where these
+tests are meant to run, a missing library is a real failure.
 """
 import os
 

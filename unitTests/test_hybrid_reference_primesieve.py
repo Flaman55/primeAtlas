@@ -2,8 +2,7 @@
 
 Run this in the same WSL environment that has PrimeAtlas's libprimesieve
 dependency installed.  Unlike test_hybrid_reference.py, this script deliberately
-uses the real library and is therefore the final small-range correctness check
-before the reference backend may be committed.
+uses the real library, as the small-range correctness check of the reference backend.
 
 Usage (WSL):
     python3 unitTests/test_hybrid_reference_primesieve.py

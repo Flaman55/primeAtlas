@@ -1,10 +1,6 @@
 """
-test_benchmark_tab.py -- functional regression test for BenchmarkTab (primeatlas/
-benchmark_tab.py + primeatlas/benchmark/benchmark.py), extracted from prime_atlas_v2.py as
-part of the tab-by-tab backend/UI split. The Benchmark tab was the smallest of the
-five tabs still living directly in prime_atlas_v2.py, so it was the first one
-migrated to the SettingsTab-style BenchmarkTab(ttk.Frame) + primeatlas/benchmark/benchmark.py
-pure-logic split.
+test_benchmark_tab.py -- functional test for BenchmarkTab (primeatlas/benchmark_tab.py, a
+ttk.Frame UI, + primeatlas/benchmark/benchmark.py, its pure logic).
 
 This test builds the real PortalBrowserApp() end to end (not a mock) against a real
 on-disk portal folder seeded with a hand-written benchmark_log.csv, then exercises the
@@ -26,12 +22,11 @@ resulting app.benchmark_tab_widget (the real BenchmarkTab instance) directly:
   6. Chart readability: _draw_growth_chart's dynamic pad_left
      stops wide numbers ("71,556,448") from clipping off the canvas edge -- exercised
      directly against _draw_growth_chart with a synthetic canvas, not through the CSV
-     fixture above (which doesn't need such large numbers to be realistic). The
-     always-on per-point labels were also replaced by a single hover tooltip; its
-     "which point is the cursor over" decision lives in the plain, tkinter-free
-     _nearest_hover_point() function (extracted specifically so this is testable
-     without a real OS-level mouse event, which behaved inconsistently across
-     platforms -- see that check's own comment below for the full story).
+     fixture above (which doesn't need such large numbers to be realistic). Point values
+     show in a single hover tooltip; its "which point is the cursor over" decision lives
+     in the plain, tkinter-free _nearest_hover_point() function, testable without a real
+     OS-level mouse event, which behaves inconsistently across platforms (see that
+     check's own comment below).
 
 See test_loading_screen.py's own module docstring for why PORTAL_FOLDER must be
 redirected BEFORE constructing the app (the constructor's own startup call --
@@ -41,11 +36,6 @@ that and keeps AppSettings.save() off the real settings file.
 
 Usage (Windows, real display):
     python unitTests\\test_benchmark_tab.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tkextract/usr/lib/python3.10:/tmp/tkextract/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tkextract/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_benchmark_tab.py
 """
 import csv
 import os
@@ -89,7 +79,7 @@ def _pump(app, seconds):
 
 
 # The engines' own header (prime_sieve/benchmark_log_schema.py), so the seeded CSV exercises
-# every aggregate_benchmark_*()/benchmark_row_stats() column at once instead of a
+# every aggregate_benchmark_*() column at once instead of a
 # stripped-down fixture that would miss a column-name typo.
 from benchmark_log_schema import BENCHMARK_FIELDNAMES as _FIELDNAMES  # noqa: E402
 from primeatlas.core import open_path  # noqa: E402
@@ -368,7 +358,7 @@ def main():
         # --- chart readability: dynamic left padding stops big numbers clipping -------
         # A 9-11 digit n/s figure like "71,556,448" would otherwise sit under a fixed
         # 70px pad_left and get cut off against the canvas edge.
-        # _draw_growth_chart now measures the actual tick label strings with the real
+        # _draw_growth_chart measures the actual tick label strings with the real
         # font and widens pad_left to fit -- reproduce that exact scenario directly
         # (no need to go through the whole app/CSV path) and check no tick-label text
         # item is left with a negative left edge (i.e. clipped off-canvas).
@@ -389,7 +379,7 @@ def main():
               f"no tick-label text is clipped off the left edge of the canvas "
               f"(leftmost text bbox edge was {min_left_edge}, expected >= -1)")
 
-        # --- chart readability: hover tooltip replaces always-on point labels ---------
+        # --- chart readability: one hover tooltip, no always-on point labels ----------
         # Per-point value labels drawn permanently next to every dot overlap into an
         # unreadable smear on dense series; nothing is shown until the mouse is near a
         # point, then exactly one tooltip (tagged "hover_tip") appears. Reuses the
@@ -399,15 +389,14 @@ def main():
               "no hover tooltip is shown before the mouse moves near any point")
         # The "which point (if any) is the cursor over" decision is tested directly
         # via _nearest_hover_point -- a plain function with no canvas/tkinter
-        # dependency (extracted from _bind_chart_hover's own <Motion> handler
-        # specifically so this is possible) -- rather than through a real OS-level
-        # synthetic mouse event. A synthetic <Motion>/<Leave> pair behaves
-        # inconsistently across platforms: on one Windows/Tk combination, <Motion>
-        # didn't reliably land within the trigger radius even when targeted at a
-        # dot's exact pixel center, and <Leave> rejected the -warp option outright.
-        # _nearest_hover_point is deterministic and needs no live display, so it
-        # tests the actual logic (dense/overlapping labels) without inheriting that
-        # platform noise.
+        # dependency, separate from _bind_chart_hover's own <Motion> handler --
+        # rather than through a real OS-level synthetic mouse event. A synthetic
+        # <Motion>/<Leave> pair behaves inconsistently across platforms: on some
+        # Windows/Tk combinations <Motion> does not reliably land within the trigger
+        # radius even when targeted at a dot's exact pixel center, and <Leave> rejects
+        # the -warp option. _nearest_hover_point is deterministic and needs no live
+        # display, so it tests the actual logic (dense/overlapping labels) without
+        # that platform noise.
         from primeatlas.benchmark.chart_hover import _nearest_hover_point
         dot_center = None
         for item_id in probe_canvas.find_all():
@@ -436,17 +425,13 @@ def main():
         # A tooltip drawn at a fixed px+12 offset with no boundary check would let
         # hovering the RIGHTMOST point (the highest floor plotted, exactly where a
         # user is most likely to hover) push its own value text off the visible
-        # canvas and get clipped. That anchor/position decision
-        # was pulled out into _hover_label_position(), a plain function with no
-        # canvas/tkinter dependency (mirroring _nearest_hover_point's own extraction
-        # above, and for the identical reason -- see that function's own comment):
-        # driving this through a real event_generate("<Motion>") on this same
-        # probe_canvas was tried first and found unreliable, because a canvas packed
-        # directly onto an already-fully-laid-out real app window (as done above for
-        # the padding/hover-radius checks) never actually becomes mapped/viewable, and
-        # Tk does not deliver pointer events to an unmapped widget -- exactly the
-        # platform-dependent flakiness _nearest_hover_point's docstring already
-        # describes for real OS-level mouse events.
+        # canvas and get clipped. That anchor/position decision lives in
+        # _hover_label_position(), a plain function with no canvas/tkinter dependency
+        # (like _nearest_hover_point above, for the same reason): a real
+        # event_generate("<Motion>") on this probe_canvas is unreliable, because a
+        # canvas packed directly onto an already-fully-laid-out real app window (as
+        # done above for the padding/hover-radius checks) never becomes
+        # mapped/viewable, and Tk does not deliver pointer events to an unmapped widget.
         from primeatlas.benchmark.chart_hover import _hover_label_position
 
         # A point near the RIGHT edge: default placement (px+12) would overflow, so
@@ -471,7 +456,7 @@ def main():
             px=450, py=5, text_w=120, text_h=14, canvas_width=900, canvas_height=220)
         check(ty == 5 + 12, f"a point near the top edge flips the label below the point (got ty={ty})")
 
-        # A point comfortably in the middle of the canvas keeps the original
+        # A point comfortably in the middle of the canvas keeps the default
         # upper-right (px+12, py-12) placement -- no flip needed either direction.
         tx, ty, anchor = _hover_label_position(
             px=450, py=110, text_w=120, text_h=14, canvas_width=900, canvas_height=220)

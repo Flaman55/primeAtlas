@@ -21,8 +21,8 @@ _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 _REPO_ROOT = os.path.dirname(_SCRIPT_DIR)
 sys.path.insert(0, _REPO_ROOT)
 # primeatlas/__init__.py imports manifest.py, which imports window_sharding --
-# needed even just to import primeatlas.research.pi_approx_window (same fix as every
-# other test file in this folder, see e.g. test_squares_window.py's own copy).
+# needed even just to import primeatlas.research.pi_approx_window (the same setup as
+# every other test file in this folder, see e.g. test_squares_window.py's own copy).
 sys.path.insert(0, os.path.join(_REPO_ROOT, "prime_sieve"))
 
 failures = []

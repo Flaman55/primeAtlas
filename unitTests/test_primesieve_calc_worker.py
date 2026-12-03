@@ -8,8 +8,8 @@ drives it via app.primesieve_calc_tab_widget.X and monkeypatches
 primeatlas.primality.primesieve_calc_tab.run_primesieve_query_wsl (see that module's own
 docstring for the full design).
 
-run_primesieve_query_wsl() shells out to wsl.exe, which doesn't exist in this sandbox
-(or on a CI box in general) -- this test monkeypatches the module-level
+run_primesieve_query_wsl() shells out to wsl.exe, which a test machine (a CI box in
+particular) may not have -- this test monkeypatches the module-level
 primeatlas.primality.primesieve_calc_tab.run_primesieve_query_wsl with a deterministic fake, so
 it's exercising the WORKER PLUMBING (dispatch -> PersistentWorker -> result callback ->
 UI state), not the real WSL round trip. build_primesieve_query_argv() itself needs no
@@ -22,11 +22,6 @@ every other test in this folder that builds the real app).
 
 Usage (Windows, real display):
     python unitTests\\test_primesieve_calc_worker.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tkextract/usr/lib/python3.10:/tmp/tkextract/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tkextract/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_primesieve_calc_worker.py
 """
 import os
 import sys
@@ -84,7 +79,7 @@ def main():
     # _on_primesieve_calc_compute() normally sets busy=True/disables the button before
     # submitting -- calling submit() directly here (bypassing that GUI-only prelude,
     # same reasoning as test_search_worker.py's direct _start_search_job() calls)
-    # means we only assert on the RESULT side of the round trip.
+    # means only the RESULT side of the round trip is asserted.
     _pump(app, 3.0)
     check(tab._primesieve_calc_last_result == 25,
           f"result value 25 landed in _primesieve_calc_last_result (got {tab._primesieve_calc_last_result!r})")

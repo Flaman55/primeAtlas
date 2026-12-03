@@ -14,7 +14,7 @@ B. storage_integrate.integrate_floor() also imports the external storage's bench
    rows (those travel through floor_meta.json), nothing twice on a repeated integration, the
    external log untouched, no failure without an external log.
 C. BackupStore.restore_csv() puts the backup's log back and keeps the current benchmark rows the
-   backup lacks (after the backup's rows); current storage rows the backup lacks go, as before
+   backup lacks (after the backup's rows); current storage rows the backup lacks go
    (they belong to files the restore rolls back); returns the count kept.
 D. full_backup.copy_floor_increment() keeps the floor's benchmark rows in the backup
    (BENCHMARK_ROWS_FILENAME in the floor's backup folder), adding new ones on a later backup

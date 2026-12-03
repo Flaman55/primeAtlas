@@ -1,13 +1,13 @@
 """
-test_loading_screen.py -- functional regression test for the startup loading
-screen + async tree-scan split in prime_atlas_v2.py.
+test_loading_screen.py -- functional test for the startup loading screen + async tree
+scans in prime_atlas_v2.py.
 
-This change altered __init__ to: (1) show a loading_frame (title + caption + indeterminate
-progress bar) BEFORE building any of the six tabs, updating its caption as each tab is
-built; (2) leave status_frame/main_notebook unpacked until BOTH startup tree scans
-(reload_primes_tree() and reload_constellations_tree()) have completed; (3) split those
-two reload functions so the actual disk scan runs on background.run_in_background()
-instead of the GUI thread, with a busy/pending flag pair coalescing re-entrant calls.
+__init__ (1) shows a loading_frame (title + caption + indeterminate progress bar)
+BEFORE building any of the six tabs, updating its caption as each tab is built;
+(2) leaves status_frame/main_notebook unpacked until BOTH startup tree scans
+(reload_primes_tree() and reload_constellations_tree()) have completed; (3) the two
+reload functions run the actual disk scan on background.run_in_background(), not the
+GUI thread, with a busy/pending flag pair coalescing re-entrant calls.
 
 This test exercises the real PortalBrowserApp() constructor end to end (not a mock),
 against a real on-disk portal folder with one seeded floor, and checks:
@@ -20,7 +20,7 @@ against a real on-disk portal folder with one seeded floor, and checks:
      still in flight sets the "pending" flag instead of spawning a second overlapping
      scan, and settles cleanly once the in-flight one finishes (the busy/pending
      re-entrancy guard actually works, not just compiles) -- exercised for BOTH trees'
-     own coordinator (PrimesTreeCoordinator/ConstellationsTreeCoordinator, moved out of
+     own coordinator (PrimesTreeCoordinator/ConstellationsTreeCoordinator, separate from
      PortalBrowserApp itself -- see either module's own docstring), since each owns an
      independent busy/pending pair.
 
@@ -30,11 +30,6 @@ at the seeded folder without touching the real settings file.
 
 Usage (Windows, real display):
     python unitTests\\test_loading_screen.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tkextract/usr/lib/python3.10:/tmp/tkextract/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tkextract/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_loading_screen.py
 """
 import os
 import shutil
@@ -132,8 +127,8 @@ def main():
         check(0 in app.primes_tab_widget._floor_node_by_exp,
               f"seeded floor 10p0 shows up in the Prime numbers tree "
               f"(got exponents: {list(app.primes_tab_widget._floor_node_by_exp.keys())})")
-        # PrimesTreeCoordinator._on_scan_done no longer kicks off a real per-floor
-        # rescan (compute_all_floor_totals()) automatically after startup -- see
+        # PrimesTreeCoordinator._on_scan_done does not start a real per-floor
+        # rescan (compute_all_floor_totals()) after startup -- see
         # storage.py's own module docstring for the persisted-totals feature. A
         # brand-new portal folder has no .portal_totals_cache.json yet, so nothing has
         # actually READ the seeded floor's header at this point -- show_cached_grand_
@@ -143,7 +138,7 @@ def main():
         # happens once something asks for it -- either a real write (generation/merge/
         # delete, none of which apply to this fixture) or the Primes tab's manual
         # verify-totals button, which this test triggers explicitly below to exercise
-        # the SAME real rescan _grand_total_sum used to get for free at startup.
+        # the real rescan into _grand_total_sum.
         app._totals_search.compute_all_floor_totals()
         _pump(app, 5.0)
         check(app._totals_search._grand_total_sum == 4,
@@ -154,11 +149,9 @@ def main():
         # --- re-entrancy: a reload triggered while one is still in flight coalesces -
         # into a single pending rerun, not a second overlapping scan thread.
         #
-        # _scan/_busy/_pending now live on app._primes_tree_coord (a
-        # PrimesTreeCoordinator instance), not on app itself -- extracted out of
-        # PortalBrowserApp as part of the same "God object" reduction the totals/
-        # search worker mechanism went through; app.reload_primes_tree() itself is
-        # still the right thing to call (a one-line delegate, see prime_atlas_v2.py's
+        # _scan/_busy/_pending live on app._primes_tree_coord (a
+        # PrimesTreeCoordinator instance), not on app itself; app.reload_primes_tree()
+        # is the entry point to call (a one-line delegate, see prime_atlas_v2.py's
         # own docstring for that method).
         coord = app._primes_tree_coord
         original_scan = coord._scan

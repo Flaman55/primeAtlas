@@ -74,7 +74,7 @@ def _product(pairs):
 
 
 def test_ceiling():
-    """Criteria 2, 3 at the runner: the ceiling is 2000 digits, one past it is refused."""
+    """At the runner: the ceiling is 2000 digits, one past it is refused."""
     check(runner.DIGIT_CEILING == 2000 and runner.MAX_NUMBER == 10 ** 2000 - 1,
           "the ceiling is 2000 digits (largest number 10^2000 - 1)")
     check(runner.DEFAULT_TIME_LIMIT == 60 and runner.MAX_TIME_LIMIT == 3600,
@@ -92,7 +92,7 @@ def test_ceiling():
 
 
 def test_unchanged():
-    """Criterion 1: below the limit the verdicts and factors are those of primality.py."""
+    """Below the limit the verdicts and factors are those of primality.py."""
     numbers = [2, 3, 4, 97, 561, 41041, 825265, 101 ** 2, 7919 ** 2, 10 ** 30 + 1,
                2 ** 61 - 1, 2 ** 89 - 1, (2 ** 31 - 1) * (2 ** 61 - 1)]
     ok = True
@@ -116,7 +116,7 @@ def test_unchanged():
 
 
 def test_check_time_limit():
-    """Criterion 4: finished methods keep their rows, the rest are pending."""
+    """Finished methods keep their rows, the rest are pending."""
     out, dt = _run("check", M3217, time_limit=3.5)
     names = [r["method"] for r in out["rows"]]
     check(out["ended"] == "time" and dt < 3.5 + 1,
@@ -131,7 +131,7 @@ def test_check_time_limit():
 
 
 def test_pure_time_limit():
-    """Criterion 5: the factors found so far and the unfactored remainder."""
+    """The factors found so far and the unfactored remainder."""
     n = 2 ** 5 * 3 * P30 * Q30
     out, dt = _run("factorize", n, time_limit=2)
     check(out["ended"] == "time" and not out["complete"] and dt < 3,
@@ -141,7 +141,7 @@ def test_pure_time_limit():
 
 
 def test_sympy_time_limit():
-    """Criterion 6: sympy past the limit leaves the number unfactored, nothing hangs."""
+    """Sympy past the limit leaves the number unfactored, nothing hangs."""
     n = P40 * Q40
     out, dt = _run("factorize", n, time_limit=2, use_sympy=True)
     check(out["ended"] == "time" and not out["complete"] and out["method"] == "sympy"
@@ -150,7 +150,7 @@ def test_sympy_time_limit():
 
 
 def test_sympy_fallback():
-    """Criterion 7: sympy missing or broken falls back to pure Python, same limit."""
+    """Sympy missing or broken falls back to pure Python, same limit."""
     n = 2 ** 5 * 3 ** 4 * 7919
     for label, body in (("missing", "raise ImportError('no sympy')\n"),
                         ("broken", "def factorint(n):\n    raise RuntimeError('broken')\n")):
@@ -164,7 +164,7 @@ def test_sympy_fallback():
 
 
 def test_stop():
-    """Criterion 8: Stop ends every kind of run at once with what was found."""
+    """Stop ends every kind of run at once with what was found."""
     for label, op, n, use_sympy in (("check", "check", M3217, False),
                                     ("pure Python", "factorize", 2 ** 5 * P30 * Q30, False),
                                     ("sympy", "factorize", P40 * Q40, True)):
@@ -180,7 +180,7 @@ def test_stop():
 
 
 def test_child_dies():
-    """Criterion 12: a child that exits on its own raises instead of hanging."""
+    """A child that exits on its own raises instead of hanging."""
     env = _fake_sympy("import os\ndef factorint(n):\n    os._exit(3)\n")
     try:
         _run("factorize", 10 ** 30 + 1, use_sympy=True, env=env)
@@ -192,7 +192,7 @@ def test_child_dies():
 
 
 def test_orphan_exits():
-    """Criterion 10: a child whose parent is gone (stdin closed) exits by itself."""
+    """A child whose parent is gone (stdin closed) exits by itself."""
     proc = runner.launch({"op": "factorize", "n": P30 * Q30, "use_sympy": False})
     time.sleep(0.5)
     proc.stdin.close()

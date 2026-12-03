@@ -11,9 +11,6 @@ pure functions individually do the right arithmetic.
 
 Usage (Windows, real Python -- pure Python + numpy, no Tk/display dependency at all):
     python unitTests\\test_window_sharding.py
-
-Usage (this sandbox, headless):
-    python3 unitTests/test_window_sharding.py
 """
 import os
 import shutil

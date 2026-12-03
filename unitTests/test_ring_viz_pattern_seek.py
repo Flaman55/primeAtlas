@@ -252,7 +252,7 @@ def _test_sliding_forward_multi_chunk_seek_finds_distant_match():
               "chunk_forward is EAGERLY preloaded at construction, not left as None until first needed")
 
         session.scrub_advance(is_right=True, ctrl_held=False, is_first_press=True)
-        # With sliding enabled, a multi-chunk seek now runs on a background
+        # With sliding enabled, a multi-chunk seek runs on a background
         # thread (see _start_pattern_seek's doc-comment) instead of blocking this
         # call -- join it before
         # asserting the outcome, same as a real caller waits via the main
@@ -515,8 +515,8 @@ def _test_sliding_forward_respects_range_load_to_hard_boundary():
         )
         # Slide forward as many times as it'll allow -- must stop cleanly,
         # never returning a chunk containing anything > range_load_to, and
-        # NEVER anything from floor 1 (181+) leaking in no matter how many
-        # times we try.
+        # NEVER anything from floor 1 (181+) leaking in, however many
+        # slides are attempted.
         for _ in range(10):
             session._slide_forward()
         check(all(int(v) <= range_load_to for v in session.chunk_current),
@@ -661,7 +661,7 @@ def _test_sliding_edge_message_clears_on_in_chunk_step_no_slide_needed():
 
     Forces a small, dense wheel (modulus=6, residues=[1]) directly onto a
     real session so multiple wheel-compatible positions exist WITHIN one
-    small chunk -- proving the fix covers the in-chunk case specifically,
+    small chunk -- covering the in-chunk case specifically,
     not just a chunk-crossing move (the OTHER sliding tests above already
     cover that half)."""
     from primeatlas.visualization.shared.session import RenderSession

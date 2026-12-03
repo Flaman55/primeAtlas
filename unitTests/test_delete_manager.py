@@ -12,9 +12,6 @@ convention as test_storage_integrate.py.
 
 Usage (Windows, real Python):
     python unitTests\\test_delete_manager.py
-
-Usage (this sandbox, headless):
-    python3 unitTests/test_delete_manager.py
 """
 import os
 import shutil

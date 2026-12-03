@@ -4,7 +4,7 @@ Primality tests): its PersistentWorker runs every job through primality_runner, 
 Python process killed at the tab's time limit or on Stop.
 
 Drives the real app (in-memory ui_state, temp storage) through its buttons:
-  - Check and Factorize of small numbers fill the results as before;
+  - Check and Factorize of small numbers fill the results;
   - N above the 2000-digit ceiling (typed, or restored from the remembered field) is refused
     by both buttons with no child started; 10^2000 - 1 is accepted;
   - the time limit field: 0, -1, 3601 and an empty field are refused, 1 and 3600 accepted,
@@ -113,7 +113,7 @@ def main():
     check(ui_state_dynamic.STORE.get("primality.time_limit") == "60",
           "a changed time limit is remembered")
 
-    # --- small numbers: results as before -------------------------------------------------
+    # --- small numbers: their results -----------------------------------------------------
     _set(tab.primality_number_entry, "97")
     tab.primality_check_button.invoke()
     _pump(app, 10, idle)

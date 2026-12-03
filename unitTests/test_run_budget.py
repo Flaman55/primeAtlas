@@ -1,8 +1,8 @@
 """run_budget picks how many windows one sieve run takes, from the floor and the RAM free in WSL.
 
 Checks: the v4.1 recommendation (and wsl_resources.recommended_max_windows, which delegates
-here) is exactly the formula the Generation tab's Auto button used
-so far (half the free RAM over window_m // 8 bytes, clamped to [1, 1000]); the v5 and v6
+here) is exactly the v4.1 formula (half the free RAM over window_m // 8 bytes, clamped to
+[1, 1000]); the v5 and v6
 targets grow with the floor (1000 windows at shallow floors, the engine's knob value at
 floor 25, more above), scale with the window width and follow the knob; the v5 footprint is
 the odd-only buffer plus bucket memory plus a fixed overhead and stays within the measured
@@ -34,7 +34,7 @@ def check(value, message):
 
 
 def old_recommendation(available, window_m=W, safety_fraction=0.5):
-    """The Auto button's formula before run_budget existed (v4.1 buffer only)."""
+    """The v4.1 formula, computed independently of run_budget (v4.1 buffer only)."""
     if not available or available <= 0:
         return None
     return max(1, min(1000, int((available * safety_fraction) // (window_m // 8))))
@@ -110,7 +110,7 @@ def check_footprint():
     passed &= check(all(fp("v7", w, W, mb) == fp("v6", w, W, mb)
                         for w, mb in ((1, 64), (1000, 1024), (37500, 8192))),
                     "v7 footprint = v6's (same buffer; the gear adds 512 KiB per thread)")
-    # Peak RSS measured on floor 25 (night 2026-11-04): (engine, windows, bucket MiB, MB).
+    # Peak RSS measured on floor 25: (engine, windows, bucket MiB, MB).
     measured = [("v6", 20000, 8192, 14945196 / 1024), ("v6", 37500, 8192, 20676044 / 1024),
                 ("v6", 37500, 4096, 16481568 / 1024), ("v5", 20000, 8192, 20673032 / 1024)]
     covered = [fp(e, w, W, mb) / MIB >= rss for e, w, mb, rss in measured]

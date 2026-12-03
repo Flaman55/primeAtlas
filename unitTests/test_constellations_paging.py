@@ -199,15 +199,14 @@ def test_write_constellation_detail_rows_csv():
 
 
 def test_participation_search_bounded_page_reads_for_large_paged_pattern():
-    """Regression test for the reported floor-25 bug: with ~100 billion numbers in
-    storage, a search for a number or constellation used to grind to a halt because
-    find_constellation_participation() decoded EVERY page of EVERY populated pattern
-    into one big in-memory set before checking membership (k=2 on floor 25 alone is
-    ~2 billion hits across ~2,000 pages). Simulates that shape at a tiny, fast scale
-    (10 pages instead of thousands) and asserts the fixed lookup stays bounded --
-    a handful of cheap page-HEADER reads (bisecting by each page's own first value,
-    same trick storage.py's find_prime_in_floor already uses across whole window
-    files) plus at most one or two full PAGE decodes, never one-per-page."""
+    """With ~100 billion numbers in storage, a search for a number or constellation
+    must not decode EVERY page of EVERY populated pattern into one big in-memory set
+    before checking membership (k=2 on floor 25 alone is ~2 billion hits across ~2,000
+    pages). Simulates that shape at a tiny, fast scale (10 pages instead of thousands)
+    and asserts the lookup stays bounded -- a handful of cheap page-HEADER reads
+    (bisecting by each page's own first value, same trick storage.py's
+    find_prime_in_floor uses across whole window files) plus at most one or two full
+    PAGE decodes, never one-per-page."""
     tmpdir = tempfile.mkdtemp(prefix="const_paging_bounded_")
     try:
         base = 10 ** 3
@@ -278,9 +277,8 @@ def test_participation_search_paged_pattern_does_not_grow_hit_set_cache():
     """hit_set_cache exists to make REPEATED searches against a small pattern cheap by
     decoding it once and reusing the in-memory set -- but for a dense, paged pattern
     (floor 25's k=2: ~2 billion values) building and keeping that set resident for the
-    rest of the session is itself the OOM/latency risk this fix removes. A paged
-    pattern's bounded per-offset page lookup should never populate hit_set_cache at
-    all."""
+    rest of the session is itself an OOM/latency risk. A paged pattern's bounded
+    per-offset page lookup should never populate hit_set_cache at all."""
     tmpdir = tempfile.mkdtemp(prefix="const_paging_cache_")
     try:
         base = 10 ** 3

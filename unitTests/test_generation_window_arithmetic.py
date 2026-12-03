@@ -12,10 +12,9 @@ sieve/WSL subprocess. Pins down three properties (see each test's own docstring)
      outward (instead of only the far end) must not add a window beyond what a width
      BUDGET asked for (1001 windows for Width=1000).
 
-These target primeatlas/generation/window_planning.py and engine_argv.py, not the compiled C sieve engine itself -- see this
-file's own module docstring reasoning for why: the engine (prime_sieve_engine_v*.so,
-ctypes-loaded, linked against libprimesieve.so.12) cannot run in a plain Linux sandbox
-without that exact shared library, which is not installable here without root.
+These target primeatlas/generation/window_planning.py and engine_argv.py, not the compiled C sieve engine itself:
+the engine (prime_sieve_engine_v*.so, ctypes-loaded, linked against libprimesieve.so.12)
+cannot run without that exact shared library (and WSL on Windows).
 This suite instead targets the layer that decides what to hand the engine -- which is
 exactly where all three properties live -- using real temporary directories
 seeded with EMPTY, correctly-named PRIME_WINDOW_*.bin files (list_source_filenames() only
@@ -32,9 +31,6 @@ tkinter/Xvfb is needed.
 
 Usage (Windows, real Python -- no Tk/display dependency, these are plain functions):
     python unitTests\\test_generation_window_arithmetic.py
-
-Usage (this sandbox, headless -- plain python3, no Xvfb needed):
-    python3 unitTests/test_generation_window_arithmetic.py
 """
 import os
 import shutil
@@ -64,8 +60,8 @@ def _touch_window(portal, floor, target_idx, window_m=10_000_000):
     file's contents, so this is a safe, fast, real-filesystem stand-in for a genuinely
     generated window (see this module's own docstring).
 
-    source_primes/ is sharded into shard_NNNNN subfolders (see window_sharding.py, task
-    #405) -- placed via window_sharding.shard_dir() with the real target_idx as
+    source_primes/ is sharded into shard_NNNNN subfolders (see window_sharding.py) --
+    placed via window_sharding.shard_dir() with the real target_idx as
     window_index (target_idx IS the window's 0-based generation-order index, matching
     every real writer's own offset // window_m math)."""
     import window_sharding
@@ -145,8 +141,8 @@ def main():
     _test_compute_totals_bumps_from_new_rows()
 
     # === Hybrid argv contract: pure GUI-to-WSL command construction =====================
-    # The backend itself lands in a later phase.  Pin the argument order now so neither
-    # side can silently reinterpret the explicit Width or k_adv.
+    # Pin the argument order so neither side can silently reinterpret the explicit
+    # Width or k_adv.
     hybrid_argv = engine_argv.build_hybrid_argv(
         17, 3, 9, 10_000, True,
         script_path=r"C:\PrimeAtlas\prime_sieve\hybrid_sieve.py")

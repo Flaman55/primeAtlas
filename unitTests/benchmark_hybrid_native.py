@@ -1,6 +1,6 @@
 """Reproducible whole-pipeline benchmark for the native hybrid tuple filter.
 
-Example matching the original 997/10,000 proof-of-concept scale:
+Example at the 997/10,000 scale:
     cd /mnt/h/PrimeAtlas_gpt/primeAtlas
     python3 unitTests/benchmark_hybrid_native.py --main-limit 997 --filter-count 10000
 

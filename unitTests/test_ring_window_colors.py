@@ -214,7 +214,7 @@ def _test_compute_tracked_colors():
 
 
 def _test_cyclic_window_anchor_at():
-    """Covers ring_window_anchors.cyclic_window_anchor_at -- the replacement
+    """Covers ring_window_anchors.cyclic_window_anchor_at -- the
     anchor rule for Legendre/General Law's own tracked-ring outline (see
     that function's own doc-comment for the full rationale: Bertrand's
     2x-doubling freeze/jump doesn't fire sensibly on Legendre/General Law's
@@ -257,7 +257,7 @@ def _test_cyclic_window_anchor_at():
 
     # --- General Law "stepped" @theta=0.5 shares Legendre's own level
     # concept exactly (see general_law_window_bounds's own doc-comment /
-    # the pre-existing "General Law stepped @theta=0.5 matches Legendre lo
+    # the "General Law stepped @theta=0.5 matches Legendre lo
     # exactly" invariant) -- same jump points, independent state dict. ---
     state_gl_stepped = {}
     check(cyclic_window_anchor_at(state_gl_stepped, "generalLaw", primes, 17, 0.5, "stepped") == 17,
@@ -366,7 +366,7 @@ def _test_cyclic_window_anchor_at():
           f"level 4 (its own lo creeps continuously, unlike legendre's constant lo) -- got {anchors_gl}")
 
     # theta=0.5 exactly must still coincide EXACTLY with legendre (the
-    # additive-blend case) -- this is the invariant the fix must not break.
+    # additive-blend case) -- an invariant the numeric-creep branch must not break.
     state_legendre_05 = {}
     state_gl_theta05 = {}
     anchors_legendre_05 = [cyclic_window_anchor_at(state_legendre_05, "legendre", primes, n) for n in range(17, 26)]
@@ -483,7 +483,7 @@ def _test_window_label_colors():
     check(result_overlap["bertrand"] != result_overlap["legendre"], "the two never share a color")
 
     # Even an EXACT coincidence (General Law at theta=0.5, provably
-    # identical to Legendre's own window) does not blend the labels anymore
+    # identical to Legendre's own window) does not blend the labels
     # -- each still gets its own plain color.
     result_coincide = window_label_colors({"legendre", "generalLaw"}, 141, theta=0.5, mode="stepped")
     check(result_coincide["legendre"] == WINDOW_FAMILY_COLORS["legendre"],

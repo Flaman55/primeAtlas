@@ -685,7 +685,7 @@ the check passes up to twice this."""
 
 
 def test_layout_limits(app, tab, T, translator):
-    """Criteria 2 and 5: layout fields red past their maximum, typed or restored; a keystroke
+    """Layout fields red past their maximum, typed or restored; a keystroke
     at the maxima refreshes the info lines within the budget."""
     from primeatlas.core import ui_state_dynamic
     from primeatlas.research.irreducibility_numbers import DEFAULTS, LAYOUT_MAXIMA

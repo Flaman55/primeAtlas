@@ -31,7 +31,7 @@ B. Values: a pipeline row (session time and speed win over the instance's), a na
 C. The floor summary row: seconds per window of the column itself (the session value).
 D. Exports: the CSV has EXPORT_COLUMNS as its header and raw values, only the kept runs; the
    HTML page has one table per group, each led by floor/run/engine, headers translated; the
-   PDF renders with the new tables.
+   PDF renders with these tables.
 F. Write speed: a run that wrote no bytes (a count-only benchmark run still logs a write
    phase time) has none -- empty in the CSV, a dash in the tables, no point on the write
    chart; from 0.1 MB/s up one decimal, below it two significant digits, never 0.0.

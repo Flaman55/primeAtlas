@@ -82,7 +82,7 @@ def _test_clamp_scrub_n():
     check(clamp_scrub_n(9999, range_mode=True, ceiling=100) == 9999,
           "range mode has no ceiling at all -- an equally large value is NOT clamped")
 
-    # The actual bug this fixes, end to end: an unclamped overshoot would
+    # End to end: an unclamped overshoot would
     # leave N somewhere can_start_playback() refuses to resume from; the
     # clamped value must always stay resumable's own upper bound (n <
     # ceiling) OR sit exactly at the expected "nothing left" edge -- never
@@ -162,7 +162,7 @@ def _test_tick_next_n():
     new_n, stop = tick_next_n(n=999, range_mode=True, ceiling=100)
     check((new_n, stop) == (1000, False), f"range mode ignores the ceiling entirely and always advances (got {(new_n, stop)!r})")
 
-    # range_step -- omitted (default 1) reproduces the exact old behavior;
+    # range_step -- omitted (default 1) steps by 1;
     # a real value is range mode's own per-tick step, but NEVER affects
     # sequential mode regardless. Needed for playback at real
     # archive-floor-scale ranges (~10**25), where stepping by 1 makes
@@ -424,7 +424,7 @@ def _test_rasterize_hud_text():
 
     # font_size must actually change the rasterized bitmap size -- this is
     # the whole point of the --hud-font-size CLI param, so a bug here would
-    # silently make the new flag a no-op.
+    # silently make the flag a no-op.
     small = rasterize_hud_text(["N = 100"], font_size=10)
     big = rasterize_hud_text(["N = 100"], font_size=40)
     check(big.shape[0] > small.shape[0] and big.shape[1] > small.shape[1],

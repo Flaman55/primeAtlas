@@ -6,14 +6,11 @@ and scope boundary between the GL entrypoint and this pure-logic class).
 Deliberately does NOT import moderngl/glfw -- RenderSession has no GL
 dependency at all, so it can be designed and tested in isolation from the
 GLFW/moderngl main loop that wires it up at runtime -- this test runs fine
-in a headless sandbox with no GPU/display, same as every other pure-logic
+headless, with no GPU/display, same as every other pure-logic
 test in this package.
 
 Usage (Windows, real Python):
     python unitTests\\test_ring_viz_session.py
-
-Usage (this sandbox, headless):
-    python3 unitTests/test_ring_viz_session.py
 """
 import os
 import sys

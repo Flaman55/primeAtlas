@@ -208,7 +208,7 @@ def lane_checks(tp):
                         atlas_linear(), pss_linear(), lane_for=lane_for)
     passed &= check([g.lo for g in p.groups] == sorted(g.lo for g in p.groups),
                     "rows sorted by their first number")
-    # Without lane_for every target is free (the plan of earlier callers is unchanged).
+    # Without lane_for every target is free.
     p = tp.plan_targets([tp.Target(1, F25, F25)], W, no_stored, cap_of(10), atlas_linear(),
                         pss_linear())
     passed &= check(p.compared and not p.groups[0].forced, "no engine: a free group")

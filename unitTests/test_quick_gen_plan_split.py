@@ -109,7 +109,7 @@ def _click(tab, red_field=False):
     try:
         tab._on_quick_generate_clicked()
         error = None
-    except Exception as exc:  # the old inline branches reach attributes the fake lacks
+    except Exception as exc:  # inline per-mode branches would reach attributes the fake lacks
         error = exc
     finally:
         tkinter.messagebox.showerror, number_field.refuse_problem = real

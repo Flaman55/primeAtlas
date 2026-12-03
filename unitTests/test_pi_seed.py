@@ -8,8 +8,8 @@ full motivation and source citation (Wikipedia's Prime-counting function page).
 
 Covers:
   1. _seed_from_known_pi() -- pure function, no ctypes/.so dependency, so it's testable in any
-     environment (this sandbox has no libprimesieve.so installed -- confirmed the real
-     count_sieving_primes()/count_sieving_primes_range() calls raise OSError here).
+     environment, also one without libprimesieve.so (where the real
+     count_sieving_primes()/count_sieving_primes_range() calls raise OSError).
   2. count_sieving_primes_cached() wiring -- use_known_pi_seed=True actually takes the
      "seeded" path on a cold floor (no cache yet) and a "shrink" floor (smaller limit than
      cached), while use_known_pi_seed=False (the default) keeps the plain
@@ -89,8 +89,8 @@ def test_seed_from_known_pi():
 def test_count_sieving_primes_cached_seeding(tmp_portal):
     import prime_sieve_v4_1 as psv
 
-    # Monkeypatch the two ctypes-backed functions -- this sandbox has no libprimesieve.so, and
-    # regardless, this test cares about the CACHING/SEEDING LOGIC, not primesieve's own
+    # Monkeypatch the two ctypes-backed functions -- they need libprimesieve.so, and this
+    # test checks the CACHING/SEEDING LOGIC, not primesieve's own
     # counting correctness (that's the underlying C library's job, not this feature's).
     original_full = psv.count_sieving_primes
     original_range = psv.count_sieving_primes_range
@@ -113,7 +113,7 @@ def test_count_sieving_primes_cached_seeding(tmp_portal):
         cache_path = os.path.join(tmp_portal, f"10p{base_power}",
                                    psv.SIEVING_PRIMES_COUNT_CACHE_FILENAME)
 
-        # --- cold floor, use_known_pi_seed=False: unchanged "cold" behavior -----------------
+        # --- cold floor, use_known_pi_seed=False: the plain "cold" path ---------------------
         limit_a = 3 * 10 ** 15
         count, mode = psv.count_sieving_primes_cached(tmp_portal, base_power, limit_a,
                                                         use_known_pi_seed=False)
@@ -177,7 +177,7 @@ def test_count_sieving_primes_cached_seeding(tmp_portal):
               f"seeded shrink-case count == known seed value + counted sliver "
               f"(got count={count}, expected {expected_shrink})")
 
-        # --- cache_hit / incremental paths are completely untouched by this feature ---------
+        # --- cache_hit / incremental paths ignore use_known_pi_seed -------------------------
         count, mode = psv.count_sieving_primes_cached(tmp_portal, base_power, smaller_limit,
                                                         use_known_pi_seed=True)
         check(mode == "cache_hit",

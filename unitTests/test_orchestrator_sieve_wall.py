@@ -5,7 +5,7 @@ sieve_wall_seconds is the time from launching the scanner process to its "Batch 
 line, taken in the orchestrator process as the line arrives on the scanner's stdout; the
 scanner's own code, arguments and output stay as they are.
 
-A. run_batch(): the scanner gets the same argv as before and PYTHONUNBUFFERED=1 in its
+A. run_batch(): the scanner's argv is left unchanged and PYTHONUNBUFFERED=1 is set in its
    environment, so a scanner that does not flush that line still delivers it when printed;
    the time is taken when the line arrives (a scanner sleeping after the line does not add
    to it), for written and count-only runs alike; a scanner without the line (pt1) adds

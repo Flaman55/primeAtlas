@@ -9,8 +9,8 @@ Sieve rows "PSS count" / "PSS print", with the version but not the build commit.
 and counts the bits, the work of an engine's sieve phase: it is on the sieve charts only
 (n/s and s/window, the window being 10^7 numbers). A native print sieves and outputs every
 prime, a whole run: it is on the whole-run chart only (no sieve/write split). The line keeps
-its engine's color and draw order; no static primesieve reference is left (Atlas measures
-primesieve on the same range instead). Each point names the range it was measured on
+its engine's color and draw order; the reference points hold no static primesieve entry
+(Atlas measures primesieve on the same range). Each point names the range it was measured on
 ("@ 10^11", "@ 2x10^11"); the floors where a chart compares points of different widths are
 listed (the tab shows them under the chart, the PDF next to its heading). A row with sieve
 threads but no write threads says "write ?". Pure, no display:
@@ -197,8 +197,8 @@ class PseudosquaresTests(unittest.TestCase):
                          "v6.0 (fccb96e) x, 1 thr, write 1", "only a trailing commit goes")
 
     def test_legend_names_are_short(self):
-        """One legend slot: the count line is no longer than a v6 line (the old name took
-        50 characters); no native or wrapper name carries a parenthesised note."""
+        """One legend slot: the count line is no longer than a v6 line; no native or
+        wrapper name carries a parenthesised note."""
         v6 = line_names.line_name(_row("v6", version="v6.0", threads="24", write_threads="8"))
         self.assertLessEqual(len(self.COUNT), len(v6))
         for engine in ("primesieve", "primesieve_print", "primesieve_count",

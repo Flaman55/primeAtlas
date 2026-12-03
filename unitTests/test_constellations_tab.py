@@ -1,10 +1,9 @@
 """
-test_constellations_tab.py -- functional regression test for the Constellations tab's
+test_constellations_tab.py -- functional test for the Constellations tab's
 three sub-tabs (primeatlas/constellations/constellations_hits_tab.py's ConstellationsHitsTab,
 constellations_calc_tab.py's ConstellationsCalcTab, constellations_records_tab.py's
 ConstellationsRecordsTab, plus their shared pure-logic backend in
-primeatlas/constellations/constellations.py), extracted from prime_atlas_v2.py during the refactor
-branch's tab-by-tab backend/UI split. Unlike the Primes
+primeatlas/constellations/constellations.py). Unlike the Primes
 tab, this tab has TWO extra wrinkles this test specifically exercises:
 
   1. A genuine three-way coupling for a "const" search's completion (search worker +
@@ -27,11 +26,6 @@ real participation without needing constellation_finder_v2_3.py to actually run.
 
 Usage (Windows, real display):
     python unitTests\\test_constellations_tab.py
-
-Usage (this sandbox, headless):
-    PYTHONPATH="/tmp/tkextract/usr/lib/python3.10:/tmp/tkextract/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tkextract/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_constellations_tab.py
 """
 import os
 import shutil
@@ -505,7 +499,7 @@ def main():
         # hit-file page is bigger than the UI's own page_size (50, set via
         # app_const.PAGE_SIZE above) so it spans multiple on-screen pages --
         # needed to prove that "export pages from/to" scopes to ON-SCREEN pages,
-        # not the much coarser hit-file page a single "page" used to mean. ===
+        # not the much coarser hit-file pages. ===
         floor5_dir = os.path.join(tmp_portal, "10p5", "constellations", f"k{k}", f"variant{vid}")
         os.makedirs(floor5_dir, exist_ok=True)
         paged_values = [5000 + 2 * i for i in range(1, 131)]  # 130 values
@@ -596,7 +590,7 @@ def main():
                   f"(got {exported_numbers2})")
 
             # Same screen-page-1 range, but "" instead -- exercises the
-            # export_page_range_pdf mode (new, alongside export_page_range_csv above).
+            # export_page_range_pdf mode (alongside export_page_range_csv above).
             records.detail_export_from_entry.delete(0, "end")
             records.detail_export_from_entry.insert(0, "1")
             records.detail_export_to_entry.delete(0, "end")
@@ -657,9 +651,9 @@ def main():
             check(str(hits.hits_export_btn["state"]) == "normal",
                   "Storage's Export button is enabled once a page is loaded")
 
-            # The Storage export button no longer exports locally (that duplicated
-            # Records table's own export) -- it jumps there instead, with THIS
-            # pattern + the currently-loaded hit-file page pre-selected.
+            # The Storage export button does not export locally (Records table owns
+            # the export) -- it jumps there, with THIS pattern + the
+            # currently-loaded hit-file page pre-selected.
             hits.file_pager.next()  # move off page 0 first, so the jump target
             check(hits.file_pager.page == 1, "moved to hit-file page 1 before jumping")
 
@@ -705,7 +699,7 @@ def main():
                   f"(got {len(records.detail_pager.values)} rows)")
 
             # od/do already default to screen page 1 of THIS hit-file page after the
-            # jump -- confirm the now-unified _export_csv() exports exactly that (the
+            # jump -- confirm _export_csv() exports exactly that (the
             # first self._page_size=50 of hit-file page 1's own 60 rows), not the
             # whole hit-file page and not hit-file page 0's data.
             from tkinter import filedialog as _fd2

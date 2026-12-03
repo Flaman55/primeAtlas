@@ -1,7 +1,7 @@
 """The Benchmark sieve chart measures one of three times (primeatlas/benchmark/sieve_measure.py
 and the Filter window's "Sieve measure" choice).
 
-Pure: "phase" is the engine's own sieve_seconds (n/s, s/window) as before; "wall" is
+Pure: "phase" is the engine's own sieve_seconds (n/s, s/window); "wall" is
 sieve_wall_seconds, the orchestrator's launch-to-sieve-done time (n/s, s/window); "overhead"
 is the speed the startup takes: phase n/s minus wall n/s, and that as % of the phase n/s.
 Native primesieve count is one process timed with its startup: its sieve_seconds is its point on "phase" and "wall", and it has no

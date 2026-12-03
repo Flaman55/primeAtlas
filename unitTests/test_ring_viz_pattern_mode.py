@@ -382,7 +382,7 @@ def _test_render_session_wheel_prime_matches_not_skipped():
     seeded at p0=5 (offsets [0,2,6,8,12]) has a REAL match at n=11 (11,13,
     17,19,23 all prime) -- but 11 is itself one of the wheel's own small
     primes, so pure residue arithmetic excludes it (the same "founding
-    coincidence" class as the launch-anchor fix above), and
+    coincidence" class as the launch-anchor patch above), and
     --pattern-stop-on-match's seek would skip straight from 5 to 101 without
     considering it. The wheel must patch in ANY of
     DEFAULT_WHEEL_PRIMES that independently checks out as a real match,

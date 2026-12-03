@@ -21,10 +21,6 @@ what actually caused it rather than just that something failed.
 
 Usage (Windows, real Python -- pure function + numpy, no Tk/display dependency at all):
     python unitTests\\test_constellation_matching.py
-
-Usage (this sandbox headless -- no display needed for THIS file, but kept consistent with
-the rest of the suite):
-    python3 unitTests/test_constellation_matching.py
 """
 import os
 import sys

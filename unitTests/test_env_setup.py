@@ -2,7 +2,7 @@
 test_env_setup.py -- covers primeatlas/settings/env_setup.py, the first-run WSL/Ubuntu/python3/
 numpy/libprimesieve check+install backend.
 
-No real Windows/WSL anywhere in this sandbox (Linux-only) -- every subprocess boundary is
+No real Windows/WSL needed (runs on Linux too) -- every subprocess boundary is
 stubbed with a recorder/fake, same approach test_cudasieve_integration.py's Section B uses
 for run_cudasieve_wsl_blocking's own Popen()+poll() loop. Four sections:
 
@@ -97,15 +97,14 @@ def section_a():
     for pkg in es.REQUIRED_APT_PACKAGES:
         check(pkg in script, f"install script must apt-install {pkg!r}")
 
-    # --- Regression: the script must log via its own self-contained Log helper (writing
+    # --- The script must log via its own self-contained Log helper (writing
     #     to $PSCommandPath + ".log" with Add-Content -Encoding UTF8), not bare Write-Output
-    #     piped through some OUTER capture mechanism. Two real-hardware bugs from the same
-    #     session drove this: piping the whole script through `Out-File` to fix a UTF-16
-    #     mojibake bug then broke `exit 3010` propagation, because a script that is a
-    #     pipeline producer doesn't reliably hand its own exit code to the process the way
-    #     a bare top-level script does. Self-contained logging lets _run_elevated_ps1 go
-    #     back to a completely unadorned -File invocation (see that function's own
-    #     regression test below) while still getting UTF-8-correct, readable log output.
+    #     piped through some OUTER capture mechanism: piping the whole script through
+    #     `Out-File` breaks `exit 3010` propagation, because a script that is a pipeline
+    #     producer doesn't reliably hand its own exit code to the process the way a bare
+    #     top-level script does. Self-contained logging lets _run_elevated_ps1 use a
+    #     completely unadorned -File invocation (see that function's own test below)
+    #     while still getting UTF-8-correct, readable log output.
     check("function Log" in script,
           f"install script must define its own Log helper (see _build_install_ps1_text's "
           f"docstring for why logging must be self-contained, not piped from outside) "
@@ -128,11 +127,10 @@ def section_a():
           f"survives in the generated script itself) (got exit-3010 count "
           f"{script.count('exit 3010')})")
 
-    # --- Regression: checklist mode -- each step must be entirely OMITTED (not just
-    #     runtime-guarded) when its need_* flag is False. Real-hardware bug: run_install()
-    #     used to always emit and run the FULL sequence, so re-running it right after a
-    #     features-only reboot tried `wsl --install -d Ubuntu --no-launch` against an
-    #     ALREADY-installed distro and crashed with Wsl/InstallDistro/ERROR_ALREADY_EXISTS.
+    # --- Checklist mode -- each step must be entirely OMITTED (not just runtime-guarded)
+    #     when its need_* flag is False: re-running the FULL sequence right after a
+    #     features-only reboot would run `wsl --install -d Ubuntu --no-launch` against an
+    #     ALREADY-installed distro, which fails with Wsl/InstallDistro/ERROR_ALREADY_EXISTS.
     features_only = es._build_install_ps1_text(
         "Ubuntu", need_features=True, need_distro=False, need_packages=False)
     check("dism.exe" in features_only, "need_features=True must still enable the features")
@@ -187,12 +185,11 @@ def section_a():
           "a silent exit")
     check("WSL_INSTALL_FAILED" in script and "$wslInstallOutput | ForEach-Object { Log $_ }" in script,
           "wsl --install's own output is logged before its exit code is judged")
-    # Second run on that machine: Windows 10's INBOX wsl.exe -- no --version, `--install`
-    # accepts only -d (no --no-launch), and `wsl --status` says "The WSL 2 kernel file is
-    # not found ... run 'wsl --update'". `wsl --update --web-download` (supported by the
-    # inbox wsl.exe too) installs the current WSL + kernel straight from the web, bypassing
-    # the Microsoft Store; afterwards wsl.exe understands --no-launch. On an up-to-date WSL
-    # it is a no-op.
+    # Windows 10's INBOX wsl.exe has no --version, its `--install` accepts only -d (no
+    # --no-launch), and `wsl --status` says "The WSL 2 kernel file is not found ... run
+    # 'wsl --update'". `wsl --update --web-download` (supported by the inbox wsl.exe too)
+    # installs the current WSL + kernel straight from the web, bypassing the Microsoft
+    # Store; afterwards wsl.exe understands --no-launch. On an up-to-date WSL it is a no-op.
     for label, s in (("full", script),
                      ("distro-only", es._build_install_ps1_text(
                          "Ubuntu", need_features=False, need_distro=True, need_packages=False))):
@@ -207,18 +204,18 @@ def section_a():
     check("--update" not in packages_only_script,
           "no WSL update when only the apt packages are missing (WSL already works)")
 
-    # Third run: every run re-enabled both features via dism, because `wsl --status` fails
-    # while the WSL kernel is missing even though the features are on. The elevated script
-    # asks Windows itself and skips dism for an already-Enabled feature.
+    # `wsl --status` fails while the WSL kernel is missing even though the features are
+    # on, so it cannot tell whether dism is needed. The elevated script asks Windows
+    # itself and skips dism for an already-Enabled feature.
     for name in es.REQUIRED_WINDOWS_FEATURES:
         block = script[script.find(f"STEP:enable_feature:{name}"):]
         check(block.find('-eq "Enabled"') != -1
               and block.find('-eq "Enabled"') < block.find(f"/featurename:{name}"),
               f"{name}: current state is checked first, dism only runs if not yet Enabled")
-    # ...and its Polish error came out as "Nie mo|na odnalez okre[lonego moduBu": wsl.exe
-    # writes UTF-16 ("z" with dot = bytes 7C 01), read byte-by-byte. Each native call now
-    # declares how PowerShell must decode it: UTF-16 for wsl.exe's own management
-    # commands, UTF-8 for Linux programs run inside the distro.
+    # wsl.exe writes UTF-16 ("z" with dot = bytes 7C 01); read byte-by-byte, a Polish
+    # error turns into "Nie mo|na odnalez okre[lonego moduBu". Each native call declares
+    # how PowerShell must decode it: UTF-16 for wsl.exe's own management commands,
+    # UTF-8 for Linux programs run inside the distro.
     check("WSL_UTF8" not in script,
           "no WSL_UTF8 (it would make newer wsl.exe emit UTF-8 where UTF-16 is expected)")
     for marker, enc in (("wsl.exe --update", "Unicode"), ("wsl.exe --install", "Unicode"),
@@ -394,7 +391,7 @@ def section_c():
 
     # Explicit "everything missing" report, passed to every run_install() call below that
     # expects the full sequence to run -- keeps these tests deterministic regardless of
-    # whether this sandbox happens to have a real wsl.exe (it doesn't), rather than relying
+    # whether the machine running them has a real wsl.exe, rather than relying
     # on run_install()'s own self-check fallback to coincidentally agree.
     _ALL_MISSING_REPORT = {
         "all_ok": False, "distro": "Ubuntu",
@@ -779,8 +776,7 @@ def section_e():
         # A second AppSettings instance over the SAME (still-patched) LOCALES_DIR --
         # confirms this actually hit disk (app_settings.json) rather than only living in
         # the first instance's memory, same round-trip check cudasieve_status's own
-        # docstring assumes but this property had never had automated coverage for until
-        # now.
+        # docstring assumes.
         b = AppSettings(tmp_dir)
         check(b.env_status == missing_report,
               "env_status must persist to disk and be readable from a fresh AppSettings "
@@ -804,8 +800,8 @@ def section_e():
 
 def section_f():
     """INSTALL_WSL_PRIMEATLAS.md -- the manual guide env_setup.py, README and the wizard's
-    failure path point to -- was referenced for weeks without existing in the repo. It must
-    exist and stay in step with what the installer actually does."""
+    failure path point to -- exists and stays in step with what the installer actually
+    does."""
     from primeatlas.settings import env_setup
     print("\n--- F. INSTALL_WSL_PRIMEATLAS.md matches env_setup.py ---")
     doc_path = os.path.join(_REPO_ROOT, "INSTALL_WSL_PRIMEATLAS.md")

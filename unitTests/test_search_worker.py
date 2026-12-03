@@ -22,13 +22,8 @@ guaranteeing the interleaving on every run.
 The app runs against a temp folder through app_sandbox.isolate_app(), which also keeps
 AppSettings.save() from writing the real primeatlas/locales/app_settings.json.
 
-Usage (Windows, real display, real tkinter -- no Xvfb/PYTHONPATH tricks needed there):
+Usage (Windows, real display):
     python unitTests\\test_search_worker.py
-
-Usage (this sandbox, headless, using the extracted tkinter under /tmp/tkextract):
-    PYTHONPATH="/tmp/tkextract/usr/lib/python3.10:/tmp/tkextract/usr/lib/python3.10/lib-dynload:$PYTHONPATH" \\
-    LD_LIBRARY_PATH="/tmp/tkextract/usr/lib:$LD_LIBRARY_PATH" \\
-    xvfb-run -a python3 unitTests/test_search_worker.py
 """
 import os
 import shutil
@@ -102,7 +97,7 @@ def main():
         # global at dispatch time, so redirecting only AFTER construction leaves that
         # very first scan pointed at whatever real storage path is currently
         # configured. A real storage folder can grow to hundreds of thousands of files
-        # across many floors after the sharding migration, so that startup
+        # across many floors, so that startup
         # scan can take long enough to still be in flight when this test's own
         # app.reload_primes_tree() call (further below) fires -- the busy/pending
         # coalescing (PrimesTreeCoordinator.reload(), see that module's own docstring)
@@ -156,20 +151,18 @@ def main():
         _pump(app, 3.0)
         check(not app._totals_search.search_busy, "const search job settles without hanging or crashing")
 
-        # --- Deterministic regression test for the status-bar race -----
-        # The scenarios above pass reliably once the coordinator's fix is in place,
-        # but their actual timing depends on how fast the real background totals
+        # --- Deterministic test for the status-bar race ----------------
+        # The scenarios above depend on how fast the real background totals
         # scan happens to settle relative to the search -- on a fast/lightly-loaded
         # machine the totals job can finish BEFORE the search even starts, and on a
         # slow one (real disk I/O + antivirus scanning of a fresh temp folder) it can
         # finish well AFTER, neither of which reliably exercises the actual race
-        # window every run (this exact scenario has intermittently failed/passed
-        # across otherwise-identical runs). This block forces the totals scan to
+        # window every run. This block forces the totals scan to
         # take ~1.5 REAL seconds (monkeypatching
         # update_floor_totals_cache, the slow part of TotalsSearchCoordinator.
         # _totals_job) so it is GUARANTEED to still be in flight when the search
-        # below starts and finishes -- deterministically reproducing the exact
-        # interleaving the fix targets, independent of real disk/OS timing.
+        # below starts and finishes -- deterministically reproducing the
+        # interleaving, independent of real disk/OS timing.
         import primeatlas.core.totals_search_coordinator as tsc_module
         _real_update_totals = tsc_module.update_floor_totals_cache
 
@@ -212,7 +205,7 @@ def main():
         # (This test's portal already exercises that call path via
         # app.reload_primes_tree() above.) Simulates the "just-finished generation" state directly
         # (mode=determinate, full) rather than actually launching a generation run
-        # (no WSL/engine in this sandbox -- see test_generation_launch_planning.py's
+        # (no WSL/engine needed -- see test_generation_launch_planning.py's
         # own module docstring for why), then calls show_cached_grand_total() the same
         # way PrimesTreeCoordinator._on_scan_done() does on every reload.
         bar = app._totals_search.totals_progress

@@ -7,7 +7,7 @@ the storage folder for both trees (the notebook is packed only once both scans f
 see test_loading_screen.py), reads benchmark_log.csv, and settles the previous session's
 unfinished Generation run (run_guard.recover_unfinished_run(), which can delete windows
 and rewrite floor totals). Pointed at a fresh empty folder, all of that is fast and
-harmless, and the test's timing no longer depends on the size of the real storage.
+harmless, and the test's timing does not depend on the size of the real storage.
 
 The free-RAM probe of the Generation tab (time_simulation_controls) returns None and the CPU
 probe (wsl_resources.estimate_wsl_available_cpu_count, read at startup and at a launch with
