@@ -607,6 +607,17 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   kart, a odwołania wskazują istniejące funkcje i pliki. Test komentarzy obejmuje teraz
   także te foldery. Działanie bez zmian.
 
+### +35 — Research: one Open repository button, English texts in English
+
+- English: Irreducibility and Goldbach each show one "Open repository" button; the
+  Irreducibility PDF button is gone, and the Goldbach hint no longer calls its mode a line
+  of proof. English texts that still held Polish words ("magazyn", tab and button names)
+  use the English ones.
+- Polski: Nieredukowalność i Goldbach mają po jednym przycisku „Otwórz repozytorium”;
+  przycisk z PDF w Nieredukowalności zniknął, a podpowiedź Goldbacha nie nazywa już swojego
+  trybu linią dowodu. Angielskie teksty, w których zostały polskie słowa („magazyn”, nazwy
+  kart i przycisków), używają angielskich.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

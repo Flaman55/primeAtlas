@@ -139,17 +139,16 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
     def _build_widgets(self):
         """Goldbach structural-window check. The field is labeled "n" (an arbitrary
         integer) -- Pmax is DERIVED as the largest prime <= n (goldbach_window.
-        largest_prime_le), matching the paper's own convention that Pmax must itself
+        largest_prime_le), matching the Lean project's convention that Pmax must itself
         be a genuine prime, without requiring the person to type a prime by hand.
         "Check window" checks windowCovered(Pmax) -- every even n in [4, 2*Pmax]
-        must be a sum of two primes -- exactly as formalized in Structural.lean /
-        "A Structural Sieve for Goldbach's Conjecture" (see primeatlas/
-        goldbach_window.py's own header for the full term-by-term correspondence,
-        numerically verified there against the paper's own worked examples). The
+        must be a sum of two primes -- exactly as formalized in Structural.lean (see
+        primeatlas/research/goldbach_window.py's own header for the term-by-term
+        correspondence). The
         checkbox switches between "touch_once" (stop at the first witness per n --
-        windowCovered/hasGoldbachRep, the paper's ACTIVE line of proof, coincides
+        windowCovered/hasGoldbachRep, coincides
         with buildableFromBase(Pmax, n) on this window) and "all_combinations" (full
-        repCount(n) per n -- the paper's counting framing, kept there only for
+        repCount(n) per n -- the Lean project's counting framing, kept there only for
         comparison since it inherits the parity problem). "Visualize" draws the
         SAME [4, 2*Pmax] window (never a separate cascade step -- see
         goldbach_window.window_rows' own docstring), sourced from the on-disk
@@ -197,11 +196,9 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
                   style="Hint.TLabel").pack(
             anchor="w", padx=6, pady=(0, 8))
 
-        lean_link = ttk.Label(
-            self, text=T("research_goldbach.lean_repo_link"),
-            foreground="#1d4ed8", cursor="hand2")
-        lean_link.pack(anchor="w", padx=6, pady=(0, 8))
-        lean_link.bind("<Button-1>", self._on_goldbach_open_lean_repo)
+        self.repo_button = ttk.Button(self, text=T("research.open_repo"),
+                                      command=self._on_goldbach_open_lean_repo)
+        self.repo_button.pack(anchor="w", padx=6, pady=(0, 8))
 
         self.goldbach_summary_var = tk.StringVar(value="")
         WrapLabel(self, textvariable=self.goldbach_summary_var).pack(
@@ -233,7 +230,7 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
 
         self._goldbach_last_result = None
 
-    def _on_goldbach_open_lean_repo(self, _event=None):
+    def _on_goldbach_open_lean_repo(self):
         """Opens GOLDBACH_LEAN_REPO_URL in the system's default browser -- the only
         external link in this tab, so a plain webbrowser.open() (no confirmation
         dialog) is fine; it's a read-only navigation, not an action with side

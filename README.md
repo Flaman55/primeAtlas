@@ -1644,7 +1644,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   research_goldbach_tab.py, research_goldbach.py
                               ResearchGoldbachTab (UI) / storage-bridging layer over
                               goldbach_window.py's pure arithmetic -- Research -> Goldbach
-                              ("Check window" field, results table, CSV export)
+                              ("Check window" field, results table, CSV export, an Open repository button)
   goldbach_viz_section.py       GoldbachVizSection mixin: the Visualize Toplevel (od/do
                               range, OLD BASE chip and sums-grid row pagination, Canvas
                               diagram of the both-base window)
@@ -1701,7 +1701,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               value capped at 100,000 digits; FormulaError and its text
   research_irreducibility_tab.py
                               ResearchIrreducibilityTab -- Research -> Irreducibility:
-                              links to the Irreducibility repository and paper, seven
+                              an Open repository button, seven
                               sub-tabs built from the files below
   irreducibility_radices_view.py, irreducibility_compare_view.py,
   irreducibility_comb_view.py, irreducibility_ranges_view.py,
