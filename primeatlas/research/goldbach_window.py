@@ -4,7 +4,6 @@ Research -> Goldbach sub-tab. Pure Python, no external dependencies (same zero-i
 promise as primality.py -- see that module's own header comment).
 
 Mirrors, term for term, the formalization in
-"A Structural Sieve for Goldbach's Conjecture" (LaTeX) and
 the Goldbach Lean project's lean/StructuralGoldbach/{Basic,Structural}.lean:
 
   hasGoldbachRep(n)   := exists p q, p prime, q prime, p + q = n            (Basic.lean)
@@ -24,7 +23,7 @@ person to read -- the two are never in conflict, "pairs" is just "rep_count" gro
 
 Two selectable modes (the checkbox in the GUI), both checking exactly the same window
 [4, 2*Pmax] and reporting exactly the same "covered" verdict on that window as a whole --
-they differ only in how much they compute PER n, in line with the paper's own framing
+they differ only in how much they compute PER n, in line with the Lean project's framing
 (Constructive.lean's header comment): "windowCovered doesn't count how many primes are
 in the window, it shows the window must geometrically deliver one" vs
 "repCount/PositiveMargin are the counting-spirit road, which runs into the parity
@@ -32,11 +31,10 @@ problem".
 
   "touch_once"       -- for each n, stop at the FIRST witness found (smallest p).
                          This is windowCovered / hasGoldbachRep: existence, not count.
-                         The paper's ACTIVE line of proof.
   "all_combinations" -- for each n, compute repCount(n) in full (every p in [0, n]).
-                         This is the paper's repCount/PositiveMargin framing, explicitly
-                         flagged there as kept "for comparison, not the active line of
-                         proof" (it inherits the parity problem in full force).
+                         This is the Lean project's repCount/PositiveMargin framing, kept
+                         there for comparison only (it inherits the parity problem in full
+                         force).
 
 Because every n checked here satisfies n <= 2*Pmax, any witness pair p <= q must have
 p <= Pmax (p is the smaller summand, so 2p <= p+q = n <= 2*Pmax). This means
@@ -59,7 +57,7 @@ against Pmax for buildableFromBase purposes; q's relationship to Pmax is reporte
 separately and is never treated as a requirement.
 
 The GUI's number field is labeled "n" (an arbitrary integer), not "Pmax" -- Pmax is
-DERIVED as the largest prime <= n (see largest_prime_le()), matching the paper's own
+DERIVED as the largest prime <= n (see largest_prime_le()), matching the Lean project's
 convention that Pmax must itself be a genuine prime, without requiring the person to
 type a prime by hand.
 """
@@ -90,8 +88,8 @@ def sieve_is_prime(limit):
 
 def largest_prime_le(is_prime, n):
     """Largest prime <= n, or None if none exists (n < 2) -- how the GUI derives Pmax
-    from the user-facing "n" field: Pmax := the largest prime <= n, matching the paper's
-    own convention that Pmax must itself be a genuine prime, without requiring the
+    from the user-facing "n" field: Pmax := the largest prime <= n, matching the Lean
+    project's convention that Pmax must itself be a genuine prime, without requiring the
     person to type a prime by hand. Dual of next_anchor() below (that one searches
     upward for the next prime; this one searches downward for the one at-or-below n).
     `is_prime` must be long enough to index up to n."""
@@ -518,7 +516,7 @@ def check_window(Pmax, mode):
     repCount(n), and pairs holds the deduplicated (p <= q) witness list.
 
     Raises ValueError if Pmax < 2 (windowCovered's own window [4, 2*Pmax] is empty/
-    degenerate below that -- mirrors anchor 0 = 2, the paper's own base case)."""
+    degenerate below that -- mirrors anchor 0 = 2, the Lean project's base case)."""
     if Pmax < 2:
         raise ValueError("Pmax must be >= 2")
     if mode not in ("touch_once", "all_combinations"):

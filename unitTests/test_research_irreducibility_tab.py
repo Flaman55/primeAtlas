@@ -35,7 +35,6 @@ dialogs = []
 """Error dialogs shown (messagebox.showerror is patched in main)."""
 
 REPO_URL = "https://github.com/Flaman55/Irreducibility"
-PAPER_URL = REPO_URL + "/blob/main/Latex/irreducibility.pdf"
 
 
 def check(condition, message):
@@ -747,18 +746,38 @@ def test_layout_limits(app, tab, T, translator):
     store.set("research.irreducibility.ranges_kc", str(DEFAULTS["A"][1]["kc"]))
 
 
-def test_links(app, tab):
+def test_links(app, tab, T):
+    """Irreducibility and Goldbach each show one "Open repository" button, nothing else
+    links out, and no Research text speaks of a paper or a line of proof."""
+    import json
     import webbrowser
+    from primeatlas.research import research_goldbach_tab
+    goldbach = app.research_goldbach_tab_widget
     opened = []
     real_open = webbrowser.open
     webbrowser.open = lambda url, *a, **k: opened.append(url)
     try:
         tab.repo_button.invoke()
-        tab.paper_button.invoke()
+        goldbach.repo_button.invoke()
     finally:
         webbrowser.open = real_open
-    check(opened == [REPO_URL, PAPER_URL], f"the buttons open the repository and the paper "
-                                           f"(got {opened!r})")
+    check(opened == [REPO_URL, research_goldbach_tab.GOLDBACH_LEAN_REPO_URL],
+          f"each button opens its own repository (got {opened!r})")
+    labels = [tab.repo_button.cget("text"), goldbach.repo_button.cget("text")]
+    check(labels == [T("research.open_repo")] * 2, f"both read Open repository ({labels!r})")
+    check(not hasattr(tab, "paper_button"), "Irreducibility has no paper button")
+    for lang in ("en", "pl"):
+        path = os.path.join(_REPO_ROOT, "primeatlas", "core", "locales", f"strings_{lang}.json")
+        with open(path, encoding="utf-8") as f:
+            strings = json.load(f)
+        bad = sorted(k for k, v in strings.items() if k.startswith("research")
+                     and any(w in v.lower() for w in ("paper", "artykuł", "w pracy",
+                                                      "line of proof", "linia dowodu")))
+        check(not bad, f"{lang}: no Research text names a paper or a line of proof ({bad})")
+        check(strings.get("research.open_repo") and "research_irreducibility.open_repo"
+              not in strings and "research_irreducibility.open_paper" not in strings
+              and "research_goldbach.lean_repo_link" not in strings,
+              f"{lang}: one shared research.open_repo key, the old link keys are gone")
 
 
 def test_remembered(app, tab, translator):
@@ -838,7 +857,7 @@ def main():
         test_multiplicative(app, tab, T)
         test_big_numbers(app, tab, T)
         test_layout_limits(app, tab, T, _dyn.TRANSLATOR)
-        test_links(app, tab)
+        test_links(app, tab, T)
         test_remembered(app, tab, _dyn.TRANSLATOR)
         test_wiring_and_locales(app)
         check(dialogs == [], f"no error dialog besides the refusals checked (got {dialogs!r})")

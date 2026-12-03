@@ -35,7 +35,6 @@ from .irreducibility_ranges_view import RangesView
 from .irreducibility_widgets import wrapped_label
 
 REPO_URL = "https://github.com/Flaman55/Irreducibility"
-PAPER_URL = REPO_URL + "/blob/main/Latex/irreducibility.pdf"
 
 
 class ResearchIrreducibilityTab(BaseTab):
@@ -48,12 +47,9 @@ class ResearchIrreducibilityTab(BaseTab):
         wrapped_label(head, text=T("research_irreducibility.intro"))
         buttons = ttk.Frame(head)
         buttons.pack(anchor="w", pady=(4, 0))
-        self.repo_button = ttk.Button(buttons, text=T("research_irreducibility.open_repo"),
+        self.repo_button = ttk.Button(buttons, text=T("research.open_repo"),
                                       command=lambda: webbrowser.open(REPO_URL))
         self.repo_button.pack(side="left")
-        self.paper_button = ttk.Button(buttons, text=T("research_irreducibility.open_paper"),
-                                       command=lambda: webbrowser.open(PAPER_URL))
-        self.paper_button.pack(side="left", padx=(8, 0))
 
         self.numbers = IrreducibilityNumbers(self)
         sub = ttk.Notebook(self)
