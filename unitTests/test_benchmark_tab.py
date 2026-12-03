@@ -79,7 +79,7 @@ def _pump(app, seconds):
 
 
 # The engines' own header (prime_sieve/benchmark_log_schema.py), so the seeded CSV exercises
-# every aggregate_benchmark_*()/benchmark_row_stats() column at once instead of a
+# every aggregate_benchmark_*() column at once instead of a
 # stripped-down fixture that would miss a column-name typo.
 from benchmark_log_schema import BENCHMARK_FIELDNAMES as _FIELDNAMES  # noqa: E402
 from primeatlas.core import open_path  # noqa: E402

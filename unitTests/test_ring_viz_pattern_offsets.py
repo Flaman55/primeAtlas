@@ -5,7 +5,7 @@ Rings tab's catalog list): line_geometry.is_admissible, the anchor without a see
 every rejected shape or combination, LineMode.prepare_launch). The seed-derived pattern and
 the rest of line mode are in test_ring_viz_pattern_mode.py. No moderngl/glfw import.
 
-Usage: python unitTests\test_ring_viz_pattern_offsets.py
+Usage: python unitTests\\test_ring_viz_pattern_offsets.py
 """
 import os
 import sys

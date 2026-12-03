@@ -8,7 +8,7 @@ test_design_parameters.py -- docs/design/parameters/ is current with the code:
   C. a changed default is reported as stale (the check compares something).
 
 Run:
-    python unitTests\test_design_parameters.py
+    python unitTests\\test_design_parameters.py
 """
 import json
 import os
