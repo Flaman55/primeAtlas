@@ -99,7 +99,7 @@ def _bind_chart_hover(canvas, hover_points, t, fg_color, bg_color, width, height
                       x_mode=chart_points.X_FLOOR):
     """Wires a single-tooltip hover interaction onto `canvas` instead of drawing every
     point's value permanently next to its dot -- with a couple dozen closely-spaced
-    floors, the always-on labels used to stack on top of each other into an unreadable
+    floors, always-on labels stack on top of each other into an unreadable
     smear. Only the point nearest the cursor
     (within a small pixel radius) gets a label, drawn fresh on every mouse move and
     cleared on <Leave>, so one spot's values are legible at a time no matter how dense

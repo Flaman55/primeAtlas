@@ -6,7 +6,7 @@ numbers AND Constellations tabs' search boxes, since only one search should ever
 a time system-wide -- see _start_search_job's own docstring below for why they share one
 worker/one progress bar rather than getting one each).
 
-Same dependency-injection shape as every extracted tab (see primeatlas/primes/primes_tab.py's
+Same dependency-injection shape as every tab class (see primeatlas/primes/primes_tab.py's
 own docstring for the general pattern this package follows) -- this class is
 constructed once, in PortalBrowserApp.__init__, AFTER every tab widget already exists
 (it reaches directly
@@ -14,7 +14,7 @@ into primes_tab_widget/constellations_hits_tab_widget rather than through a lazy
 getter, since by the time this class is built those two already exist -- see
 PortalBrowserApp's own __init__ for the exact point).
 
-What stays on PortalBrowserApp instead of moving here: _offer_generate_missing_prime_
+Kept on PortalBrowserApp, not here: _offer_generate_missing_prime_
 window/_offer_generate_missing_constellation/_on_const_search_result (the "reverse-
 coupling glue" methods -- see README's own "Known gaps" paragraph) genuinely
 coordinate THREE tabs at once (Prime numbers/Constellations-hits/Constellations-calc)
@@ -160,8 +160,8 @@ class TotalsSearchCoordinator:
 
     def replace_totals_cache(self, new_cache):
         """Swaps in a freshly-read totals_cache dict wholesale -- called from
-        PortalBrowserApp's _on_primes_tree_scan_done() with the copy its OWN
-        background scan (_primes_tree_scan) already read fresh from disk via
+        PrimesTreeCoordinator._on_scan_done() with the copy its OWN
+        background scan already read fresh from disk via
         load_totals_cache(), so the totals worker's in-memory copy self-heals after a
         storage-path change or an ordinary Refresh instead of only ever updating
         incrementally through _totals_job's own per-floor reads (see this class's own
@@ -296,11 +296,11 @@ class TotalsSearchCoordinator:
             expected = self._totals_batch_size
             # Re-asserts mode/maximum on EVERY successful claim, not just value --
             # if compute_all_floor_totals()'s own initial claim below lost the race
-            # (some other owner held the bar when the batch started), this was the
-            # only other write in this job's whole run that could still establish the
+            # (some other owner held the bar when the batch started), this is the
+            # only other write in this job's whole run that can still establish the
             # bar's maximum; writing `value` alone against whatever maximum some OTHER
             # owner last left behind (often 1, from a just-finished search/generation
-            # run) made the bar visually snap to "full" after the very first floor.
+            # run) would make the bar snap to "full" after the very first floor.
             if claim_progress_bar(self.totals_progress, self._totals_progress_owner):
                 self.totals_progress.configure(mode="determinate", maximum=expected, value=done)
             if done >= expected:
@@ -316,8 +316,8 @@ class TotalsSearchCoordinator:
                     self.totals_progress.configure(maximum=1, value=0)
                 release_progress_bar(self.totals_progress, self._totals_progress_owner)
                 # This bulk batch (the manual verify-totals action, see
-                # PrimesTab's own button -- compute_all_floor_totals() is no longer
-                # called automatically after every reload, see storage.py's own module
+                # PrimesTab's own button -- compute_all_floor_totals() is not
+                # called automatically after a reload, see storage.py's own module
                 # docstring) just re-read every floor's TRUE total for real -- persist
                 # a freshly self-healed '_global' summary from those real numbers now,
                 # so the next ordinary reload's show_cached_grand_total() reads a
@@ -472,9 +472,9 @@ class TotalsSearchCoordinator:
         # that's governed by the separate status-bar suppression flags).
         if claim_progress_bar(self.totals_progress, self._search_progress_owner):
             # See progress_bar_owner.py's own pump_indeterminate() docstring for why
-            # this replaced a plain .stop()/.configure(mode=...)/.start(120) sequence
-            # -- that still snapped between the bar's two extreme ends instead of
-            # gliding, even after ruling out the interval as the cause.
+            # this is not a plain .stop()/.configure(mode=...)/.start(120) sequence
+            # -- that snaps between the bar's two extreme ends instead of gliding,
+            # whatever the interval.
             pump_indeterminate(self.totals_progress, 120)
         if kind == "prime":
             self.status.set(self.T("primes.status_searching", number=number,
@@ -570,7 +570,7 @@ class TotalsSearchCoordinator:
         # still owns the bar (see progress_bar_owner.py) -- if it never got to claim
         # it (some other owner had it throughout), resetting here would stomp on
         # whatever that owner is currently showing. release_progress_bar() below is
-        # unconditional either way, so a claim we never actually got can't linger.
+        # unconditional either way, so a claim this search never got can't linger.
         if owns_progress_bar(self.totals_progress, self._search_progress_owner):
             stop_indeterminate_pump(self.totals_progress)
             self.totals_progress.configure(mode="determinate", maximum=1, value=0)

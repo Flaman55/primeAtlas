@@ -9,9 +9,8 @@ backup/full-backup/floor-delete list refreshes).
 
 Design: exactly one moving part, run_in_background(). No class to instantiate, no
 worker thread kept alive across calls -- a fresh daemon thread per call is simpler to
-reason about than a persistent worker+queue, and matches how roughly half of this
-project's existing patterns already worked (settings_tab.py's backup/restore/storage-
-integrate EXECUTION workers, as opposed to their un-backgrounded preview/plan steps).
+reason about than a persistent worker+queue, the same shape as the backup/restore/
+storage-integrate execution workers of the Settings tab.
 Threads are cheap enough at this project's real call frequency (occasional,
 few-hundred-ms-to-few-minute jobs triggered by a click or a periodic scan -- not
 thousands of jobs per second) that spawning one per call costs nothing worth optimizing

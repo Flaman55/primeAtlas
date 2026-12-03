@@ -38,8 +38,8 @@ class WslLoggedRunner:
     `output_queue` receives plain text chunks, then a final ("__exit__", returncode)
     sentinel tuple once the run is done (returncode
     is None if the run never started, or if the wrapper process ended without ever
-    writing the exit-code file -- see the grace-period handling in _tail_loop()) -- so
-    the GUI polling code (_drain_output_queue) needed no changes to support this class.
+    writing the exit-code file -- see the grace-period handling in _tail_loop()) -- the
+    contract the GUI polling code (_drain_output_queue) reads.
 
     stop() remains best-effort for the reason above (WSL's process-lifecycle model
     doesn't guarantee terminate()ing the Windows-side wrapper kills the Linux process
@@ -222,9 +222,9 @@ class LocalLoggedRunner:
     Same output contract as WslLoggedRunner (plain text chunks on `output_queue`, then a
     final ("__exit__", returncode) sentinel) so callers that already know how to drain
     that queue (see restore_section.py's _poll_restore_queue) don't need a second shape to
-    handle -- this class is used for exactly one thing so far (the sympy installer, see
-    updates_section.py's _on_install_sympy), but kept generically named/shaped in case a
-    future feature needs another local (non-WSL) subprocess with live output.
+    handle -- callers: the sympy installer (updates_section.py's _on_install_sympy) and
+    RingsTab's native renderer (rings_tab.py), any local (non-WSL) subprocess with live
+    output.
 
     No tkinter dependency -- exercised directly against a trivial local command (e.g.
     [sys.executable, "-c", "print('hi')"]) without any WSL install required."""
@@ -234,12 +234,11 @@ class LocalLoggedRunner:
         self.output_queue = output_queue
         self.proc = None
         self._thread = None
-        # Opt-in only -- every existing caller
+        # Opt-in only -- a caller that does not ask for it
         # (e.g. updates_section.py's sympy installer) keeps stdin inherited/
-        # default exactly as before. RingsTab is the first caller that
-        # needs a way to send commands INTO the running subprocess (see
-        # send_line() below) -- visualization/shared/renderer.py's own PAUSE/RESUME
-        # protocol reads them off stdin when launched with
+        # default. RingsTab asks for it to send commands INTO the running
+        # subprocess (see send_line() below) -- visualization/shared/renderer.py's
+        # own PAUSE/RESUME protocol reads them off stdin when launched with
         # --pipe-stdin-commands (see build_renderer_argv/rings_argv.py).
         self._pipe_stdin = pipe_stdin
 

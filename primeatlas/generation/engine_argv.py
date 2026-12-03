@@ -308,8 +308,8 @@ def build_constellation_finder_argv(base_exponent=None, max_windows=None, script
 
 def read_constellation_checkpoint(portal_folder, base_exponent):
     """Windows-side read of a floor's own CHECKPOINT.txt (last fully-processed PGS2
-    source window -- constellation_progress_v2_3.py's write_done_ranges() still writes
-    this same "last_processed_file=" line alongside its own done_range= ones, see that
+    source window -- constellation_progress_v2_3.py's write_done_ranges() writes
+    this "last_processed_file=" line alongside its own done_range= ones, see that
     function's docstring) -- same parsing as that script's own read_checkpoint(), kept
     as a small separate copy here rather than imported cross-language: this runs from
     the GUI's own Windows-side process (generation_tab.py), never inside WSL, and the
@@ -354,7 +354,7 @@ def build_ktuple_sieve_argv(base_exponent, k, variant_id, n_locations=1000, wind
     is a one-shot with no checkpoint). `step`/`fragment_start` are left OUT of argv
     entirely when None -- ktuple_sieve_v2_2.py's own CLI defaults (auto-computed step per
     strategy, fragment_start=0) then apply, same "don't pass what wasn't explicitly
-    set" shape as `fragment_width`/`manual_offsets`/`pass_counter` already had.
+    set" shape as `fragment_width`/`manual_offsets`/`pass_counter`.
     `pass_counter` only matters for strategy=digit_sweep (default 0 on the script side
     when omitted, and only used the first time -- once a checkpoint exists the script's
     own next_offset field takes over and this starting value is ignored). `auto`/

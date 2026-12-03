@@ -72,8 +72,7 @@ def sieve_is_prime(limit):
     """Classic sieve of Eratosthenes. Returns a bytearray `is_prime` of length
     limit + 1, is_prime[i] truthy iff i is prime (0 and 1 are not). O(limit
     log log limit) time, O(limit) memory -- fine for the window sizes this tab is meant
-    for (a GUI research tool, not the production floor-sieve -- see
-    primeatlas_offset_optimization_ceiling.md in memory for why depth belongs to the
+    for (a GUI research tool, not the production floor-sieve: depth belongs to the
     primesieve-backed engine, not here)."""
     if limit < 2:
         return bytearray(max(limit + 1, 0))
@@ -249,23 +248,19 @@ def all_decompositions(is_prime, n, pmax=None, cap=None, offset=0):
 
 
 BOTH_BASE_PMAX_CEILING = 1_000_000_000
-"""Both-base coverage ([4, Pmax+BOTH_BASE_PMIN], both p and q <= Pmax) has been
-verified gap-free, this session, for: every order of magnitude 10^2..10^9
-individually (largest prime <= each), AND every prime Pmax from 2 to 50,000
-exhaustively. 10^9 itself (999,999,937) was checked directly via a memory-safe
-chunked sweep -- fully covered, zero gaps. A true 10-digit Pmax (~10^10) was not
-reached (would need a segmented/bit-packed sieve well beyond what a plain
-in-memory sieve can do in a few GB of RAM), so both_base_window_rows() below
-refuses anything above this ceiling rather than silently extrapolating past what
-was actually checked.
+"""Both-base coverage ([4, Pmax+BOTH_BASE_PMIN], both p and q <= Pmax) is
+verified gap-free for: every order of magnitude 10^2..10^9 individually
+(largest prime <= each), AND every prime Pmax from 2 to 50,000 exhaustively.
+10^9 itself (999,999,937) is checked directly via a memory-safe chunked sweep
+-- fully covered, zero gaps. A true 10-digit Pmax (~10^10) is not checked (it
+needs a segmented/bit-packed sieve well beyond what a plain in-memory sieve can
+do in a few GB of RAM), so both_base_window_rows() below refuses anything above
+this ceiling rather than silently extrapolating past what is checked.
 
-Note on BOTH_BASE_PMIN's value: the sweeps above were originally run with
-BOTH_BASE_PMIN=3 (window [4, Pmax+3]). BOTH_BASE_PMIN is now 2 (window
-[4, Pmax+2]), which is a strict SUBSET of [4, Pmax+3] for every Pmax -- every n
-checked under Pmin=2 was already checked, and found covered, under the wider
-Pmin=3 sweep. The witness search itself never restricted p away from 2 (Pmin
-only ever set the upper bound of n to check), so the "zero gaps to 10^9" result
-carries over to Pmin=2 without needing to re-run anything."""
+The sweeps use Pmin=3 (window [4, Pmax+3]). BOTH_BASE_PMIN = 2 gives
+[4, Pmax+2], a strict SUBSET of [4, Pmax+3] for every Pmax, and the witness
+search never restricts p away from 2 (Pmin only sets the upper bound of n to
+check), so the "zero gaps to 10^9" result holds for Pmin=2."""
 
 BOTH_BASE_PMIN = 2
 """The smallest prime. Matches Lean's `additiveSelfContained_of_hasGoldbachRep`
@@ -568,10 +563,8 @@ def check_window(Pmax, mode):
 # ------------------------------------------------------------------------------------------
 # Cascade step -- Constructive.lean's nextAnchor / anchor / top / CascadeOldBaseSufficiency.
 # A separate, stronger claim from windowCovered above (base held fixed from the PREVIOUS
-# cascade step, rather than re-derived as Pmax for the whole window) -- not currently wired
-# into any GUI control (the Visualize button uses window_rows() instead, to stay strictly
-# inside [4, 2*Pmax]), but kept here since it's a distinct, verified, potentially useful
-# piece of the formalization for a future dedicated cascade view.
+# cascade step, rather than re-derived as Pmax for the whole window). No GUI control calls
+# it; it is a distinct, verified piece of the formalization, exported by the package.
 # ------------------------------------------------------------------------------------------
 
 def next_anchor(is_prime, Pmax):

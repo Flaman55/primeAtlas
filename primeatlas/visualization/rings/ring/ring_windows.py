@@ -22,8 +22,8 @@ import numpy as np
 
 def legendre_level_at(n):
     """k such that k*k < n <= (k+1)*(k+1); 0 for n <= 1.
-    Ports SieveModel.legendreLevelAt (see its own doc-comment for the
-    off-by-one-at-perfect-squares history -- floor(sqrt(n-1)), NOT
+    Ports SieveModel.legendreLevelAt (see its own doc-comment on the
+    off-by-one at perfect squares -- floor(sqrt(n-1)), NOT
     floor(sqrt(n))).
 
     Uses math.isqrt rather than `int(np.floor(np.sqrt(n - 1)))`: np.sqrt

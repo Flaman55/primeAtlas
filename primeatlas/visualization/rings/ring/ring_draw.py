@@ -50,7 +50,7 @@ def build_vertex_data(primes, n, max_radius, enabled_ids=(), theta=0.5, mode="st
     family set.
 
     `track_primes` -- the SAME effective-tracked-ring set
-    rebuild_buffer feeds build_tracked_outline_draws (rings.py's
+    RingMode.rebuild() feeds build_tracked_outline_draws (this module's
     resolve_effective_track_primes: whichever rings are the currently
     active anchors, from a window family, auto-orbit, or a manual --track-
     primes list) -- gets its own DOT forced to plain white, ONE more link
@@ -63,7 +63,7 @@ def build_vertex_data(primes, n, max_radius, enabled_ids=(), theta=0.5, mode="st
     same-colored member of that window; a plain white dot makes the one
     ring actually being tracked/anchored instantly identifiable at a
     glance, regardless of whatever window color its surroundings carry.
-    Empty (the default) reproduces the exact prior behavior --
+    Empty (the default) leaves every dot's color unchanged --
     tracked_ring_mask (ring_tracked.py) already returns all-False for an
     empty `track_primes`, so this is a no-op then, same convention as
     `enabled_ids=()` above.
@@ -135,8 +135,8 @@ def tracked_outline_color(matched, tracked_color_rgb):
     exactly this reason. `matched` is already False whenever NO window
     family is enabled at all (build_tracked_outline_draws sets it to an
     all-False array in that case), so a plain auto-orbit/manual-tracking
-    ring with no window context still falls through to gray here, same as
-    before -- only the ">1 windows" requirement is gone."""
+    ring with no window context still falls through to gray here; one
+    enabled family is enough for its color to be used."""
     if matched:
         r, g, b = tracked_color_rgb
         return (r / 255.0, g / 255.0, b / 255.0, _TRACKED_OUTLINE_ALPHA)
@@ -152,12 +152,12 @@ def resolve_effective_track_primes(window_anchors, enabled_ids, auto_orbit, orbi
     both are shown together instead of one hiding the other. A ring present
     in both still renders as its window's own color (compute_tracked_colors
     matches on window-anchor membership, not on this list), so this only
-    ever ADDS rings that would otherwise have disappeared; it never removes
-    or recolors anything the window-only behavior already showed.
+    ever ADDS rings to what window_anchors alone would show; it never
+    removes or recolors any of them.
 
     Only when NO window family is on does auto-orbit or a plain
     --track-primes list apply on their own -- see
-    rebuild_buffer's own call site for why auto-orbit's cycling itself is
+    RingMode.rebuild()'s own call site for why auto-orbit's cycling itself is
     ALSO gated on `not enabled_ids` (a family being on must fully stop
     auto-orbit from advancing in the background, not just from being shown,
     mirroring the JS's `if (!anyWindowOn) { this.#advanceAutoOrbit(...) }`)."""

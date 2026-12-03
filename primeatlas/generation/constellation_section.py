@@ -305,7 +305,7 @@ class ConstellationSection:
                     f.write("stop requested from GenerationTab's own Stop button\n")
             except OSError:
                 pass  # best-effort -- the grace-period fallback below still reaches
-                      # the same hard-kill Stop this method always used before this
+                      # the hard-kill Stop
             self.const_status_label.set(self.T("gen.const_stopping_graceful"))
             if self._const_stop_grace_after_id is not None:
                 self.after_cancel(self._const_stop_grace_after_id)
@@ -390,9 +390,9 @@ class ConstellationSection:
         finder_argv()'s own docstrings). _maybe_continue_constellation_batch() reads
         this once the run's exit sentinel arrives, to decide whether to chain another
         batch. Deliberately NOT re-derived by re-listing source_primes/ from the
-        Windows side -- that would repeat the exact expensive walk this whole feature
-        exists to avoid paying twice; the script already knows the answer and prints
-        it, this just reads it off the wire."""
+        Windows side -- that would repeat the expensive walk the batching exists to
+        avoid; the script already knows the answer and prints it, this just reads it
+        off the wire."""
         match = _GEN_CONST_BATCH_REMAINING_RE.search(chunk)
         if match:
             self._const_batch_remaining = int(match.group(1))
@@ -402,7 +402,7 @@ class ConstellationSection:
         itself only a bounded --max-windows slice of the floor with more still to do --
         see _start_constellation_runner()'s own docstring on why every specific-floor
         run is capped at CONSTELLATION_BATCH_SIZE windows in the first place. This is
-        the proactive half of the floor-25 fix (feeding
+        the proactive half of the large-floor handling (feeding
         WSL small pieces instead of the whole floor at once); _maybe_auto_retry_
         constellation() above remains the reactive half for a batch that itself
         crashes mid-way.

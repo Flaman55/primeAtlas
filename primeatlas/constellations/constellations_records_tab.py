@@ -10,8 +10,8 @@ semantics, including what the record-floor asterisk does and doesn't claim).
 Unlike its two sibling sub-tabs (Storage/Calculator), this one is fully
 self-contained -- its own background.PersistentWorker
 (self._worker), never shared with anything else in the app (the search worker/totals
-worker stay app-level specifically BECAUSE they're shared across tabs; this one never
-was), so the whole worker lives here rather than being injected. Only `totals_progress`
+worker are app-level specifically BECAUSE they're shared across tabs; this one is
+not), so the whole worker lives here rather than being injected. Only `totals_progress`
 (the shared status/progress bar widget, also used by the search and totals workers) is
 injected, since that ONE widget is genuinely shared app-wide -- reusing it here avoids
 adding a second progress bar just for this tab's scan/export jobs.
@@ -62,7 +62,7 @@ from .constellations import (
 
 # A PDF, unlike streamed CSV, needs every row laid out on paginated pages up front (see
 # render_constellation_records_pdf()) -- so its row count can't be unbounded the way
-# CSV export now is (see _job()'s own comment). 1,000,000 rows (one hit_paging page's
+# CSV export is (see _job()'s own comment). 1,000,000 rows (one hit_paging page's
 # worth) is still far too many for an actual PDF: render_constellation_records_pdf()'s
 # own row_h=14/A4-landscape layout fits ~37 rows per page, so even ONE full hit_paging
 # page (the smallest a page-range
@@ -100,7 +100,7 @@ class ConstellationsRecordsTab(BaseTab):
     def __init__(self, parent, get_portal_folder, status_var, translator,
                  page_size, eval_quick_number, totals_progress):
         """
-        get_portal_folder/status_var/translator/page_size: same dependency-injection pattern as every other extracted tab --
+        get_portal_folder/status_var/translator/page_size: same dependency-injection pattern as every other tab class --
         see primeatlas/primes/primes_tab.py's own docstring.
 
         eval_quick_number: PortalBrowserApp's own _eval_quick_number() -- same
@@ -440,9 +440,9 @@ class ConstellationsRecordsTab(BaseTab):
         list for the page-scoped case -- written to disk one row at a time via
         write_constellation_detail_rows_csv(), wrapped in _iter_with_progress() to
         drive a real determinate progress bar. The whole-range generator matters most
-        here: materializing every row as one big list first (the pre-paging version
-        of this job) would, for a pattern the scale of floor 25's k=2 (~2.16 billion
-        hits), try to hold billions of dicts in memory at once.
+        here: materializing every row as one big list first would, for a pattern the
+        scale of floor 25's k=2 (~2.16 billion hits), try to hold billions of dicts in
+        memory at once.
 
         PDF (either shape) needs the whole laid-out row list up front for pagination,
         so it stays bounded by REFUSING an oversized request (PDF_EXPORT_ROW_LIMIT)
@@ -495,9 +495,9 @@ class ConstellationsRecordsTab(BaseTab):
     def _render_detail_pdf(self, path, k, detail_rows):
         """Runs on the worker thread (called from _job) -- builds the PDF fieldnames/
         rows from build_constellation_records_detail_rows()' flat per-hit dicts and
-        hands them to render_constellation_records_pdf(), same low-level writer the
-        old summary export used. One row per individual hit, so a floor with 2019
-        hits produces 2019 PDF rows/however many continuation pages that takes."""
+        hands them to render_constellation_records_pdf(). One row per individual hit,
+        so a floor with 2019 hits produces 2019 PDF rows/however many continuation
+        pages that takes."""
         fieldnames = ["exp", "id", "offset", "number"]
         pdf_rows = [{
             "exp": f"10p{r['base_exponent']}",
@@ -636,11 +636,11 @@ class ConstellationsRecordsTab(BaseTab):
         # A pattern this large that HASN'T been migrated to pages yet still has its
         # whole hit count in ONE file -- read_hit_pattern_page() page 0 would be a full,
         # unbounded prime_sieve_v1.read_prime_window() decode on THIS (the GUI) thread
-        # (see hit_pattern_is_paged()'s own docstring for the real freeze this guard is
-        # about: k=2 on floor 25, ~2.15 billion hits, hung the whole app on a plain
-        # double-click). Refuse outright rather than attempt it -- there is no safe
-        # bounded read until prime_sieve/hit_paging.py's migrate_hit_file_to_pages()
-        # has actually run for this pattern.
+        # (see hit_pattern_is_paged()'s own docstring: k=2 on floor 25, ~2.15 billion
+        # hits, hangs the whole app on a plain double-click). Refuse outright rather
+        # than attempt it -- there is no safe bounded read until
+        # prime_sieve/hit_paging.py's migrate_hit_file_to_pages() has run for this
+        # pattern.
         if (header["count"] > hit_paging.PAGE_SIZE
                 and not hit_pattern_is_paged(portal_folder, base_exponent, k, vid)):
             self._detail_context = None
@@ -730,8 +730,8 @@ class ConstellationsRecordsTab(BaseTab):
 
     def _parse_export_page_range(self):
         """Reads the top_row "Export pages from/to" entries (see their own
-        construction comment): both blank means "no scoping" (the export buttons fall
-        back to their original whole-floor-range behavior) -- returns None. Both
+        construction comment): both blank means "no scoping" (the export buttons
+        export the whole floor range) -- returns None. Both
         filled, 1-based in the UI -- SAME numbering as detail_nav's "Page X/Y" label
         above the drill-down list, i.e. on-screen list-pages of whichever pattern/
         hit-file-page is currently loaded (see _build_export_rows_from_current_page()'s

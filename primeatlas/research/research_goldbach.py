@@ -1,13 +1,12 @@
 """
 research_goldbach.py -- pure-logic (no tkinter) storage-bridging layer for the
-Research tab's Goldbach sub-tab, extracted from primeatlas/app/ as part of the
-tab-by-tab backend/UI split (see research_goldbach_tab.py's own docstring).
+Research tab's Goldbach sub-tab (the UI is research_goldbach_tab.py).
 
 This module holds ONLY the piece that turns on-disk floor storage into an is_prime
-array for goldbach_window.py's pure math functions to consume -- goldbach_window.py
-itself (check_window/window_rows/all_decompositions/both_base_window_rows/
-sieve_is_prime/largest_prime_le) is untouched and stays exactly where it was; nothing
-here duplicates it.
+array for goldbach_window.py's pure math functions to consume -- the math itself
+(check_window/window_rows/all_decompositions/both_base_window_rows/
+sieve_is_prime/largest_prime_le) lives in goldbach_window.py; nothing here
+duplicates it.
 """
 import prime_sieve_v1
 
@@ -18,8 +17,7 @@ QUICK_GEN_MAX_WINDOW_WIDTH = 10_000_000
 module-level constant of the same name (see that file's own comment on why it's
 duplicated rather than imported: this module must not import back from
 primeatlas/app/, which would be circular). Safe as long as window_m stays at its
-default value everywhere it's independently defined (as in DEFAULT_GENERATION_SETTINGS)
--- same known limitation as the original."""
+default value everywhere it's independently defined (as in DEFAULT_GENERATION_SETTINGS)."""
 
 
 def _safe_prime_gap_margin(x):
@@ -44,8 +42,7 @@ class MissingStorageRangeError(Exception):
     verified data up to `needed_upto`. Carries both fields as attributes so the caller
     can build a message naming the SPECIFIC floor that's short, rather than a generic
     "storage is missing" message pointing at floor 0 regardless of which floor is
-    actually the problem (see read_is_prime_from_storage's own docstring for the bug
-    this replaced)."""
+    actually the problem."""
 
     def __init__(self, floor, needed_upto):
         self.floor = floor

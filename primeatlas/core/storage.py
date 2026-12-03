@@ -41,12 +41,12 @@ LOW_FLOOR_CUTOFF = 7  # duplicated from prime_sieve_v3.py/v4.py's own LOW_FLOOR_
                       # get exactly ONE window file rather than window_m-sized chunks). This
                       # Windows-native module deliberately never imports prime_sieve_v3/v4
                       # (they ctypes-load a Linux .so -- see find_continuation_target_idx's
-                      # own docstring, still in primeatlas/app/, for why), so the value is
-                      # kept in sync by hand here. Used by update_floor_totals_cache() to
-                      # decide when its own mtime-based staleness check can't be trusted
-                      # (see that function's LOW-FLOOR EXCEPTION docstring paragraph). Also
-                      # re-imported back into primeatlas/app/ for its OWN
-                      # _floor_window_count()'s use (a Generation-tab quick-gen helper).
+                      # own docstring in primeatlas/generation/window_planning.py for why),
+                      # so the value is kept in sync by hand here. Used by
+                      # update_floor_totals_cache() to decide when its own mtime-based
+                      # staleness check can't be trusted (see that function's LOW-FLOOR
+                      # EXCEPTION docstring paragraph). Also imported by the Generation
+                      # tab's quick-gen and window-planning modules (primeatlas/generation/).
 
 
 def list_floors(portal_folder):
@@ -239,8 +239,8 @@ def update_floor_totals_cache(portal_folder, base_exponent, cache, kind=storage_
     this fills in the floor row's total. Reading every file's header for a
     heavily-populated floor is NOT cheap on this project's actual storage (~78s for one
     floor's 15,101 files, ~5ms/file -- per-file open() latency on the underlying mount,
-    not the tiny header read itself) -- exactly why list_source_filenames()/
-    read_source_file_headers() were already split apart for the paginated file list (see
+    not the tiny header read itself) -- the same reason list_source_filenames()/
+    read_source_file_headers() are split apart for the paginated file list (see
     those functions' docstrings). This
     function makes repeat visits cheap: `cache` maps floor -> {filename: count} from the
     LAST computation, and only filenames not already in that map get their header re-read --
@@ -451,8 +451,8 @@ def format_big_int(n, head=12, tail=6):
 def format_duration(seconds):
     """H h M m S s, dropping leading zero units. Duplicated (not imported) from
     orchestrator_v3.py's own format_duration() -- this GUI module deliberately doesn't
-    import the WSL-only orchestrator scripts directly (see the Generation tab's own note,
-    still in primeatlas/app/, on why orchestrator_loop_v2 is launched as a subprocess
+    import the WSL-only orchestrator scripts directly (see the Generation tab's own note
+    in primeatlas/generation/ on why orchestrator_loop_v2 is launched as a subprocess
     instead), so small pure-Python helpers like this one get a local copy rather than a
     cross-module dependency."""
     if seconds is None:
@@ -521,8 +521,8 @@ def digit_count_floor(number):
 def _read_base_prime(path):
     """Just the one field find_prime_in_floor's binary search actually needs -- still a
     full header read (there's no cheaper way to get a real base_prime without opening the
-    file), but callers control exactly how many of these happen, unlike the old
-    list_source_files()-based approach which read every window's header unconditionally."""
+    file), but callers control exactly how many of these happen, unlike
+    list_source_files(), which reads every window's header unconditionally."""
     try:
         header = prime_sieve_v1.read_prime_window_header(path)
     except Exception:

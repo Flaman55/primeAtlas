@@ -74,7 +74,7 @@ class SettingsTab(GeneralSection, RestoreSection, DeleteSection, FullBackupSecti
         self._step_retry_counts = {}    # {(base_exponent, kind): count}
         # "windows" / "hits" / None -- which phase _drive_restore() last announced (see
         # that method's docstring for why windows-for-every-floor strictly precedes
-        # hits-for-every-floor now). Reset whenever a job starts/resumes so the banner
+        # hits-for-every-floor). Reset whenever a job starts/resumes so the banner
         # re-announces itself for a freshly (re)started run.
         self._restore_phase = None
         # True while the loop run currently in flight is a low-floor (0-6) combined
@@ -132,8 +132,8 @@ class SettingsTab(GeneralSection, RestoreSection, DeleteSection, FullBackupSecti
         self._full_backup_queue = None
         self._full_backup_suggested = set()   # base_exponents currently >= threshold
 
-        # Integrate-external-storage (primeatlas/settings/storage_integrate.py) -- the systemic
-        # fix for manually merging a whole external archive folder-by-folder (see that
+        # Integrate-external-storage (primeatlas/settings/storage_integrate.py) -- merges
+        # a whole external archive in one job instead of folder-by-folder (see that
         # module's own docstring). _storage_integrate_plan caches the last dry-run
         # preview (plan_integration()'s result) so the Integrate button acts on exactly
         # what was previewed, not a value that may have drifted since; same
@@ -168,21 +168,20 @@ class SettingsTab(GeneralSection, RestoreSection, DeleteSection, FullBackupSecti
     # ---- widget construction ---------------------------------------------------------------
 
     def _build_widgets(self):
-        """A single long scroll-less column of Labelframes doesn't scale once
-        backup/restore/delete grow alongside language+path+libs: the bottom sections
-        (the whole-database delete button in particular) run off the bottom of the
-        window with no way to reach them. Split into a Notebook with three sub-tabs
-        instead of trying to shrink anything: General (language + storage path -- the
-        two settings someone touches once and rarely again), Backup (backup/restore/
-        delete, all storage-destructive or storage-preserving operations grouped
-        together), Updates (optional-library installer, CUDASieve installer, WSL
-        environment re-check, and PrimeAtlas's own self-update).
+        """The tab is a Notebook of sub-tabs rather than one long column of
+        Labelframes, whose bottom sections (the whole-database delete button in
+        particular) would run off the bottom of the window: General (language, theme,
+        readability, ScrollPad width, storage path), Backup (backup/restore/delete and
+        storage integration, all storage-destructive or storage-preserving operations
+        grouped together), Updates (library/engine installers, WSL environment
+        re-check, and PrimeAtlas's own self-update), Limits (the adjustable Research
+        ceilings).
 
-        Splitting into sub-tabs alone isn't enough, though -- Backup on its own
-        (backup list + restore controls/log + per-floor delete + whole-database
-        delete) can still be taller than a non-maximized window. Every sub-tab is
-        wrapped in a ScrollablePage, so ANY tab that grows past the window's current
-        height gets a scrollbar automatically, and loses it again once it fits."""
+        Backup on its own (backup list + restore controls/log + per-floor delete +
+        whole-database delete) can still be taller than a non-maximized window, so
+        every sub-tab is wrapped in a ScrollablePage: ANY tab that grows past the
+        window's current height gets a scrollbar automatically, and loses it again
+        once it fits."""
         outer = ttk.Frame(self)
         outer.pack(fill="both", expand=True, padx=6, pady=6)
 

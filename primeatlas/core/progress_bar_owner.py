@@ -61,8 +61,8 @@ _PUMP_JOB_ATTR = "_pa_progress_pump_job"
 
 
 def pump_indeterminate(widget, interval_ms):
-    """Drives `widget`'s indeterminate-mode thumb via our OWN repeated .step() calls
-    on a single self-owned .after() loop, instead of Progressbar.start()'s own
+    """Drives `widget`'s indeterminate-mode thumb via this module's OWN repeated .step()
+    calls on a single self-owned .after() loop, instead of Progressbar.start()'s own
     internal Tcl-level repeating timer.
 
     Why: this widget is `totals_progress`, reused by roughly a dozen independent call
@@ -73,12 +73,12 @@ def pump_indeterminate(widget, interval_ms):
     gliding, independent of the .start(ms) interval -- the known ttk::progressbar
     footgun where .stop() doesn't reliably cancel a PRIOR .start()'s pending
     Tcl-level after-callback, leaving several phase-advance loops nudging the same
-    widget. Driving the animation ourselves avoids that: at most ONE of our own
-    .after() jobs is ever scheduled (the job id is stored ON the widget, like
+    widget. Driving the animation here avoids that: at most ONE pump .after() job is
+    ever scheduled (the job id is stored ON the widget, like
     _OWNER_ATTR above, so a second call always cancels the first), and ttk's
     .start()/.stop() is never invoked. mode="indeterminate" is still set (that's what
     makes .step() move a small bouncing thumb instead of filling a determinate bar) --
-    only the TIMER driving each step is ours instead of Tcl's."""
+    only the TIMER driving each step is this module's instead of Tcl's."""
     stop_indeterminate_pump(widget)
     widget.configure(mode="indeterminate")
 
@@ -95,7 +95,7 @@ def stop_indeterminate_pump(widget):
     running -- a safe no-op otherwise. Callers switching `widget` away from
     indeterminate mode (to a real determinate value, or back to the empty resting
     state) MUST call this first: pump_indeterminate() never calls Tcl's own
-    Progressbar.stop(), so nothing else would ever cancel our own .after() loop --
+    Progressbar.stop(), so nothing else would ever cancel the pump's .after() loop --
     left running, it would keep calling .step() indefinitely and corrupt whatever
     determinate value/mode the caller sets right after."""
     job_id = getattr(widget, _PUMP_JOB_ATTR, None)

@@ -15,7 +15,7 @@ method (not an instance attribute assigned in __init__), it also works if someth
 captures self.reload_primes_tree as a callable BEFORE self._primes_tree_coord is built
 (late-bound at call time).
 
-What stays on PortalBrowserApp instead of moving here: the loading-screen completion
+Kept on PortalBrowserApp, not here: the loading-screen completion
 check (_loading_startup_pending/_finish_loading_screen) is genuinely shared with
 ConstellationsTreeCoordinator (both trees must finish their OWN startup scan before
 the loading screen goes away) -- rather than duplicate that shared-set bookkeeping in
@@ -118,7 +118,7 @@ class PrimesTreeCoordinator:
     def reload(self):
         """Rebuilds the floor list from disk (picks up newly created/removed 10pN
         folders) and shows the grand total straight from the persisted totals cache
-        (see _on_scan_done()'s own comment -- no per-file rescan runs here anymore,
+        (see _on_scan_done()'s own comment -- no per-file rescan runs here,
         see storage.py's own module docstring). Each floor's own total is read
         straight from that same persisted cache too (see
         update_floor_totals_cache()'s own docstring for how it's kept accurate), so

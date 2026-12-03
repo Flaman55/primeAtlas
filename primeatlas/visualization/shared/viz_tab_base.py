@@ -28,8 +28,8 @@ from ...generation.window_planning import QUICK_NUMBER_MAX
 from .window_mode import center_tk_window
 from ...core.wrap_label import WrapLabel
 
-# Must match renderer.py's own emit_hud_state()
-# print prefix exactly -- kept as one shared constant name (renderer.py runs as a
+# Must match the prefix session.py's refresh_hud() writes
+# exactly -- kept as one shared constant name (renderer.py runs as a
 # separate subprocess and can't import a shared constant from here) so a future
 # rename doesn't silently desync the two string literals.
 _HUD_STATE_PREFIX = "HUD_STATE:"
@@ -74,7 +74,7 @@ class VizTabBase(BaseTab):
         # see _build_ui's own use of ring_viz_params and _on_open's save call below.
         # None in unit tests that construct RingsTab directly without an AppSettings
         # (see test_rings_tab.py) -- every persistence call below is a no-op then, and
-        # _build_ui falls back to the same hardcoded first-run defaults it always had.
+        # _build_ui falls back to its hardcoded first-run defaults.
         self._app_settings = app_settings
         self._runner = None
         self._queue = None
@@ -277,7 +277,7 @@ class VizTabBase(BaseTab):
         # hidden-window pause loop or actively rendering -- no special-
         # casing needed there -- but the Tkinter-side _paused flag is only
         # ever cleared by a RING_VIZ_RESUMED line, which will never arrive
-        # for a process we just killed, so it must be reset explicitly here.
+        # for a killed process, so it must be reset explicitly here.
         self._paused = False
         # Don't wait for the async __exit__ queue item to re-enable these --
         # Reset is a deliberate "I'm done with this run" click, so the
@@ -327,9 +327,9 @@ class VizTabBase(BaseTab):
                     self._runner = None
                     self._queue = None
                     return
-                # renderer.py's own
-                # emit_hud_state() prints exactly one such line per HUD
-                # refresh (see that function's own doc-comment) --
+                # The renderer
+                # prints exactly one such line per HUD refresh (see
+                # session.py's refresh_hud() and scene.py's refresh_hud()) --
                 # LocalLoggedRunner's _read_loop puts one whole stdout
                 # line per queue item (confirmed against its own
                 # `for line in self.proc.stdout` body), so a plain
@@ -374,7 +374,7 @@ class VizTabBase(BaseTab):
         self.after(150, self._poll_queue)
 
     def _apply_hud_state(self, raw_json):
-        """Parses one renderer.py emit_hud_state() JSON payload and
+        """Parses one renderer HUD_STATE JSON payload and
         replaces (never appends to) self.hud_var's content. Malformed/
         truncated JSON is silently skipped rather than raised -- a stray
         parse hiccup on one tick's line must never crash the GUI thread;

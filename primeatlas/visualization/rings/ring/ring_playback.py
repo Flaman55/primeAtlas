@@ -57,11 +57,9 @@ def update_resonance_log(state, active, n_value, range_mode, advancing):
     Sequential mode's tick_next_n always advances by exactly +1, so this
     span is always a single value (n_value..n_value) there.
     Range mode's own tick_next_n step can be > 1 (see that function's own
-    doc-comment) -- using `state["last_n"] + 1` as the actual from_n here
-    (instead of the old hardcoded `n_value` for both ends) is
-    what keeps this correct for a multi-step tick: a resonance event that
-    fell strictly BETWEEN two consecutive (now farther-apart) ticks would
-    otherwise never be scanned at all and silently vanish from the log.
+    doc-comment) -- `state["last_n"] + 1` as the actual from_n here keeps
+    this correct for a multi-step tick: a resonance event that falls
+    strictly BETWEEN two consecutive ticks is still scanned and logged.
 
     Returns nothing; mutates `state` in place (mirrors the JS's own
     #resonanceLog being a private instance field mutated by both methods,

@@ -5,26 +5,24 @@ pattern (constellations/k{k}/variant{id}/HITS_*.bin), a paginated hit-value prev
 pane, and the "const" search box that jumps straight to every pattern a searched
 number participates in.
 
-Extracted from primeatlas/app/, the third tab split out after Benchmark and Prime
-numbers -- see primeatlas/primes/primes_tab.py's own module docstring for the general
-dependency-injection shape this follows (avoids importing primeatlas/app/ directly,
-which would be circular).
+Same dependency-injection shape as primeatlas/primes/primes_tab.py (see its module
+docstring): it avoids importing primeatlas/app/ directly, which would be circular.
 
 Like the Prime numbers tab, the SEARCH machinery itself (the shared PersistentWorker,
 one status/progress bar used by both this tab and the Prime numbers tab's own search
 box, and the "generate the missing fragment, then retry" dialog that can launch a run
-via the Generation tab) is a genuinely shared, app-level subsystem and stays in
-primeatlas/app/ -- this tab receives start_search_job/is_search_busy/
-offer_generate_missing_prime_window as injected callables, same shape as
-primeatlas/primes/primes_tab.py's own constructor.
+via the Generation tab) is a genuinely shared, app-level subsystem
+(primeatlas/core/totals_search_coordinator.py and PortalBrowserApp) -- this tab
+receives start_search_job/is_search_busy/offer_generate_missing_prime_window as
+injected callables, same shape as primeatlas/primes/primes_tab.py's own constructor.
 
-ONE further wrinkle this tab has that Primes didn't: a "const" search's completion
+Unlike the Prime numbers tab, a "const" search's completion
 handler needs to coordinate with the SIBLING Constellation calculator tab (does this
 result belong to a search the calculator itself kicked off, and if so, auto-jump to
 that exact pattern once the result comes back) -- see on_const_search_result()'s own
 docstring for exactly how that coupling is kept to a thin, app-level orchestration
-method (_on_const_search_result, still in primeatlas/app/) instead of leaking one
-tab's internals into the other.
+method (_on_const_search_result, in primeatlas/app/constellations_section.py) instead
+of leaking one tab's internals into the other.
 
 This is one of a few files in primeatlas/ that import tkinter -- see
 primes_tab.py's own docstring for the general "pure logic elsewhere" convention this
@@ -313,7 +311,7 @@ class ConstellationsHitsTab(BaseTab):
             return
         if base_exponent not in list_floors(self._get_portal_folder()):
             # No floor 10p{base_exponent} at all yet -- see the Prime numbers tab's
-            # own search_prime()'s identical branch for the full reasoning; offering
+            # own _search_prime()'s identical branch for the full reasoning; offering
             # "const" here (not "prime") means the prime window gets generated first,
             # and the re-search that follows runs the FULL const search, which can
             # itself go on to offer generating constellation hits too if that's also
@@ -573,8 +571,7 @@ class ConstellationsHitsTab(BaseTab):
         """"Export" button -- jumps to the Records table tab with the CURRENTLY
         LOADED hit-file page pre-filled as its export range, rather than exporting
         locally. Storage deliberately doesn't duplicate a whole export mechanism of
-        its own: the previous local page-range CSV export here duplicated Records
-        table's own, which already had a real progress bar, PDF support, and CSV
+        its own: Records table already has a real progress bar, PDF support, and CSV
         export in one place."""
         if not self._selected_hit_path:
             return

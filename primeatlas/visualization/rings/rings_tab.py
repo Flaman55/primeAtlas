@@ -9,9 +9,9 @@ the full reasoning.
 
 WHY LocalLoggedRunner AND NOT WslLoggedRunner: renderer.py is a plain native Windows
 Python script (moderngl+glfw, no WSL involved anywhere) -- LocalLoggedRunner
-(primeatlas/generation/logged_runners.py) already exists for exactly this "ordinary local subprocess,
-live stdout capture on a background thread" shape (its only prior caller is the sympy
-installer in updates_section.py). GenerationConsole (the collapsible live-output pane
+(primeatlas/generation/logged_runners.py) fits exactly this "ordinary local subprocess,
+live stdout capture on a background thread" shape (the sympy installer in
+updates_section.py uses it too). GenerationConsole (the collapsible live-output pane
 widget) is reused as-is for the actual UI, since it has no WSL-specific assumption
 baked in at all.
 
@@ -21,7 +21,7 @@ capture surfaces those as real, user-visible progress text in this tab's console
 not just the GL window's own title bar (which nothing outside that window can see).
 
 get_portal_folder is a deferred callable (same dependency-injection pattern as every
-other extracted tab -- see research_goldbach_tab.py's own docstring), read fresh at
+other tab -- see research_goldbach_tab.py's own docstring), read fresh at
 launch time rather than captured once, so a Settings-tab storage-path change takes
 effect on the NEXT launch without this tab needing its own change-notification wiring.
 """
@@ -66,9 +66,7 @@ class RingsTab(VizTabBase):
         saved_params = (self._app_settings.ring_viz_params if self._app_settings else None) or {}
 
         # scroll_body replaces `self` as container's parent (see
-        # _build_scrollable_container's own docstring) -- container itself
-        # keeps its exact original padx/pady pack() call, so nothing below this
-        # line needed to change at all.
+        # _build_scrollable_container's own docstring).
         scroll_body, self._register_scroll_exclude = self._build_scrollable_container(self)
         container = ttk.Frame(scroll_body)
         container.pack(fill="both", expand=True, padx=12, pady=12)
@@ -121,9 +119,9 @@ class RingsTab(VizTabBase):
         # human-readable HUD lines (N, factors of N, tracked/LCM state,
         # etc.) already reach that console pane too -- but during playback
         # they reprint every single tick and scroll past far too fast to
-        # ever read, so there was no always-visible snapshot of the current
-        # state. This label's content gets REPLACED wholesale on every
-        # "HUD_STATE:" line (see renderer.py's own emit_hud_state()), never
+        # ever read; this label is the always-visible snapshot of the current
+        # state. Its content gets REPLACED wholesale on every
+        # "HUD_STATE:" line (see session.py's refresh_hud()), never
         # appended.
         hud_frame = ttk.LabelFrame(container, text=self.T("rings.hud_panel_title"))
         hud_frame.pack(fill="x", pady=(0, 10))
@@ -176,10 +174,9 @@ class RingsTab(VizTabBase):
         position_frame = ttk.LabelFrame(container, text=self.T("rings.section_position"))
         position_frame.pack(fill="x", pady=(0, 8))
 
-        # Explicit mode switch, replacing the old implicit "load_range
-        # activates whenever BOTH From/To happen to be non-empty" rule --
-        # that rule could silently activate range mode from a stale leftover
-        # value left in one of the fields by a previous test.
+        # Explicit mode switch: range mode is chosen here, never inferred
+        # from From/To both being non-empty, so a stale leftover value in
+        # one of the fields cannot silently activate range mode.
         # _on_mode_changed greys out whichever of N / Load Range this mode
         # doesn't use, so a leftover value in the inactive field is visibly
         # inert instead of a trap.
@@ -239,8 +236,8 @@ class RingsTab(VizTabBase):
         # load, so an arbitrary From/To spanning a huge value gap (the whole
         # point of being able to open at a high floor without loading every
         # floor below it first -- see load_archive's own `from_n`/
-        # `max_load_count` doc-comments) can't stall the launch. No safe
-        # number has been benchmarked on real archive hardware yet, so this
+        # `max_load_count` doc-comments) can't stall the launch. No number is
+        # known safe on every machine, so this
         # is a plain editable field (persisted like every other field here)
         # rather than a hardcoded constant -- left empty falls back to
         # renderer.py's own argparse default.
@@ -394,11 +391,11 @@ class RingsTab(VizTabBase):
         # Track P field -- comma-separated prime
         # values, forwarded as-is to renderer.py's --track-primes (see
         # build_renderer_argv's own doc-comment). Launch-time-only, same
-        # convention as the windows checkboxes above: no live in-GL-window
-        # text field yet. "Auto orbit" mirrors the JS's auto-cycle mode
+        # convention as the windows checkboxes above: the GL window has no
+        # live text field. "Auto orbit" mirrors the JS's auto-cycle mode
         # (mutually exclusive in effect with a real Track P list -- see
-        # renderer.py's own rebuild_buffer(), which skips the tracked-filter
-        # entirely when auto-orbit is on); left as an independent checkbox
+        # ring_draw.py's resolve_effective_track_primes(), which ignores the
+        # Track P list when auto-orbit is on and no window family is); left as an independent checkbox
         # here rather than disabling the Track P field.
         track_row = ttk.Frame(windows_frame)
         track_row.pack(fill="x", padx=8, pady=(0, 8))
@@ -514,8 +511,8 @@ class RingsTab(VizTabBase):
         doesn't use, instead of leaving a stale, easy-to-miss leftover value
         in the inactive one able to silently change behavior (see
         _on_open's own load_range gating below, keyed off mode_var rather
-        than "both fields happen to be non-empty" -- the old rule that could
-        let a 26-digit leftover From value silently activate range mode).
+        than "both fields happen to be non-empty", so a 26-digit leftover
+        From value cannot silently activate range mode).
         max_load_count is only ever meaningful together with Load Range, so
         it follows the same enabled state. Same for the sliding-window
         checkbox."""
@@ -660,19 +657,18 @@ class RingsTab(VizTabBase):
 
         # Which mode is active is decided EXPLICITLY by
         # mode_var (the radiobuttons next to N), not by whether From/To
-        # happen to both be filled in -- that old implicit rule could let a
-        # stale leftover From value silently activate range mode. Range mode
-        # with missing/invalid From or To now fails loudly (an error dialog,
-        # same convention as the N-invalid case above) instead of silently
-        # falling back to sequential.
+        # happen to both be filled in, so a stale leftover From value cannot
+        # silently activate range mode. Range mode with missing/invalid From
+        # or To fails loudly (an error dialog, same convention as the
+        # N-invalid case above) instead of silently falling back to
+        # sequential.
         #
         # Parsing itself goes through the SAME _eval_quick_number
         # the N field above already uses (plain digits, "10**5"-style
         # expressions, and -- via that function's own parse_big_int fast
-        # path -- "a*10^b"/scientific notation too), instead of a bare
-        # `.isdigit()` check that rejected anything but plain decimal
-        # digits. A real archive floor's own magnitude (floor 25 alone is
-        # 26 digits) is exactly why this matters here.
+        # path -- "a*10^b"/scientific notation too). A real archive floor's
+        # own magnitude (floor 25 alone is 26 digits) is exactly why this
+        # matters here.
         range_mode_selected = self.mode_var.get() == "range"
         range_from_raw = self.load_range_from_entry.get().strip()
         range_to_raw = self.load_range_to_entry.get().strip()

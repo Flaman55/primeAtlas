@@ -44,8 +44,7 @@ Deliberately decoupled from two things this module is NOT responsible for:
          short of it.
 
   2. Whether the resulting picture is mathematically interesting at huge N --
-     a separate, later question once the rendering-feasibility question this
-     module answers is settled.
+     outside the rendering-feasibility question this module answers.
 
 Architecture:
 
@@ -127,7 +126,7 @@ Controls:
                       aliases, in case ]/[ don't reach this window on a
                       given keyboard layout) -- multiplies the tempo
                       (ms/tick) by 0.8 / 1.25 each press (not a fixed ms
-                      step: a flat +/-10ms was imperceptible at low tempos
+                      step: a flat +/-10ms is imperceptible at low tempos
                       and negligible at high ones), clamped to [30, 2000],
                       printed to the console each press so the change is
                       confirmable even when it's visually subtle

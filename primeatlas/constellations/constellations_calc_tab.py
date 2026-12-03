@@ -14,13 +14,12 @@ against whichever row is currently selected, since that search already covers BO
 things the calculator needs to verify: is this number prime at all (offering to
 generate the missing prime window if not) AND does it actually participate in a
 tracked constellation pattern (offering to run constellation_finder_v2_3.py if the floor
-has genuinely never been scanned). Searching all k numbers automatically in one click
-was considered (matching the literal "one button searches every number" framing this
-feature was requested with) but rejected: that search path already has its own async
+has genuinely never been scanned). The Search button searches one row at a time, not
+all k numbers in one click: that search path already has its own async
 worker-thread + generate-offer-dialog state machine, and chaining K of those end-to-end
 would mean either blocking synchronously (defeating the point of the worker thread) or
 bolting a second layer of completion-callback state onto an already-intricate flow.
-One-row-at-a-time keeps every existing code path untouched and lets the user see each
+One row at a time uses that code path unchanged and lets the user see each
 result (or generate-offer dialog) before deciding whether to search the next number.
 The Storage search box gets the number's digits, or past long_number.SHORT_DIGITS digits
 the short expression it was computed from (search_query()), which the box reads back to
@@ -85,13 +84,13 @@ class ConstellationsCalcTab(BaseTab):
                  select_hits_view, set_hits_search_query, trigger_hits_search,
                  offer_generate_missing_constellation):
         """
-        translator: same dependency-injection pattern as every other extracted tab --
+        translator: same dependency-injection pattern as every other tab class --
         see primeatlas/primes/primes_tab.py's own docstring.
 
-        eval_quick_number: PortalBrowserApp's own _eval_quick_number() -- shared by
+        eval_quick_number: the app's shared number-expression reader
+        (primeatlas/generation/quick_number.py's _eval_quick_number()), used by
         every numeric field in the app (Quick generation panel, primesieve calculator,
-        Primality tests, ...), so it stays a primeatlas/app/-owned function rather
-        than moving here just for this one tab's exp/Offset fields.
+        Primality tests, ...).
 
         get_portal_folder: same as every other tab's own parameter of this name.
 
@@ -108,9 +107,9 @@ class ConstellationsCalcTab(BaseTab):
         as long as both exist by the time a search actually happens.
 
         offer_generate_missing_constellation(base_exponent, number): PortalBrowserApp's
-        own _offer_generate_missing_constellation() -- stays at the app level because it
+        own _offer_generate_missing_constellation() -- at the app level because it
         can launch a generation run via the Generation tab's own methods, same reasoning
-        as every other "offer_generate_missing_*" parameter in this refactor.
+        as every other "offer_generate_missing_*" parameter.
         """
         super().__init__(parent, translator)
         self._eval_quick_number = eval_quick_number

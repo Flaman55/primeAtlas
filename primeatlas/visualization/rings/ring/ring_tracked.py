@@ -32,7 +32,7 @@ def filter_active_tracked(tracked, active_primes):
     order (NOT sorted, NOT deduplicated beyond whatever duplicates the user
     typed) rather than active_primes's order, since the tracked list is a
     small, user-authored sequence where the order the user typed them in is
-    itself meaningful (e.g. for a future Track-P text field round-trip).
+    itself meaningful.
 
     Returns a plain list of ints -- deliberately not a numpy array, since
     the tracked list is always small (user-typed or capped, see
@@ -106,8 +106,8 @@ def tracked_resonance_state(tracked, active_primes, n, auto_orbit=False,
     Returns `{"too_large": True, "tracked": [...], "limit": ...}` when the
     tracked-and-active count exceeds max_tracked_for_exact_lcm (mirrors the
     JS's own device-calibrated cap, passed in here rather than calibrated,
-    since there is no equivalent "how fast is this specific machine" probe
-    on this side yet -- callers pick a value, see renderer.py's own default).
+    since this side has no "how fast is this specific machine" probe --
+    callers pick a value, see renderer.py's own default).
     Otherwise returns `{"tracked": [...], "lcm": int, "phase": int,
     "to_resonance": int}` -- plain Python ints throughout, no BigInt/Number
     distinction needed (see lcm_of_list's own doc-comment)."""

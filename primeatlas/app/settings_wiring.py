@@ -65,10 +65,9 @@ class SettingsWiringMixin:
         build_wsl_logged_command here is wrapped in a lambda supplying the current
         _dyn.PORTAL_FOLDER explicitly -- primeatlas/generation/wsl_command.py's own copy of this
         function takes portal_folder as an explicit argument instead of reading a
-        bare module global (see that module's own docstring for why), but
-        settings_tab.py still calls this entry with the original 3-arg shape
-        (argv, log_path, exit_path), so the 4th argument is supplied here rather
-        than changing settings_tab.py itself."""
+        bare module global (see that module's own docstring for why), while
+        settings_tab.py calls this entry with three arguments
+        (argv, log_path, exit_path), so the 4th argument is supplied here."""
         wsl_helpers = {
             "get_portal_folder": lambda: _dyn.PORTAL_FOLDER,
             "set_portal_folder": self._set_portal_folder,

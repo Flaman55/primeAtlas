@@ -1,12 +1,11 @@
 """
-smoke_test.py -- regression safety net for the refactor branch.
+smoke_test.py -- regression safety net: builds the whole app and selects every tab.
 
 Constructs the real PortalBrowserApp (against a throwaway, empty portal folder so it
 never touches real generated data) and selects every top-level tab plus every inner
 sub-notebook tab, under a virtual display (Xvfb) or a real one. Any exception raised
-while building the app or selecting a tab is a failure -- this is meant to be run after
-every extraction step in the refactor, before committing, so a broken import or a
-tkinter wiring mistake never survives to the next step.
+while building the app or selecting a tab is a failure, so a broken import or a
+tkinter wiring mistake shows up before it is committed.
 
 Usage (Windows, real display):
     python tests\\smoke_test.py

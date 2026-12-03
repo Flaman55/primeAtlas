@@ -134,8 +134,8 @@ Type: files; Name: "{app}\install.log"
 
 [Code]
 const
-  // Written at ssInstall, before anything else: identifies a folder as ours (also after an
-  // interrupted install, and after an uninstall that kept the user's data).
+  // Written at ssInstall, before anything else: identifies a folder as a PrimeAtlas install
+  // (also after an interrupted install, and after an uninstall that kept the user's data).
   MarkerName = 'primeatlas-install.id';
   DataDirName = 'CONSTELLATION_PORTAL';
 
@@ -214,7 +214,7 @@ begin
       Result := False;
       Exit;
     end;
-    // Never clone over (or pull in) an app folder that is not ours.
+    // Never clone over (or pull in) an app folder that is not a PrimeAtlas clone.
     AppDir := AddBackslash(WizardDirValue) + 'app';
     if DirExists(AppDir) and not DirExists(AppDir + '\.git') and not OnlyDataInside(AppDir) then begin
       SuppressibleMsgBox(FmtMessage(CustomMessage('AppDirNotRepo'), [AppDir]), mbError, MB_OK, IDOK);

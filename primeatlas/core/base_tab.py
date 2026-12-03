@@ -14,8 +14,8 @@ which only the tabs constructed with that collaborator actually have (see each
 subclass's own docstring for whether it receives one) -- calling either from a tab
 that lacks it raises AttributeError immediately. Deliberately does NOT also set
 self.status here: the translated message text differs per call site (or is entirely
-absent, e.g. GenerationTab's own multi-step progress accounting), so callers keep
-setting self.status themselves right where they already did.
+absent, e.g. GenerationTab's own multi-step progress accounting), so callers set
+self.status themselves.
 """
 from tkinter import ttk
 
@@ -32,8 +32,7 @@ class BaseTab(ttk.Frame):
 
     def _copy_to_clipboard(self, text):
         """Copies `text` to the system clipboard; a no-op if text is falsy (empty
-        string or None) -- the same guard every duplicated copy-button handler this
-        replaces already had (nothing to copy yet -> nothing happens)."""
+        string or None) -- nothing to copy yet -> nothing happens."""
         if not text:
             return
         self.clipboard_clear()
@@ -51,15 +50,13 @@ class BaseTab(ttk.Frame):
             return
         # See progress_bar_owner.py's own pump_indeterminate() docstring -- this
         # widget is reused by many independent call sites over a long session
-        # (this one included), which made plain .stop()/.start() snap between the
-        # bar's two extreme ends instead of gliding once it was actually observed
-        # closely (found via the search path; fixed here too for the same reason).
+        # (this one included), and plain .stop()/.start() makes it snap between the
+        # bar's two extreme ends instead of gliding.
         pump_indeterminate(self.totals_progress, 120)
 
     def _stop_busy_progress(self):
         """Resets self.totals_progress back to its normal determinate resting state
-        (maximum=1, value=0 -- an empty bar, matching every duplicated call site's
-        own resting state), then releases this tab's claim on it.
+        (maximum=1, value=0 -- an empty bar), then releases this tab's claim on it.
 
         Only actually writes the reset if this tab still owns the bar -- if
         _start_busy_progress() above never got to claim it (some other owner had

@@ -3,7 +3,7 @@ session.py -- RenderSession: the mutable interactive state for
 primeatlas/visualization/shared/renderer.py's `_run_visualization` that is common to
 every viz-mode -- N, playback, scrub, camera, the HUD snapshot, buffer extension, the
 bidirectional sliding range window and the background seek -- as ONE object with
-methods instead of separate closures each capturing its own dict. Everything
+methods. Everything
 mode-specific lives in the active mode object (`self.mode`, see shared/mode.py and
 mode_registry.py), which the session delegates rebuilds, HUD colors and
 mode-specific navigation to. Unit-tested without GL; the GLFW/moderngl main loop
@@ -17,7 +17,7 @@ above that point stays a plain linear script in _run_visualization, since
 it runs once, top to bottom, with no shared mutable state to untangle.
 Everything AFTER that point -- the interactive camera, playback, HUD, and
 buffer-extension state that a dozen GLFW callbacks and the main loop all
-read and write -- is what actually needed a single owner.
+read and write -- is what needs a single owner.
 
 GL boundary: nothing here imports moderngl or glfw, and no method takes a
 GL context/window. Every method takes and returns plain data (numpy
@@ -226,7 +226,7 @@ class RenderSession:
 
     @property
     def range_primes(self):
-        """Compatibility alias for `chunk_current` -- see __init__'s own
+        """Alias for `chunk_current` -- see __init__'s own
         doc-comment on `self.chunk_current` for why this is a live property
         rather than a second plain attribute."""
         return self.chunk_current
@@ -336,7 +336,7 @@ class RenderSession:
 
     def _ensure_back_chunk(self):
         """Background-thread counterpart to _ensure_forward_chunk above, via
-        the new load_archive_before() -- see that method's own doc-comment
+        load_archive_before() -- see that method's own doc-comment
         for the full "why background, not synchronous" rationale, which
         applies identically here."""
         if not self.sliding_enabled or self.chunk_back is not None or self._back_load_thread is not None:
@@ -542,8 +542,8 @@ class RenderSession:
         self.cam_pan[1] = new_pan[1] - height / 2
 
     def set_dragging(self, dragging):
-        """Left mouse button down/up -- ports on_mouse_button's own
-        `state["dragging"] = action == glfw.PRESS` line."""
+        """Left mouse button down/up (renderer.py's on_mouse_button):
+        `cam_dragging` is True while the button is held."""
         self.cam_dragging = bool(dragging)
 
     def on_cursor_pos(self, x, y):
@@ -585,9 +585,8 @@ class RenderSession:
 
     def recenter(self, viewport):
         """Snap the camera back to "the whole ring field, centered, filling
-        the window" -- ports the middle-click branch of on_mouse_button AND
-        the F11 re-fit branch of on_key (both did the exact same three
-        assignments; unified here since they were always identical)."""
+        the window" -- called by the middle-click branch of renderer.py's
+        on_mouse_button and by the F11 re-fit branch of its on_key."""
         width, height = viewport
         self.cam_zoom = fit_zoom_for_viewport(self.max_radius, width, height)
         self.cam_pan[0] = 0.0
@@ -696,10 +695,9 @@ class RenderSession:
         uses, so scrubbing to exactly the ceiling correctly refuses to
         resume instead of claiming to run. Returns (message_or_None,
         needs_hud_refresh) -- `needs_hud_refresh` is True exactly when
-        playback's running-state actually changed here (mirrors the
-        original's unconditional _refresh_hud() call inside that same
-        `if` branch -- N itself doesn't change on a release, so the
-        caller's own N-change-triggered refresh never fires for this)."""
+        playback's running-state actually changed here (N itself doesn't
+        change on a release, so the caller's own N-change-triggered refresh
+        never fires for this)."""
         self.scrub_held = max(0, self.scrub_held - 1)
         if self.scrub_held == 0 and self.scrub_was_running:
             self.scrub_was_running = False

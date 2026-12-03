@@ -70,7 +70,7 @@ def run_env_versions_wsl_blocking(argv, portal_folder, timeout=60):
 def _wait_for_wsl_process(proc, timeout, cleanup_paths):
     """Polls an already-started Popen `proc` until it exits or `timeout` elapses, NEVER
     calling wait()/communicate() (see run_cudasieve_wsl_blocking's own docstring for the
-    real, confirmed-live hang this specifically avoids) -- the shared timeout-safe core
+    hang this avoids) -- the shared timeout-safe core
     every blocking-WSL-call function in this module builds on. On timeout, kills the
     process and removes every path in `cleanup_paths` before returning False (the
     underlying wsl.exe/WSL-side process may still be running afterward regardless --

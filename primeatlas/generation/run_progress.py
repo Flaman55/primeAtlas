@@ -62,7 +62,7 @@ class GenerationRunProgress:
         Every plain-text chunk is ALSO fed to _update_shared_progress_from_generation_
         chunk() -- see that method's own docstring -- so the shared bottom bar reflects
         live generation/constellation-search progress, on top of the raw text staying
-        visible in `console` exactly as before."""
+        visible in `console`."""
         try:
             while True:
                 item = q.get_nowait()
@@ -99,8 +99,8 @@ class GenerationRunProgress:
         bar alone entirely for those two engines rather than show a fake step count --
         the status TEXT (self.status.set(...), untouched by this helper) still updates
         normally either way, so the user isn't left with zero feedback, just no bar
-        animation. Deferred, not fixed here: cudasieve's own CLI does print real
-        per-prime progress to its terminal, Atlas just doesn't parse it yet."""
+        animation. cudasieve's own CLI prints per-prime progress to its terminal, which
+        Atlas does not parse."""
         if not self._gen_progress_bar_active:
             return
         # Claims the shared bar (see progress_bar_owner.py) -- a no-op if some OTHER

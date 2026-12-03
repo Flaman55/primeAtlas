@@ -23,7 +23,7 @@ Design:
 
   - The one administrative exception to "never overwrite" is CHECKPOINT.txt/
     BOUNDARY_CHECKED.txt (constellation-scan progress markers) -- these are scalar
-    "how far did we get" pointers, not append-only data, so re-syncing them to whatever
+    "how far did the scan get" pointers, not append-only data, so re-syncing them to whatever
     the live side currently says is correct and matches how they already behave during
     normal operation (write_checkpoint() itself always overwrites). floor_meta.json's
     OWN rows are still merged additively via manifest.py's existing

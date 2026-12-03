@@ -5,7 +5,7 @@ over DEFAULT_GENERATION_SETTINGS so a store from an older schema still yields ev
 
 The form's widgets save each change themselves (remember(..., restore=False)); the Run
 handlers also save the values they parsed, which covers the pattern combos (k, variant,
-strategy) in their canonical form. The values used to live per storage folder in
+strategy) in their canonical form. A storage folder may hold a legacy per-folder
 .portal_generation_settings.json: load_generation_settings() copies that file of the
 storage folder it is given into the store once (MIGRATED_KEY), then never reads it again.
 reset_checkpoint is never stored: a checkpoint reset applies to the run it is ticked for.
