@@ -121,7 +121,7 @@ class RingsTab(VizTabBase):
         # they reprint every single tick and scroll past far too fast to
         # ever read; this label is the always-visible snapshot of the current
         # state. Its content gets REPLACED wholesale on every
-        # "HUD_STATE:" line (see renderer.py's own emit_hud_state()), never
+        # "HUD_STATE:" line (see session.py's refresh_hud()), never
         # appended.
         hud_frame = ttk.LabelFrame(container, text=self.T("rings.hud_panel_title"))
         hud_frame.pack(fill="x", pady=(0, 10))
@@ -394,8 +394,8 @@ class RingsTab(VizTabBase):
         # convention as the windows checkboxes above: the GL window has no
         # live text field. "Auto orbit" mirrors the JS's auto-cycle mode
         # (mutually exclusive in effect with a real Track P list -- see
-        # renderer.py's own rebuild_buffer(), which skips the tracked-filter
-        # entirely when auto-orbit is on); left as an independent checkbox
+        # ring_draw.py's resolve_effective_track_primes(), which ignores the
+        # Track P list when auto-orbit is on and no window family is); left as an independent checkbox
         # here rather than disabling the Track P field.
         track_row = ttk.Frame(windows_frame)
         track_row.pack(fill="x", padx=8, pady=(0, 8))

@@ -6,10 +6,9 @@ without a display, same convention as every non-GUI module in this package (the
 tkinter code lives in the tab, section and widget modules).
 
 primeatlas/benchmark/benchmark_tab.py (the UI half, built on top of this module) is the ONLY
-caller of everything below except read_benchmark_log(), which
-PortalBrowserApp's own reload_primes_tree()/_primes_tree_scan() also calls directly
-(for the "Prime numbers" tab's own generation-time column) -- see that function's own
-docstring.
+caller of everything below except read_benchmark_log(), which the Generation tab
+(loop_section.py, run_guard.py, run_guard_controls.py, verify_section.py) also calls
+directly -- see that function's own docstring.
 
 The low-level PDF-writing primitives (_pdf_text_op/_pdf_line_op/_pdf_rect_op/
 _pdf_dot_op/_write_pdf/_pdf_ascii_fold) live in primeatlas/core/pdf_writer.py instead of
@@ -161,7 +160,7 @@ def aggregate_benchmark_growth(rows):
     """Reduces benchmark_log.csv rows to one (base_exponent, loop_numbers_per_second) point per
     floor, for the "cost growth by depth" chart. loop_numbers_per_second is the real
     session-level throughput (total numbers swept across all concurrent instances / real
-    wall-clock time of the orchestrator_loop run -- see _tag_single_benchmark_row() /
+    wall-clock time of the orchestrator_loop run -- see
     _tag_benchmark_rows_by_range() in orchestrator_loop_v2.py), used directly as the
     y-value -- higher is better (seconds_per_window, by contrast, gets WORSE as more
     concurrent instances are added even when wall-clock throughput improves). When a

@@ -65,8 +65,8 @@ class Translator:
     {placeholder} kwargs substituted (str.format semantics).
 
     Fallback chain, so a missing/partial translation degrades gracefully instead of
-    crashing or silently showing nothing: requested language -> Polish (the locale every
-    key is guaranteed to exist in) -> the bare key itself (visibly obvious as e.g.
+    crashing or silently showing nothing: requested language -> DEFAULT_LANGUAGE (English,
+    the locale every key is guaranteed to exist in) -> the bare key itself (visibly obvious as e.g.
     "primes.refresh_button" in the UI, rather
     than blank, if a key is missing from BOTH files -- a bug to fix, not to hide)."""
 

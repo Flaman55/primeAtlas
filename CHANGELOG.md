@@ -594,6 +594,19 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   i przycisków są angielskie, karta Badania wymienia swoje sześć podkart, a Ustawienia cztery
   (doszły Limity), a strony projektowe podają v7 jako domyślny silnik. Działanie bez zmian.
 
+### +34 — App comments describe the current code
+
+- English: Comments and docstrings in the app package (primeatlas/), the entry point, the
+  installer and the smoke test describe what the code does, in the present tense, without
+  the story of earlier versions. Wrong names are corrected: the entry point lists all eight
+  tabs, and references point to functions and files that exist. The comment check now
+  covers these folders too. No behaviour changes.
+- Polski: Komentarze i docstringi w pakiecie aplikacji (primeatlas/), punkcie startowym,
+  instalatorze i teście dymnym opisują, co robi kod, w czasie teraźniejszym, bez historii
+  wcześniejszych wersji. Poprawione są błędne nazwy: punkt startowy wymienia wszystkie osiem
+  kart, a odwołania wskazują istniejące funkcje i pliki. Test komentarzy obejmuje teraz
+  także te foldery. Działanie bez zmian.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

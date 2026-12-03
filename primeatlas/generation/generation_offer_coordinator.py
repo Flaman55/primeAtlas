@@ -65,11 +65,11 @@ class GenerationOfferCoordinator:
         return long_number.shown(n, self.T, full=number_format.whole)
 
     def offer_generate_missing_prime_window(self, kind, base_exponent, number):
-        """Called from _on_prime_search_result()/_on_const_search_result() the moment
+        """Called from PrimesTab.on_prime_search_result()/_on_const_search_result() the moment
         find_prime_in_floor() comes back empty -- which, on its own, is ambiguous:
         either `number` really is composite, OR the window that would COVER it was
         simply never generated (the floor folder exists -- that's checked earlier, in
-        _search_prime()/_search_constellation() -- but this specific fragment inside
+        _search_prime()/search_constellation() -- but this specific fragment inside
         it doesn't). _quick_gen_plan_literal_range(number, number + 1) is the exact
         same "is this literal point already on disk" check Range/Floor mode already
         use (see that method's own docstring) -- reused here unchanged rather than

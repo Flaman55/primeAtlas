@@ -28,8 +28,8 @@ from ...generation.window_planning import QUICK_NUMBER_MAX
 from .window_mode import center_tk_window
 from ...core.wrap_label import WrapLabel
 
-# Must match renderer.py's own emit_hud_state()
-# print prefix exactly -- kept as one shared constant name (renderer.py runs as a
+# Must match the prefix session.py's refresh_hud() writes
+# exactly -- kept as one shared constant name (renderer.py runs as a
 # separate subprocess and can't import a shared constant from here) so a future
 # rename doesn't silently desync the two string literals.
 _HUD_STATE_PREFIX = "HUD_STATE:"
@@ -327,9 +327,9 @@ class VizTabBase(BaseTab):
                     self._runner = None
                     self._queue = None
                     return
-                # renderer.py's own
-                # emit_hud_state() prints exactly one such line per HUD
-                # refresh (see that function's own doc-comment) --
+                # The renderer
+                # prints exactly one such line per HUD refresh (see
+                # session.py's refresh_hud() and scene.py's refresh_hud()) --
                 # LocalLoggedRunner's _read_loop puts one whole stdout
                 # line per queue item (confirmed against its own
                 # `for line in self.proc.stdout` body), so a plain
@@ -374,7 +374,7 @@ class VizTabBase(BaseTab):
         self.after(150, self._poll_queue)
 
     def _apply_hud_state(self, raw_json):
-        """Parses one renderer.py emit_hud_state() JSON payload and
+        """Parses one renderer HUD_STATE JSON payload and
         replaces (never appends to) self.hud_var's content. Malformed/
         truncated JSON is silently skipped rather than raised -- a stray
         parse hiccup on one tick's line must never crash the GUI thread;

@@ -160,8 +160,8 @@ class TotalsSearchCoordinator:
 
     def replace_totals_cache(self, new_cache):
         """Swaps in a freshly-read totals_cache dict wholesale -- called from
-        PortalBrowserApp's _on_primes_tree_scan_done() with the copy its OWN
-        background scan (_primes_tree_scan) already read fresh from disk via
+        PrimesTreeCoordinator._on_scan_done() with the copy its OWN
+        background scan already read fresh from disk via
         load_totals_cache(), so the totals worker's in-memory copy self-heals after a
         storage-path change or an ordinary Refresh instead of only ever updating
         incrementally through _totals_job's own per-floor reads (see this class's own

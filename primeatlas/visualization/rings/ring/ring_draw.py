@@ -50,7 +50,7 @@ def build_vertex_data(primes, n, max_radius, enabled_ids=(), theta=0.5, mode="st
     family set.
 
     `track_primes` -- the SAME effective-tracked-ring set
-    rebuild_buffer feeds build_tracked_outline_draws (rings.py's
+    RingMode.rebuild() feeds build_tracked_outline_draws (this module's
     resolve_effective_track_primes: whichever rings are the currently
     active anchors, from a window family, auto-orbit, or a manual --track-
     primes list) -- gets its own DOT forced to plain white, ONE more link
@@ -157,7 +157,7 @@ def resolve_effective_track_primes(window_anchors, enabled_ids, auto_orbit, orbi
 
     Only when NO window family is on does auto-orbit or a plain
     --track-primes list apply on their own -- see
-    rebuild_buffer's own call site for why auto-orbit's cycling itself is
+    RingMode.rebuild()'s own call site for why auto-orbit's cycling itself is
     ALSO gated on `not enabled_ids` (a family being on must fully stop
     auto-orbit from advancing in the background, not just from being shown,
     mirroring the JS's `if (!anyWindowOn) { this.#advanceAutoOrbit(...) }`)."""

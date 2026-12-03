@@ -55,8 +55,8 @@ SIEVING_CACHE_FILENAME = "sieving_primes_count_cache.json"
 def _load_json_best_effort(path):
     """Returns the parsed JSON dict at `path`, or None if it doesn't exist or is corrupt --
     never raises, same best-effort philosophy as load_totals_cache() in
-    primeatlas/core/storage.py (deliberately NOT imported from here, see this file's own
-    docstring)."""
+    primeatlas/core/storage.py (not imported from there: storage.py imports the PGS2 reader
+    prime_sieve_v1, and its loader returns {} where this one returns None)."""
     if not os.path.exists(path):
         return None
     try:

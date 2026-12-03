@@ -14,32 +14,37 @@ import os
 # constellation_finder_v2_3.py); that naming is independent of the application's display name.
 #
 # Purpose: browse what the scanner/orchestrator/constellation finder have actually
-# produced without opening a terminal. Five tabs:
+# produced without opening a terminal. Eight tabs:
 #   1) "Prime numbers" -- floor by floor, PGS2 source-window file by file (count,
 #      generation time, on-demand paginated prime preview; plus a search box to jump
-#      straight to a specific prime number).
+#      straight to a specific prime number), a primesieve calculator and primality tests.
 #   2) "Constellations" -- floor by floor, k-tuple pattern by pattern, showing hit count,
 #      the pattern's offsets/record info from pattern_catalog_v1.py, and an on-demand
 #      paginated preview that reconstructs each hit's FULL tuple (starting value + fixed
 #      offsets); plus a search box that reports whether a given number participates in any
-#      recorded constellation and at which position of its structure.
-#   3) "Generation" -- launches orchestrator_loop_v2.py (the generation pipeline) and
+#      recorded constellation and at which position of its structure; plus a records
+#      table and a constellation calculator.
+#   3) "Research" -- Squares, Polynomials, Goldbach, Gaps, pi(x) approximations and
+#      Irreducibility sub-tabs (primeatlas/research/).
+#   4) "Generation" -- launches orchestrator_loop_v2.py (the generation pipeline) and
 #      constellation_finder_v2_3.py (k-tuple search) directly from this GUI, via WSL, instead
 #      of a manual WSL terminal + hand-typed CLI args. Two independent forms (one per
 #      script), each exposing every CLI parameter those scripts have -- including
 #      workers/batches_per_worker/window_count_per_run -- with live streamed output and a
-#      best-effort Stop button. Form values persist to .portal_generation_settings.json
-#      (loaded at startup, saved whenever a run is launched).
-#   4) "Benchmark" -- a small dependency-free growth chart (seconds/10M vs. floor depth,
+#      best-effort Stop button. Form values persist in the generation settings store
+#      (primeatlas/generation/generation_settings.py).
+#   5) "Visualization" -- rings, sphere, tree and assembly views, each drawn by the OpenGL
+#      renderer (primeatlas/visualization/) in a separate process.
+#   6) "Benchmark" -- a small dependency-free growth chart (throughput vs. floor depth,
 #      one point per floor -- latest logged run wins) above a full table view of
 #      benchmark_log.csv (written by orchestrator_v3.py's print_benchmark_summary()); a
 #      "Save PDF" button renders that same chart + the full table into a standalone PDF
-#      report (see the hand-rolled PDF writer below render_benchmark_pdf()).
-#   5) "Settings" -- storage path configuration plus backup/restore/delete of the whole
+#      report (render_benchmark_pdf(), on the hand-rolled primeatlas/core/pdf_writer.py).
+#   7) "Settings" -- storage path configuration plus backup/restore/delete of the whole
 #      prime/constellation database, built object-oriented in its own package
 #      (./primeatlas/settings/).
 #      primeatlas/ holds five small, independently unit-tested (no tkinter dependency),
-#      single-purpose classes:
+#      single-purpose classes (AppSettings in core/, the other four in settings/):
 #        - AppSettings                          (app_settings.py)  -- configurable storage
 #                                                  path, persisted OUTSIDE the portal folder
 #                                                  itself (see that module's docstring for
@@ -59,6 +64,8 @@ import os
 #                                                  everything" button's actual logic
 #      settings_tab.py (same package) and its *_section.py mixins wire the classes above
 #      into the actual Settings tab widgets.
+#   8) "About" -- version, author and links, and this computer's Windows/WSL hardware
+#      (primeatlas/about/).
 #
 # The chosen storage path also has to reach the scripts this app launches as separate WSL
 # processes (prime_sieve_v3.py, orchestrator_v3.py, orchestrator_loop_v2.py,
@@ -86,7 +93,6 @@ import os
 #   app_dynamic.py           -- shared startup values (AppSettings, PORTAL_FOLDER, translator)
 #   app_window.py            -- PortalBrowserApp: loading screen, notebook, coordinators
 #   app_theme.py             -- font scale and ttk/Tk color palette
-#   paging.py                -- page rendering shared by the preview lists
 #   primes_section.py        -- 'Prime numbers' tab
 #   constellations_section.py -- 'Constellations' tab and its cross-sub-tab jumps
 #   research_section.py      -- 'Research' tab

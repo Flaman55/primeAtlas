@@ -311,7 +311,7 @@ class ConstellationsHitsTab(BaseTab):
             return
         if base_exponent not in list_floors(self._get_portal_folder()):
             # No floor 10p{base_exponent} at all yet -- see the Prime numbers tab's
-            # own search_prime()'s identical branch for the full reasoning; offering
+            # own _search_prime()'s identical branch for the full reasoning; offering
             # "const" here (not "prime") means the prime window gets generated first,
             # and the re-search that follows runs the FULL const search, which can
             # itself go on to offer generating constellation hits too if that's also

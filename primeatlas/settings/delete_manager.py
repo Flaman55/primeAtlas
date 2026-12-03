@@ -9,10 +9,10 @@ only ONE floor needs clearing (to force a clean re-generation) or only that floo
 constellation hits need clearing (to re-run constellation_finder_v2_3.py against an
 unchanged pattern catalog, or a changed one, without touching the -- expensive to
 regenerate -- prime data underneath it):
-  - delete_floor(): removes the WHOLE 10p{N} folder (source_primes AND constellations
+  - execute_delete_floor(): removes the WHOLE 10p{N} folder (source_primes AND constellations
     together, since they live under the same directory) plus that floor's own rows
     from benchmark_log.csv.
-  - delete_constellations(): removes ONLY 10p{N}/constellations/, leaving
+  - execute_delete_constellations(): removes ONLY 10p{N}/constellations/, leaving
     10p{N}/source_primes/ (and that floor's benchmark_log.csv rows, which are about
     prime generation, not constellation-finding) untouched.
 
@@ -179,7 +179,7 @@ def _prune_benchmark_csv_rows(storage_path, base_exponent):
 
 class FloorWiper:
     """Two narrower, per-floor counterparts to PortalWiper -- see this module's own
-    docstring for the delete_floor()/delete_constellations() distinction. Both share
+    docstring for the execute_delete_floor()/execute_delete_constellations() distinction. Both share
     the same plan()-then-execute() shape (dry-run counts for the confirmation dialog,
     then the actual delete), same reasoning as PortalWiper."""
 
@@ -198,7 +198,7 @@ class FloorWiper:
         return sorted(found)
 
     def plan_floor(self, base_exponent):
-        """Dry-run for delete_floor(): (window_count, hit_count) currently under
+        """Dry-run for execute_delete_floor(): (window_count, hit_count) currently under
         10p{base_exponent}, D and P windows together (storage_kinds.py), without touching
         anything on disk.
 
@@ -244,7 +244,7 @@ class FloorWiper:
         return True, None
 
     def plan_constellations(self, base_exponent):
-        """Dry-run for delete_constellations(): hit_count currently under
+        """Dry-run for execute_delete_constellations(): hit_count currently under
         10p{base_exponent}/constellations/, without touching anything on disk."""
         floor_dir = os.path.join(self.storage_path, f"10p{base_exponent}")
         return self._count_hits(floor_dir)
