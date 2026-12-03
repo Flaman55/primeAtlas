@@ -55,7 +55,7 @@ class ResearchGoldbachTab(GoldbachVizSection, GoldbachDecomposeSection,
         """
         get_portal_folder/status_var/translator/eval_quick_number/
         page_size/totals_progress: same dependency-injection pattern as every other
-        extracted tab -- see primeatlas/primes/primes_tab.py's own docstring, and
+        tab -- see primeatlas/primes/primes_tab.py's own docstring, and
         constellations_records_tab.py's for why totals_progress (a shared widget) is
         passed directly rather than via a deferred lambda.
 

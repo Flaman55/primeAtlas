@@ -54,9 +54,9 @@ SIEVING_CACHE_FILENAME = "sieving_primes_count_cache.json"
 
 def _load_json_best_effort(path):
     """Returns the parsed JSON dict at `path`, or None if it doesn't exist or is corrupt --
-    never raises, same best-effort philosophy as load_totals_cache() in primeatlas/app/
-    (deliberately NOT imported from here -- that module imports tkinter transitively, and
-    this one must stay importable without it, see this file's own docstring)."""
+    never raises, same best-effort philosophy as load_totals_cache() in
+    primeatlas/core/storage.py (deliberately NOT imported from here, see this file's own
+    docstring)."""
     if not os.path.exists(path):
         return None
     try:

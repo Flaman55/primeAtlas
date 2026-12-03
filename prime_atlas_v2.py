@@ -123,7 +123,7 @@ def _build_gui():
 
 def main():
     # Before the first window: without it the taskbar shows pythonw.exe's Python icon
-    # instead of ours (see primeatlas/core/app_icon.py).
+    # instead of the PrimeAtlas icon (see primeatlas/core/app_icon.py).
     from primeatlas.core.app_icon import set_app_user_model_id
     set_app_user_model_id()
 

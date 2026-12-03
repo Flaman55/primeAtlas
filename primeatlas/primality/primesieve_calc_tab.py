@@ -13,7 +13,7 @@ build_wsl_logged_command taking an explicit `portal_folder` param), so this stay
 self-contained, circularity-free leaf module: primeatlas/app/ imports FROM here, never
 the other way around.
 
-Constructor-injected (same convention as every other extracted tab -- see e.g.
+Constructor-injected (same convention as every other tab class -- see e.g.
 primeatlas/generation/generation_tab.py's own docstring): status_var and totals_progress are the
 app's SHARED status bar/progress bar (also used by the primality tab, the search
 worker, and the totals-cache scan -- one bar for the whole app, not one per tab), and
@@ -73,9 +73,8 @@ def run_primesieve_query_wsl(argv, translator, timeout=120):
     for anything a person would plausibly type into this calculator by hand, not a hard
     guarantee.
 
-    `translator` is the app's Translator instance (T(...) in the original module-level
-    version -- see this module's own docstring for why it's an explicit parameter here
-    instead of a bare global).
+    `translator` is the app's Translator instance (T(...)) -- see this module's own
+    docstring for why it's an explicit parameter here instead of a bare global.
 
     Returns (True, result) on success (result is the int primesieve_query.py reported), or
     (False, error_message) on ANY failure -- a non-zero/JSON-shaped {"ok": false, ...}

@@ -241,8 +241,8 @@ class QuickGenRuns:
             messagebox.showerror(self.T("quick.dialog_title"), self.T("quick.error_already_running"))
             return
         # cudasieve mode's own stdout has no per-batch progress lines Atlas parses
-        # yet either (the CUDASieve CLI itself does print per-prime progress to its
-        # terminal, but this project doesn't read that back -- deferred, see
+        # either (the CUDASieve CLI itself prints per-prime progress to its
+        # terminal, which this project does not read back -- see
         # _set_gen_progress_bar()'s own docstring), so the shared bar stays inactive
         # here too, same reasoning as primesieve mode just above.
         self._gen_progress_bar_active = False

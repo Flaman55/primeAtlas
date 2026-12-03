@@ -48,7 +48,7 @@ def split_hit_normal_vertex_data(data, hit_mask):
 # triggerResonanceFlash trio.
 #
 # All of the ANCHOR/COLOR math these draw calls need (compute_tracked_colors)
-# already lives in ring_window_colors.py -- the only new pure-math surface here is
+# already lives in ring_window_colors.py -- the only pure-math surface here is
 # the small amount below that is specific to the GL layer itself (unit-circle
 # geometry, screen-space marker offsets, flash decay/alpha), kept as plain
 # functions so it can be unit-tested without a GPU (see run()'s own GL
@@ -216,14 +216,11 @@ def zoom_to_point(old_zoom, old_pan, cursor, viewport, factor):
 # Fraction of the viewport's SMALLER dimension the ring field's own radius
 # should fill -- 0.45 means the full ring-field DIAMETER (2*max_radius) ends
 # up covering 90% of that dimension, leaving a modest 5%-per-side margin.
-# This is the same 0.45 _run_visualization already used, inline, to size
-# max_radius itself from the LAUNCH window (max_radius = min(args.width,
-# args.height) * 0.45) -- pulling it out into a named constant shared with
-# fit_zoom_for_viewport below guarantees the two stay in lockstep: calling
-# fit_zoom_for_viewport(max_radius, launch_width, launch_height) returns
-# exactly 1.0, so "the view as it already opens" and "the view after an
-# explicit re-fit" are provably the same computation, not two independently
-# hand-tuned constants that could drift apart.
+# renderer_launch.build_session sizes max_radius from the LAUNCH window with
+# this same constant (max_radius = min(args.width, args.height) *
+# _FIT_MARGIN), so fit_zoom_for_viewport(max_radius, launch_width,
+# launch_height) returns exactly 1.0: "the view as it opens" and "the view
+# after an explicit re-fit" are provably the same computation.
 _FIT_MARGIN = 0.45
 
 

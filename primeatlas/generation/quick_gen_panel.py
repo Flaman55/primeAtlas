@@ -226,7 +226,7 @@ class QuickGenPanel:
         btn_row = ttk.Frame(parent)
         btn_row.pack(fill="x", padx=8, pady=(0, 8))
         # Generate is the primary Start/Stop control (the raw
-        # Run/Stop pair moved inside the collapsible advanced block, see
+        # Run/Stop pair sits inside the collapsible advanced block, see
         # _build_loop_section()) -- see
         # _on_quick_generate_or_stop_clicked/_on_run_loop/_on_loop_finished for the
         # three places that flip its label between quick.generate_button and
@@ -265,9 +265,8 @@ class QuickGenPanel:
         Starting point is optional and drives which of its TWO roles the Floor field
         plays: blank start -> Floor is a normal, manually-typed field, and generation
         continues from that floor's last existing file; a start value -> Floor
-        becomes a READ-ONLY, auto-computed display of digit_count_floor(start) (also
-        solves "it's not easy to count how many zeros are in a big number" -- counting
-        zeros in a huge number by eye is exactly what this now does for you). See
+        becomes a READ-ONLY, auto-computed display of digit_count_floor(start), so
+        nobody has to count the zeros of a huge number by eye. See
         _on_quick_floor_start_changed, wired via a trace on quick_floor_start_var
         (added once, in _init_quick_generation_state).
 
@@ -556,7 +555,7 @@ class QuickGenPanel:
         replaces having to type a second huge literal number for the end of the range --
         picking a floor deep in the uint64 range and navigating to an arbitrary point
           within it is exactly what this mode is FOR, and typing two 19+ digit numbers by
-        hand for every request was real friction that Floor/To-based Range mode doesn't
+        hand for every request would be real friction that Floor/To-based Range mode doesn't
         have (a floor's own start already anchors one end there).
 
         Floor is INDEPENDENT of From -- not derived from it the way Floor mode's own

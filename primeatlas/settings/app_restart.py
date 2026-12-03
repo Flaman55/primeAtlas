@@ -3,8 +3,8 @@ app_restart.py -- relaunches the running PrimeAtlas process in place.
 
 Changing the language or theme in Settings only writes the new choice to AppSettings
 (see app_settings.py's `language`/`theme` docstrings) -- neither rebuilds the
-already-constructed widgets, since a live relabel/retheme of every widget in all 5 tabs
-would be a much larger and riskier change than just restarting. settings_tab.py calls
+already-constructed widgets: a live relabel/retheme of every widget in every tab is not
+attempted, restarting applies the change everywhere at once. settings_tab.py calls
 restart_app() itself after saving the change, so the new language/theme takes effect
 without the user having to manually close and reopen PrimeAtlas.
 
@@ -34,8 +34,8 @@ import sys
 
 def _build_execv_args():
     """Returns (python_executable, argv_list) for relaunching this same script with no
-    extra arguments -- prime_atlas_v2.py currently takes no CLI flags at all (confirmed:
-    no argparse, no sys.argv use anywhere in that file), so there is nothing from the
+    extra arguments -- prime_atlas_v2.py takes no CLI flags at all (no argparse, no
+    sys.argv use anywhere in that file), so there is nothing from the
     CURRENT invocation that needs to be forwarded. os.path.abspath() on sys.argv[0] makes
     this robust to whatever relative/absolute form the original launch used (the .bat
     launcher `cd /d`s into the script's own directory first, but this doesn't rely on
@@ -47,10 +47,10 @@ def _build_execv_args():
     checkout path with a space in it then gets split at that space by the relaunched
     process, which fails to find itself and exits immediately -- since this already
     replaced the original process, the user just sees PrimeAtlas close without reopening,
-    with no visible error (it's a GUI app). Wrapping any argv element
-    that contains a space in double quotes (Windows' own quoting convention, which
+    with no visible error (it's a GUI app). So any argv element that contains a space is
+    wrapped in double quotes (Windows' own quoting convention, which
     CommandLineToArgvW -- and therefore the relaunched Python's own argv parsing --
-    strips back off) fixes it. The `python` value returned alongside argv is passed to
+    strips back off). The `python` value returned alongside argv is passed to
     os.execv() as the file to execute, resolved directly rather than parsed out of the
     joined command line, so it's returned unquoted."""
     python = sys.executable

@@ -513,7 +513,7 @@ class LineMode(VizMode):
                 return True
             # Only commit the seek's own landing spot when it actually found
             # the desired kind -- see tick()'s own comment on `found` for why
-            # (the genuine window edge, now the ONLY way this is False,
+            # (the genuine window edge, the ONLY way this is False,
             # should leave n on the last position that WAS the desired kind).
             new_n, found = self._pattern_seek(s.n, delta >= 0)
             if found:

@@ -6,8 +6,8 @@ paginated, lazily-expandable tree view of the full benchmark_log.csv (written by
 orchestrator_v3.py's print_benchmark_summary()); a "Save PDF" button renders the same
 chart(s) + full table into a standalone PDF report.
 
-Split out of PortalBrowserApp's tab-by-tab backend/UI separation: this module owns
-only the widgets; the on-screen chart drawing is chart_canvas.py (_draw_growth_chart).
+This module owns only the widgets; the on-screen chart drawing is chart_canvas.py
+(_draw_growth_chart).
 All the pure-logic reduction/PDF-rendering work lives in
 primeatlas/benchmark/benchmark.py.
 
@@ -69,8 +69,8 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
         this tab's own tree "floor"/"stat" row-highlight tags (see _build_widgets'
         own tag_configure calls) are a per-item ttk.Treeview override that
         PortalBrowserApp._apply_theme()'s ttk.Style() calls can never reach -- see
-        primeatlas/core/theme.py's own docstring on tree_group_bg/tree_stat_bg for the bug
-        this fixes (light-hardcoded row highlights were unreadable in dark mode)."""
+        primeatlas/core/theme.py's own docstring on tree_group_bg/tree_stat_bg (row
+        highlights with fixed light colors are unreadable in dark mode)."""
         super().__init__(parent, translator)
         self._get_portal_folder = get_portal_folder
         self.status = status_var
@@ -178,9 +178,9 @@ class BenchmarkTab(BenchmarkExport, BenchmarkFilter, BenchmarkLineColors, Benchm
         self.benchmark_tree = StripedTreeview(tree_frame, show="tree headings", height=10)
         self.benchmark_tree.heading("#0", text=T("bench.col_floor"))
         self.benchmark_tree.column("#0", width=170, stretch=False)
-        # Horizontal scrollbar -- with 11 data columns + #0, the row is wider than the
-        # tab, and without this the only way to see the columns off the right edge was
-        # shrinking every column's width by hand. stretch=False on every column (set
+        # Horizontal scrollbar -- the row of data columns + #0 is wider than the tab;
+        # without it the columns off the right edge are reachable only by shrinking
+        # every column's width by hand. stretch=False on every column (set
         # below, in reload_benchmark_log()) keeps each column at its given width instead
         # of Tk auto-stretching the last one to fill the widget, which is what makes the
         # row properly wider than the view and the scrollbar actually needed/usable.

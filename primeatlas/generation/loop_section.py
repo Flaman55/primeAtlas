@@ -62,9 +62,9 @@ class LoopSection:
         #
         # loop_btn_row (Run/Stop/status) is hidden along with them: the raw
         # Run button only makes sense once you can actually SEE what it'll run
-        # with, so loop_btn_row now lives INSIDE the same collapsible block as the
+        # with, so loop_btn_row lives INSIDE the same collapsible block as the
         # fields, not next to it -- one toggle hides/shows both together. The normal
-        # way to run is now the Quick-gen "Generate" button above
+        # way to run is the Quick-gen "Generate" button above
         # (_on_quick_generate_or_stop_clicked), which doubles as Stop while a run is
         # in flight (see _on_run_loop/_on_loop_finished).
         loop_advanced_row = ttk.Frame(loop_outer)
@@ -320,7 +320,7 @@ class LoopSection:
                                        + self._engine_fields.number_vars(),
                                        self.T, self.T("quick.dialog_title")):
             return
-        # The old batched engine (orchestrator_v3.py via orchestrator_loop_v2.py)
+        # The batched engine (orchestrator_v3.py via orchestrator_loop_v2.py)
         # DOES print granular "[+] Progress: ..." lines -- re-enable and reset the
         # shared bar in case a previous run left it off (primesieve/cudasieve mode,
         # see _set_gen_progress_bar()'s own docstring) or left it full (a previous

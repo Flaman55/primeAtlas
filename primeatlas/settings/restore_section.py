@@ -311,8 +311,8 @@ class RestoreSection:
         source_primes files that are already on disk (see that script), so running it against
         a floor whose own windows aren't fully back yet would either fail outright or (worse)
         record hits against an incomplete prime set and silently miss some. Only once no step
-        anywhere still needs windows does the driver move on to hits, floor by floor, same as
-        before. A step is only handed to _finish_step() (extras cleanup + marked done) once
+        anywhere still needs windows does the driver move on to hits, floor by floor. A step
+        is only handed to _finish_step() (extras cleanup + marked done) once
         BOTH its windows and hits are satisfied -- see _on_step_stage_done()."""
         job = self._active_job
         if job is None or job.status != STATUS_RUNNING:
@@ -618,14 +618,13 @@ class RestoreSection:
         self._update_restore_progress()
         self._update_restore_buttons()
         self._scan_incomplete_restores()
-        # reload_primes_tree()/reload_constellations_tree() below now run the leftover-
+        # reload_primes_tree()/reload_constellations_tree() below run the leftover-
         # empty-directory sweep themselves (prune_empty_floor_dirs(), see that function's
         # docstring) on EVERY refresh, not just after a restore -- delete_extra_files() can
         # leave behind directories it never itself touched (e.g. a constellations/k{K}/
         # variant{V}/ leaf that had nothing to delete), and restore isn't the only caller
-        # that can leave a floor's folder empty. Was a one-off call made right here; moved
-        # so a manual Refresh, a finished generation run, or a delete-all all get the same
-        # guarantee instead of only restore.
+        # that can leave a floor's folder empty, so a manual Refresh, a finished
+        # generation run and a delete-all get the same guarantee.
         # Same reasoning as _report_delete_result's own call to these two -- a restore run
         # regenerates/removes real files on disk (source_primes windows, constellation hit
         # files) that the Prime numbers / Constellations tabs had no way to notice on their

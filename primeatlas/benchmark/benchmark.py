@@ -13,8 +13,9 @@ docstring.
 
 The low-level PDF-writing primitives (_pdf_text_op/_pdf_line_op/_pdf_rect_op/
 _pdf_dot_op/_write_pdf/_pdf_ascii_fold) live in primeatlas/core/pdf_writer.py instead of
-here -- they're shared with render_constellation_records_pdf (still in
-primeatlas/app/, the Constellations tab's own PDF export), so neither renderer
+here -- they're shared with render_constellation_records_pdf (in
+primeatlas/constellations/constellations.py, the Constellations tab's own PDF
+export), so neither renderer
 "owns" them; see that module's own docstring.
 
 QUICK_GEN_MAX_WINDOW_WIDTH below is a deliberately DUPLICATED constant, not imported
@@ -49,13 +50,12 @@ QUICK_GEN_MAX_WINDOW_WIDTH = 10_000_000  # see this module's own docstring for w
 
 BENCHMARK_PAGE_SIZE = 200  # benchmark_log.csv rows shown per page when a floor node is
                             # expanded in the Benchmark tab's tree -- same reasoning as
-                            # FLOOR_PAGE_SIZE in app_const.py. benchmark_log.csv now
+                            # FLOOR_PAGE_SIZE in app_const.py. benchmark_log.csv
                             # gets a row per orchestrator run (including count-only/
                             # no-write benchmarking runs, which are cheap to run
                             # repeatedly), so it grows much faster than one row per floor
-                            # -- inserting every row as a flat Treeview row on load is
-                            # what would freeze this tab the same way the old
-                            # un-paginated primes tree used to.
+                            # -- inserting every row as a flat Treeview row on load
+                            # freezes the tab.
 
 
 _DECIMAL_COMMA_RE = re.compile(r'^-?\d+,\d+$')
@@ -65,11 +65,11 @@ def _normalize_decimal_commas(row):
     """Fixes numeric fields that got re-written with a comma decimal separator (e.g.
     "236228657,66" instead of "236228657.66") -- happens if benchmark_log.csv is ever opened
     and re-saved in a spreadsheet app under a locale that uses comma-as-decimal (e.g.
-    deleting rows in Excel under a Polish locale re-exports every numeric field this way,
-    silently breaking the growth chart -- aggregate_benchmark_growth()/
-    aggregate_benchmark_fair_spw() and table_columns.py call float() on these columns,
-    which raises ValueError on a comma decimal and gets caught+skipped, so the chart just
-    quietly lost almost every point). Only touches values matching digits-comma-digits
+    deleting rows in Excel under a Polish locale re-exports every numeric field this way).
+    aggregate_benchmark_growth()/aggregate_benchmark_fair_spw() and table_columns.py call
+    float() on these columns, which raises ValueError on a comma decimal and skips the
+    row, so without this normalization the chart loses almost every point. Only touches
+    values matching digits-comma-digits
     exactly (e.g. "1/1" in instance_of_n, or a plain int like "1000", are left alone).
     Mutates and
     returns `row` in place."""
@@ -190,13 +190,13 @@ def aggregate_benchmark_fair_spw(rows):
     """Same reduction as aggregate_benchmark_growth() (last row per floor wins, missing/
     unparseable values skipped), but for loop_seconds_per_window instead of
     loop_numbers_per_second -- a second growth-chart line restoring a seconds/window-shaped
-    view alongside n/s, but computed FAIRLY (loop_total_seconds / total_windows across the
-    whole concurrent group) instead of the old
-    per-instance seconds_per_window, which punished splitting into more instances. Independent
+    view alongside n/s, computed FAIRLY (loop_total_seconds / total_windows across the
+    whole concurrent group) rather than from the per-instance seconds_per_window, which
+    punishes splitting into more instances. Independent
     reduction from aggregate_benchmark_growth() -- a floor could in principle have one column
-    populated and not the other (shouldn't happen for rows written after this feature, both
-    get stamped together, but kept independent for the same robustness reason the two columns
-    are independent in the CSV). Returns (base_exponent, loop_seconds_per_window) pairs sorted
+    populated and not the other (the writer stamps both together, but the reductions stay
+    independent for the same robustness reason the two columns are independent in the CSV).
+    Returns (base_exponent, loop_seconds_per_window) pairs sorted
     ascending by base_exponent."""
     latest = {}
     for row in rows:
@@ -212,11 +212,11 @@ def aggregate_benchmark_fair_spw(rows):
 
 
 def benchmark_sieve_count(row):
-    """Return count and provenance without altering historical measurements.
+    """(count, provenance) of the integers a row swept, without altering the logged row.
 
-    main never recorded actual range widths. Keep those rows intact, but do not
-    invent computational work from storage capacity. Only measured or exactly
-    recoverable counts participate in sieve throughput. Invalid counts never
+    Rows without numbers_processed carry no measured range width: they stay intact,
+    and no computational work is inferred from storage capacity. Only measured or
+    exactly recoverable counts participate in sieve throughput. Invalid counts never
     fall back to estimates.
     """
     try:

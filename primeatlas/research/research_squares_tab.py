@@ -67,7 +67,7 @@ class ResearchSquaresTab(BaseTab):
                  get_portal_folder, status_var):
         """
         translator/totals_progress: same dependency-injection pattern as every
-        other extracted tab -- see primeatlas/primes/primes_tab.py's own docstring.
+        other tab -- see primeatlas/primes/primes_tab.py's own docstring.
         eval_quick_number: PortalBrowserApp's shared numeric-field parser
         (generation._eval_quick_number), used for the plain integer n_from/
         n_to/required_count fields -- NOT for the custom a(n)/b(n) formulas,

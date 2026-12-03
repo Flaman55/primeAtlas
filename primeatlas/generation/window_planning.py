@@ -25,8 +25,7 @@ QUICK_GEN_MAX_WINDOW_WIDTH = 10_000_000  # window width Quick-gen's range ->
                           # math below will silently stop matching what
                           # orchestrator_loop_v2.py actually scans. Safe as long as
                           # window_m stays at its default value (as in
-                          # DEFAULT_GENERATION_SETTINGS) -- not fixed here, only noted as
-                          # a known limitation.
+                          # DEFAULT_GENERATION_SETTINGS) -- a known limitation.
                           #
                           # Exploration's per-iteration width is its own Width spinbox
                           # ([1, 1000]) x QUICK_GEN_MAX_WINDOW_WIDTH, same meaning as

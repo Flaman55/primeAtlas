@@ -51,11 +51,9 @@ class StorageIntegrateSection:
         instead of blocking the GUI thread for however long that scan takes.
 
         Calling si.plan_integration() directly, inline, on the GUI thread would freeze
-        the window for the full dual-tree scan -- the exact kind of freeze the
-        properly-threaded copy job right next to it (_on_start_storage_integrate below)
-        never had. This method is also called from _on_storage_integrate_job_finished()
-        to refresh the plan after a copy run completes, so backgrounding it here covers
-        both call sites at once."""
+        the window for the full dual-tree scan. This method is also called from
+        _on_storage_integrate_job_finished() to refresh the plan after a copy run
+        completes, so backgrounding it here covers both call sites at once."""
         external_path = self.storage_integrate_source_var.get().strip()
         if not external_path or not os.path.isdir(external_path):
             messagebox.showerror(self.T("settings.dialog_title"),

@@ -18,7 +18,7 @@ async scan callback that could, in principle, still be in flight from the loadin
 screen's own startup kickoff. Being lazy also means this class can be constructed
 at ANY point in PortalBrowserApp.__init__, not just after Generation tab exists.
 
-What stays on PortalBrowserApp instead of moving here: _select_constellations_hits_
+What lives on PortalBrowserApp, not here: _select_constellations_hits_
 view/_jump_records_detail_to_hits/_on_const_search_result are genuine multi-tab
 coordination glue that reaches into self.main_notebook/self.constellations_sub_
 notebook/self.constellations_hits_tab_widget/self.constellations_calc_tab_widget --
@@ -233,10 +233,9 @@ class GenerationOfferCoordinator:
 
         Injected into ResearchGoldbachTab as the single
         `offer_generate_missing_range(op, payload)` callable (see that class's own
-        docstring) -- ResearchGoldbachTab itself doesn't need to know this now lives
-        in its own coordinator class rather than directly on PortalBrowserApp,
+        docstring) -- ResearchGoldbachTab does not know which class owns it:
         `PortalBrowserApp`'s own `_goldbach_offer_generate_missing_range` delegate
-        still passes this same bound method through unchanged.
+        passes this bound method through.
 
         Records `op` ("viz" or "decompose") into gen._pending_goldbach_retry_op
         once a run is actually launched, so _on_loop_finished knows WHICH job to

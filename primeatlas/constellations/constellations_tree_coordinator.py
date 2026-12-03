@@ -15,11 +15,11 @@ reload_constellations_tree as a ONE-LINE delegating method
 (`self._constellations_tree_coord.reload()`), a late-bound class method -- see
 PrimesTreeCoordinator's docstring on reload_primes_tree.
 
-What stays on PortalBrowserApp instead of moving here: the loading-screen completion
+Kept on PortalBrowserApp, not here: the loading-screen completion
 check (_loading_startup_pending/_finish_loading_screen), reported back through the
 same on_startup_scan_done() seam PrimesTreeCoordinator uses (this class just passes
 "constellations" instead of "primes"). _select_constellations_hits_view/
-_jump_records_detail_to_hits/_on_const_search_result stay on PortalBrowserApp too --
+_jump_records_detail_to_hits/_on_const_search_result are on PortalBrowserApp too --
 none of them are part of the tree-scan/reload mechanism this class owns; they're
 genuine multi-tab coordination glue (Storage <-> Constellation calculator <-> Records
 table), the same category of method TotalsSearchCoordinator's own docstring

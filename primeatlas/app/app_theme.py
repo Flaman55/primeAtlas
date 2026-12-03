@@ -27,8 +27,7 @@ class ThemeMixin:
         Two coloring mechanisms, because this app mixes ttk and raw tk widgets:
           - ttk widgets (the large majority -- Frame/Label/Button/Entry/Combobox/
             Checkbutton/Radiobutton/Labelframe/Notebook/Treeview/Scrollbar/
-            Panedwindow/Progressbar/Spinbox -- grep-verified against every
-            ttk.* call in this file plus settings_tab.py/generation_console.py)
+            Panedwindow/Progressbar/Spinbox)
             only obey ttk.Style(), never the Tk option database -- every style
             name actually used anywhere in this app is configured below.
           - the handful of raw tk widgets (tk.Text inside GenerationConsole/
@@ -39,11 +38,9 @@ class ThemeMixin:
             construction time. The two benchmark-chart Canvases (see
             single_tabs_section.py's _build_benchmark_tab) DO pass an explicit background="white" already
             and are deliberately left untouched here: their plotted line colors
-            were chosen assuming a white plot area, and darkening just the
-            background without re-picking every plotted series' color would make
-            them harder to read, not easier -- consistent with "add
-            functionality, don't replace it", this leaves that pre-existing
-            choice alone rather than overriding it.
+            are chosen for a white plot area, and darkening just the background
+            without re-picking every plotted series' color would make them
+            harder to read, not easier.
 
         'clam' is forced as the base ttk theme regardless of the platform
         default (Windows normally defaults to 'vista'/'winnative', which

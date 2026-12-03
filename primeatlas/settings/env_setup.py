@@ -28,13 +28,11 @@ The WSL distro's default user is ROOT, not an interactively-created personal acc
 fresh `wsl --install -d Ubuntu` normally launches the distro once to run an OOBE step that
 prompts (in a terminal) for a new UNIX username+password -- something this module cannot
 answer non-interactively, and would otherwise be the one piece of this whole flow that
-can't be automated. The fix used here: install with --no-launch (never triggers that OOBE
-at all), then explicitly set every WSL invocation this module and the app's own launchers
-use to `-u root`, plus set /etc/wsl.conf so that even a bare `wsl` terminal opens as root --
+can't be automated. So the install runs with --no-launch (never triggers that OOBE
+at all), every WSL invocation this module and the app's own launchers make uses
+`-u root`, and /etc/wsl.conf is set so that even a bare `wsl` terminal opens as root --
 root already exists in any base Ubuntu rootfs, unrelated to the OOBE step, so this
-sidesteps the interactive prompt entirely rather than trying to script an answer to it. Not
-yet verified on a real machine with WSL fully absent (this sandbox has no Windows/WSL to
-test against); see env_setup_wizard.py's own hand-off note.
+sidesteps the interactive prompt entirely rather than trying to script an answer to it.
 
 Pure Python, no tkinter dependency -- exercised directly by unit tests (see
 unitTests/test_env_setup.py), same "backend has zero UI dependency" split as every other
@@ -396,7 +394,7 @@ def _build_install_ps1_text(distro, need_features=True, need_distro=True, need_p
         lines.append('Log "STEP:features"')
         # Skip dism for a feature Windows already reports as Enabled: `wsl --status` (what
         # check_environment() looks at) also fails while only the WSL kernel is missing,
-        # which made every retry on a fresh Windows 10 machine re-enable both features.
+        # so a retry would otherwise re-enable both features every time.
         for name in REQUIRED_WINDOWS_FEATURES:
             lines.append(f'Log "STEP:enable_feature:{name}"')
             lines.append(f'$state = (Get-WindowsOptionalFeature -Online -FeatureName {name}).State')
@@ -411,10 +409,10 @@ def _build_install_ps1_text(distro, need_features=True, need_distro=True, need_p
             lines.append(
                 f'    elseif ($LASTEXITCODE -ne 0) {{ Log "FEATURE_ENABLE_FAILED:{name}:$LASTEXITCODE"; exit 1 }}')
             lines.append('}')
-        # dism's 3010/3011 alone is not trusted: on that same fresh Windows 10 machine both
-        # enables reported plain success, no restart was flagged, and wsl --install then ran
-        # before the reboot it needs. Windows' own feature state is the ground truth --
-        # EnablePending means enabled but not active until a restart.
+        # dism's 3010/3011 alone is not trusted: on a fresh Windows 10 machine both
+        # enables can report plain success with no restart flagged, and wsl --install
+        # would then run before the reboot it needs. Windows' own feature state is the
+        # ground truth -- EnablePending means enabled but not active until a restart.
         for name in REQUIRED_WINDOWS_FEATURES:
             lines.append(f'$state = (Get-WindowsOptionalFeature -Online -FeatureName {name}).State')
             lines.append(f'Log "FEATURE_STATE:{name}:$state"')
@@ -444,11 +442,10 @@ def _build_install_ps1_text(distro, need_features=True, need_distro=True, need_p
         lines.append(f'$wslInstallOutput = & wsl.exe --install -d {distro} --no-launch 2>&1')
         lines.append('$wslInstallOutput | ForEach-Object { Log $_ }')
         lines.append('$wslInstallExit = $LASTEXITCODE')
-        # Some WSL versions report an already-installed distro as exit code 1 or 2
-        # (historical tolerance, kept as a fallback); others -- confirmed on real
-        # hardware -- report a genuinely different, non-enumerable code (-1 seen in
-        # practice) but always include this marker text in the output either way, so
-        # checking for the text directly is the more robust signal.
+        # Some WSL versions report an already-installed distro as exit code 1 or 2;
+        # others report a different, non-enumerable code (-1 seen in practice) but
+        # always include this marker text in the output either way, so checking for
+        # the text directly is the more robust signal.
         lines.append('$alreadyExists = ($wslInstallOutput -join "`n") -match "ALREADY_EXISTS"')
         lines.append(
             'if ($wslInstallExit -ne 0 -and $wslInstallExit -ne 1 -and $wslInstallExit -ne 2 '
@@ -596,8 +593,8 @@ def run_install(distro=DEFAULT_WSL_DISTRO, timeout=1800, work_dir=None, report=N
     `wsl --install -d Ubuntu --no-launch` against an ALREADY-installed distro (e.g. right
     after a reboot this same function just required) fails outright with
     Wsl/InstallDistro/ERROR_ALREADY_EXISTS (see _build_install_ps1_text's own docstring for
-    the full story and the matching fix on the script-generation side). This function's own
-    part of that fix is deciding, from the report, which of
+    the script-generation side). This function's own part is deciding, from the report,
+    which of
     need_features/need_distro/need_packages are actually True and passing only those
     through -- if none are, no elevation is attempted at all.
 
@@ -610,9 +607,8 @@ def run_install(distro=DEFAULT_WSL_DISTRO, timeout=1800, work_dir=None, report=N
     features step entirely on the resumed run (check_environment() will find WSL already
     present), no separate 'which step was I on' state needed.
 
-    NOT YET RUN on real Windows hardware (this sandbox has no Windows/WSL) -- see
-    env_setup_wizard.py's own hand-off note. work_dir lets tests point the scratch .ps1
-    file somewhere other than the real temp dir; defaults to tempfile.gettempdir()."""
+    work_dir lets tests point the scratch .ps1 file somewhere other than the real temp
+    dir; defaults to tempfile.gettempdir()."""
     if report is None:
         report = check_environment(distro=distro, timeout=min(timeout, 60))
     checks_by_id = {c["id"]: c for c in report.get("checks", [])}

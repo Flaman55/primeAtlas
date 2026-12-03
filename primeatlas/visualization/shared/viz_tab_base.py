@@ -74,7 +74,7 @@ class VizTabBase(BaseTab):
         # see _build_ui's own use of ring_viz_params and _on_open's save call below.
         # None in unit tests that construct RingsTab directly without an AppSettings
         # (see test_rings_tab.py) -- every persistence call below is a no-op then, and
-        # _build_ui falls back to the same hardcoded first-run defaults it always had.
+        # _build_ui falls back to its hardcoded first-run defaults.
         self._app_settings = app_settings
         self._runner = None
         self._queue = None
@@ -277,7 +277,7 @@ class VizTabBase(BaseTab):
         # hidden-window pause loop or actively rendering -- no special-
         # casing needed there -- but the Tkinter-side _paused flag is only
         # ever cleared by a RING_VIZ_RESUMED line, which will never arrive
-        # for a process we just killed, so it must be reset explicitly here.
+        # for a killed process, so it must be reset explicitly here.
         self._paused = False
         # Don't wait for the async __exit__ queue item to re-enable these --
         # Reset is a deliberate "I'm done with this run" click, so the

@@ -3,14 +3,12 @@ pdf_writer.py -- a minimal, dependency-free PDF writer: just enough (text, lines
 shapes, multiple pages) to render this app's reports (the Benchmark tab's growth chart +
 full data table, the Constellations tab's records table) into standalone PDF files.
 
-Extracted from primeatlas/app/ during the tab-by-tab backend/UI split -- this toolkit
-was already shared by TWO independent renderers before the split
-(render_constellation_records_pdf, still in primeatlas/app/, and
-render_benchmark_pdf, moved to primeatlas/benchmark/benchmark.py alongside it), so it gets its own
-module instead of living inside either one specifically -- neither renderer "owns" it, and
-duplicating it into both would recreate the exact kind of copy-paste this whole refactor
-branch exists to undo (see primeatlas/core/background.py's own docstring for the same reasoning
-applied to worker-thread plumbing).
+Shared by two independent renderers (render_constellation_records_pdf in
+primeatlas/constellations/constellations.py and render_benchmark_pdf in
+primeatlas/benchmark/benchmark.py), so it gets its own module instead of living inside
+either one -- neither renderer "owns" it, and duplicating it into both would copy the
+same code twice (see primeatlas/core/background.py's own docstring for the same
+reasoning applied to worker-thread plumbing).
 
 Written by hand instead of pulling in reportlab/matplotlib, to keep this app's documented
 zero-extra-installs promise (see PortalBrowserApp's module header: "no pip packages

@@ -36,8 +36,8 @@ def build_renderer_argv(portal_folder, upto, python_executable=None,
 
     `windows` -- an iterable of window family ids
     (any of "bertrand"/"legendre"/"generalLaw") to highlight, chosen once at
-    launch time via this tab's checkboxes (there is no live in-GL-window
-    toggle -- see renderer.py's own "no live in-window toggle yet" note).
+    launch time via this tab's checkboxes (the GL window has no live
+    toggle).
     `general_law_theta`/`general_law_mode` are only appended when
     "generalLaw" is among `windows` -- passing them unconditionally would be
     harmless (renderer.py ignores them when that family isn't enabled) but

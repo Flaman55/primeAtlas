@@ -64,9 +64,8 @@ def clamp_scrub_n(n, range_mode, ceiling):
     its own (tick_next_n) instead of letting it run arbitrarily far past
     that edge.
 
-    Deliberately scoped to the scrub keys ONLY -- Up/Down/PageUp/PageDown's
-    own pre-existing, unclamped past-ceiling behavior is left untouched
-    here.
+    Deliberately scoped to the scrub keys ONLY -- Up/Down/PageUp/PageDown
+    stay unclamped past the ceiling.
 
     Range mode has no ceiling at all (mirrors tick_next_n/can_start_playback's
     own range_mode bypass)."""

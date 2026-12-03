@@ -3,10 +3,9 @@ i18n.py -- Translator: loads one of two static locale files (locales/strings_pl.
 locales/strings_en.json) and provides T(key, **kwargs) lookups for every piece of
 user-visible text in this app's GUI (primeatlas/app/ + settings_tab.py).
 
-Deliberately RESTART-required, not a live hot-swap: this app's 5 tabs are built once, at
-startup, by _build_gui() (primeatlas/app/) -- rewriting every already-built widget's
-displayed text in place, for every widget in every tab, would be a much larger and
-riskier change to a large file with no way to visually verify tkinter widget layout.
+Deliberately RESTART-required, not a live hot-swap: the app's tabs are built once, at
+startup, by _build_gui() (primeatlas/app/), and rewriting every already-built widget's
+displayed text in place, for every widget in every tab, is not attempted.
 The language choice persists to AppSettings and takes effect on next launch; the
 Settings tab shows a message saying so when the choice is changed.
 
@@ -67,8 +66,8 @@ class Translator:
 
     Fallback chain, so a missing/partial translation degrades gracefully instead of
     crashing or silently showing nothing: requested language -> Polish (the locale every
-    key is guaranteed to exist in, since it's the app's original/default language) -> the
-    bare key itself (visibly obvious as e.g. "primes.refresh_button" in the UI, rather
+    key is guaranteed to exist in) -> the bare key itself (visibly obvious as e.g.
+    "primes.refresh_button" in the UI, rather
     than blank, if a key is missing from BOTH files -- a bug to fix, not to hide)."""
 
     def __init__(self, language=None):

@@ -119,8 +119,8 @@ class KtupleSection:
             ktuple_form, "n_locations", self.T("gen.ktuple_field_n_locations"))
         # Auto button: recommended_digit_sweep_n_locations()'s own suggestion --
         # see _on_ktuple_n_locations_auto_clicked()'s docstring for why this
-        # exists (a shared n_locations field left digit_sweep's per-branch depth
-        # much thinner than intended). Occupies the free grid slot right
+        # exists (one static n_locations default leaves digit_sweep's per-branch
+        # depth much thinner than intended). Occupies the free grid slot right
         # in n_locations's own group, same "Auto button right next to the field
         # it fills" placement as the loop pipeline's own workers Auto button above.
         ttk.Button(n_locations_group, text=self.T("quick.auto_button"), width=6,
@@ -149,8 +149,8 @@ class KtupleSection:
         # own step otherwise -- see ktuple_locations_v2_2.step_for_even()/
         # step_for_concentrated()), REQUIRED for manual_step. Visible in the
         # primary form (not tucked behind Advanced) since it's central to how
-        # every non-manual_list strategy now behaves -- see the checkpoint/step
-        # design, which avoids every Run re-scanning the same locations with
+        # every non-manual_list strategy behaves -- see the checkpoint/step
+        # design, which keeps every Run from re-scanning the same locations with
         # nothing persisted in between.
         add_field_group(ktuple_form, "step", self.T("gen.ktuple_field_step"), width=14)
 

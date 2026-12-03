@@ -133,9 +133,9 @@ class GenerationTab(QuickGenPanel, QuickGenRuns, QuickGenPseudosquares, QuickGen
         # _update_shared_progress_from_generation_chunk() can parse mid-run -- see
         # that method's own _set_gen_progress_bar() helper for the full rationale
         # (primesieve/cudasieve mode's own stdout has nothing granular to show, so the
-        # bar was jumping straight from empty to "100% done" with nothing meaningful in
-        # between -- worse than just leaving it alone). Defaults True (the old
-        # batched engine's behavior, which DOES print granular progress); each
+        # bar would jump straight from empty to "100% done" with nothing meaningful in
+        # between -- worse than just leaving it alone). Defaults True (the batched
+        # orchestrator engines' behavior, which DOES print granular progress); each
         # _on_run_*() launcher below sets this to match its own engine right before
         # starting.
         self._gen_progress_bar_active = True
@@ -156,10 +156,9 @@ class GenerationTab(QuickGenPanel, QuickGenRuns, QuickGenPseudosquares, QuickGen
         """Two independent sections ("Separate calls and parameterization"):
         orchestrator_loop_v2.py's full generation pipeline on
         top, constellation_finder_v2_3.py's k-tuple search below -- each with its own
-        form (every CLI parameter those scripts expose, including the ones that used
-        to require editing source files -- see orchestrator_v3.py's/orchestrator_
-        loop_v2.py's workers/batches_per_worker/window_count_per_run CLI-exposure
-        changes), its own Run/Stop pair, and its own live output pane. Form
+        form (every CLI parameter those scripts expose, including workers/
+        batches_per_worker/window_count_per_run), its own Run/Stop pair, and its own
+        live output pane. Form
         values come from the remembered-fields store (generation_settings.py, after a
         one-time copy of the storage folder's .portal_generation_settings.json) and
         every field saves its own changes, so the next app start reopens the forms as
@@ -200,7 +199,7 @@ class GenerationTab(QuickGenPanel, QuickGenRuns, QuickGenPseudosquares, QuickGen
         """Appended (not clear()'d -- see _on_run_loop/_on_run_constellation) at the
         start of every run, so several runs' output can stay stacked in the console
         for comparison instead of being wiped on every click. The Clear button (see
-        GenerationConsole) is the only thing that actually empties the console now."""
+        GenerationConsole) is the only thing that empties the console."""
         ts = datetime.datetime.now().strftime("%H:%M:%S")
         return "\n" + "=" * 70 + f"\n{self.T('gen.new_run_marker', time=ts)}\n" + "=" * 70 + "\n"
 

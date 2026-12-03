@@ -13,12 +13,8 @@ formula and the count actually required:
   - Brocard:   [p_k^2, p_(k+1)^2] (squares of consecutive primes),
                required_count = 4 -- the actual conjecture ("at least four
                primes between the squares of consecutive primes greater than
-               2"), not merely ">=1" (an earlier primeatlas/app/ comment
-               describing the whole Research-tab layout simplified all three
-               conjectures down to the same ">=1" question for the purpose of
-               explaining why they share one tab -- this module keeps that
-               simplification confined to the OTHER two, where it's actually
-               true, and gives Brocard its own real threshold).
+               2"), not merely ">=1" (">=1" is the question only for the
+               OTHER two; Brocard has its own real threshold).
 
 Plus a caller-supplied CUSTOM (a(n), b(n)) pair for exploring other formulas --
 this module never evaluates user-typed text itself (no eval() anywhere here);

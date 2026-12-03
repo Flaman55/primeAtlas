@@ -3,9 +3,8 @@ layout_const.py -- the default layout of the app's resizable parts, in one place
 height of every height grip, the share of every remembered sash and the main window.
 Settings > General > "Default layout" (layout_memory.reset_layout) brings these back.
 
-Every value is arbitrary. The line counts fill a 1280 x 720 window about as the lists
-stretched to it before the grips owned their height; the person sets their own with the
-grips, and layout_memory keeps it in ui_state.json.
+Every value is arbitrary. The line counts fill a 1280 x 720 window; the person sets their
+own with the grips, and layout_memory keeps it in ui_state.json.
 """
 
 # The main window before anything is remembered: maximized; WINDOW_SIZE is its size

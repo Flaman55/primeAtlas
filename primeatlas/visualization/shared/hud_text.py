@@ -35,9 +35,8 @@ except ImportError:
 
 # ---------------------------------------------------------------------------
 # On-canvas GL HUD text. Ports the actual DrumRenderer.#drawHud text overlay
-# itself (the part hud_lines_for_n above deliberately did NOT port -- see
-# that function's own doc-comment, written back when this sandbox had no way
-# to visually verify GL text rendering at all). The console pane and
+# itself (the part ring_hud.hud_lines_for_n deliberately does NOT port -- see
+# that function's own doc-comment). The console pane and
 # rings_tab.py's side panel both show this same text, but neither is the GL
 # window itself, which is where the HUD overlay actually needs to be drawn.
 #

@@ -8,16 +8,16 @@ Floor/window listing and the totals-cache logic live in primeatlas/core/storage.
 from here, no circularity since that module has no tkinter dependency), but the SEARCH
 machinery is a genuinely shared, app-level subsystem -- ONE PersistentWorker + ONE
 status/progress bar used by BOTH this tab's search box and the Constellations tab's own
-(still living directly in primeatlas/app/), and the "generate the missing window,
+(primeatlas/core/totals_search_coordinator.py), and the "generate the missing window,
 then retry" dialog it can trigger reaches into the Generation tab's own launch methods
 and its run-finished callback. None of that belongs to "the Prime numbers tab"
-specifically, so it stays in primeatlas/app/ and is handed to this class as plain
+specifically, so it lives at the app level and is handed to this class as plain
 callables at construction time -- see __init__'s own docstring for exactly which ones
 and why. The floor tree and both page navs are core.pager's FloorPages and ListPager.
 
 The per-floor "total prime count" background worker (a SECOND PersistentWorker, reading
 every source window's header for a floor -- can take ~78s on a heavily-populated one)
-also stays in primeatlas/app/, for the same "shares the search worker's status/
+lives in the same TotalsSearchCoordinator, for the same "shares the search worker's status/
 progress bar" reason. This tab owns only the DISPLAY side of that worker's results (the
 tree rows, the floor nav's page-total label) via populate_floors()/update_floor_row(),
 called by PrimesTreeCoordinator._on_scan_done (primeatlas/primes/primes_tree_coordinator.py)
@@ -123,16 +123,15 @@ class PrimesTab(BaseTab):
         page_size/floor_page_size: primeatlas/app/app_const.py's PAGE_SIZE/FLOOR_PAGE_SIZE
         constants, passed as plain values instead of imported -- PAGE_SIZE in
         particular is shared with the Constellations tab's own preview pane, so it
-        stays an app_const.py constant rather than moving here just for this
-        one tab.
+        is an app_const.py constant, not one of this tab's.
 
         start_search_job(kind, base_exponent, number)/is_search_busy(): the shared
         search PersistentWorker's dispatch function and busy-flag getter (see
-        PortalBrowserApp's own _start_search_job()/_search_busy) -- shared with the
+        TotalsSearchCoordinator.start_search_job()) -- shared with the
         Constellations tab's search box (both tabs' Search buttons disable together
         while EITHER kind of search is in flight, and both share one status/progress
-        bar), so the worker itself stays in primeatlas/app/ rather than being
-        duplicated or awkwardly split between two tab modules.
+        bar), so the worker itself lives in primeatlas/core/totals_search_coordinator.py
+        rather than in either tab module.
 
         offer_generate_missing_prime_window(base_exponent, number): PortalBrowserApp's
         own _offer_generate_missing_prime_window(), pre-bound to kind="prime" by the
@@ -351,7 +350,7 @@ class PrimesTab(BaseTab):
         # Each row here IS a single prime (unlike the Constellations tab's rows, which
         # show a whole reconstructed tuple) -- Ctrl+C and right-click "Copy" both
         # copy the selected row's actual value to the clipboard. A plain tk.Listbox
-        # has no built-in copy behaviour at all, so without this there was no way to
+        # has no built-in copy behaviour at all, so without this there is no way to
         # get a value out of the list except retyping it by hand.
         self.preview_list.bind("<Control-c>", lambda _e: self._copy_selected_preview_value())
         self.preview_list.bind("<Button-3>", self._show_preview_context_menu)
@@ -670,7 +669,7 @@ class PrimesTab(BaseTab):
 
     def _on_tree_select(self, _event):
         """Selecting a leaf file node loads its preview immediately (no separate
-        "Load preview" click any more -- the tree selection already identifies
+        "Load preview" click -- the tree selection already identifies
         exactly one loadable file)."""
         selection = self.tree.selection()
         if not selection:
@@ -739,10 +738,10 @@ class PrimesTab(BaseTab):
             # fragment doesn't exist" situation on_prime_search_result() handles for an
             # existing-but-incomplete floor, just at the whole-floor scale (existing_count
             # is naturally 0 for a floor with zero windows -- see
-            # find_continuation_target_idx()'s own docstring, still in primeatlas/app/).
-            # Route it through the exact same offer instead of a dead-end "no floor"
-            # message: there's nothing this dialog told the user that generating the
-            # fragment doesn't already cover.
+            # find_continuation_target_idx()'s own docstring in
+            # primeatlas/generation/window_planning.py). Route it through the exact same
+            # offer instead of a dead-end "no floor" message: generating the fragment
+            # covers everything such a message could tell the user.
             outcome = self._offer_generate_missing_prime_window(base_exponent, number)
             if outcome == "launched":
                 return

@@ -168,12 +168,11 @@ class PortalBrowserApp(ThemeMixin, PrimesSectionMixin, ConstellationsSectionMixi
         # that module's own docstring and README.md's "Known gaps" for the design
         # rationale). Constructed here, AFTER every tab widget above already exists,
         # because it reaches directly into
-        # primes_tab_widget/constellations_hits_tab_widget (same construction-
-        # order requirement the original inline code already had). on_const_
-        # search_result stays a method on THIS class (self._on_const_search_result
-        # below) rather than moving into the coordinator -- it's genuine three-tab
-        # coordination (Constellations-hits AND Constellations-calc), not part of
-        # the two-worker mechanism itself.
+        # primes_tab_widget/constellations_hits_tab_widget. on_const_search_result
+        # is a method on THIS class (self._on_const_search_result, in
+        # constellations_section.py), not on the coordinator -- it's genuine
+        # three-tab coordination (Constellations-hits AND Constellations-calc), not
+        # part of the two-worker mechanism itself.
         self._totals_search = TotalsSearchCoordinator(
             self, get_portal_folder=lambda: _dyn.PORTAL_FOLDER, status_var=self.status,
             totals_progress=self.totals_progress, translator=_dyn.TRANSLATOR,
@@ -224,22 +223,19 @@ class PortalBrowserApp(ThemeMixin, PrimesSectionMixin, ConstellationsSectionMixi
 
         # The primesieve calculator worker (Prime numbers -> primesieve sub-tab)
         # and primality-testing worker (Prime numbers -> Primality tests
-        # sub-tab) live entirely inside their own PrimesieveCalcTab/PrimalityTab
-        # classes -- each is confirmed exclusive to its own one sub-tab, unlike the
-        # shared search/totals workers above, which stay here -- see
+        # sub-tab) live inside their own PrimesieveCalcTab/PrimalityTab classes,
+        # each used by its one sub-tab only -- see
         # primeatlas/primality/primesieve_calc_tab.py and primeatlas/primality/primality_tab.py's own
         # docstrings.
 
         # The Goldbach structural-window worker (Research -> Goldbach sub-tab), its
         # Visualize/decompose Toplevel state, and all their pagination fields
-        # live entirely inside ResearchGoldbachTab -- it's confirmed exclusive to
-        # that one sub-tab, unlike the shared search/totals workers below, which
-        # stay here -- see primeatlas/research/research_goldbach_tab.py's own docstring.
+        # live inside ResearchGoldbachTab, used by that one sub-tab only -- see
+        # primeatlas/research/research_goldbach_tab.py's own docstring.
 
         # The constellation-records-table scan worker (Constellations -> Records
-        # table sub-tab) lives entirely inside ConstellationsRecordsTab -- it's
-        # confirmed exclusive to that one sub-tab, unlike the shared search/totals
-        # workers below, which stay here -- see
+        # table sub-tab) lives inside ConstellationsRecordsTab, used by that one
+        # sub-tab only -- see
         # primeatlas/constellations/constellations_records_tab.py's own docstring.
 
         # "Generate missing fragment, then re-search" state (_pending_search_after_
@@ -329,8 +325,8 @@ class PortalBrowserApp(ThemeMixin, PrimesSectionMixin, ConstellationsSectionMixi
         ConstellationsTreeCoordinator's own on_startup_scan_done callback (see either
         module's own docstring) -- genuinely shared state (one _loading_startup_pending
         set, one _finish_loading_screen call) that neither coordinator should own or
-        reach into on the other's behalf, so it stays here rather than moving into
-        either extracted class. `name` is "primes" or "constellations"."""
+        reach into on the other's behalf, so it lives here rather than in either
+        coordinator class. `name` is "primes" or "constellations"."""
         pending = getattr(self, "_loading_startup_pending", None)
         if pending:
             pending.discard(name)

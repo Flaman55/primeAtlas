@@ -10,9 +10,8 @@ application logic (there) are deliberately split across the tkinter boundary.
 
 Two themes only, "light" and "dark" (default), picked from Settings > General (see
 general_section.py's _build_general_tab) -- same restart-required UX as the language
-switch (i18n.py), for the same reason: re-styling every already-built widget live
-would be a much larger, riskier change than re-applying colors once at the next
-startup.
+switch (i18n.py), for the same reason: colors are applied once at startup, and
+re-styling every already-built widget live is not attempted.
 
 tree_group_bg/tree_stat_bg: per-row highlight colors for a Treeview's own
 tag_configure() calls (NOT covered by ttk.Style() -- a tag's background overrides the

@@ -92,11 +92,11 @@ class PrimesSectionMixin:
         other constructor captures this method as a callable."""
         self._primes_tree_coord.reload()
     # --- Search worker: lives in primeatlas/core/totals_search_coordinator.py's
-    # TotalsSearchCoordinator alongside the totals worker (see this file's own
-    # __init__ / that module's docstring). self._on_const_search_result below is the
-    # one deliberate seam left here -- see TotalsSearchCoordinator's own docstring on
-    # its on_const_search_result constructor parameter for why that specific
-    # completion handler stays app-level. ------------------------------------
+    # TotalsSearchCoordinator alongside the totals worker (see app_window.py's
+    # __init__ / that module's docstring). self._on_const_search_result
+    # (constellations_section.py) is the one completion handler the coordinator
+    # hands back to the app -- see TotalsSearchCoordinator's own docstring on its
+    # on_const_search_result constructor parameter for why. ----------------------
 
     def _offer_generate_missing_prime_window(self, kind, base_exponent, number):
         """One-line delegate to primeatlas/generation/generation_offer_coordinator.py's

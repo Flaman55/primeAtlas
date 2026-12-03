@@ -2,8 +2,8 @@
 viz_const.py -- the ceilings of the Visualization tabs' number fields, read by the tabs
 (rings, sphere, tree/assembly) and by the renderer's argument checks, so the command line
 refuses what the forms refuse. Each ceiling guards against a typo, far above any value a
-picture gains from; the values are arbitrary unless noted. The limits the renderer already
-had stay in their modules (sphere_mode.SPHERE_MAX_RINGS, tree_mode.TREE_MAX_DEPTH,
+picture gains from; the values are arbitrary unless noted. Limits owned by one module
+stay there (sphere_mode.SPHERE_MAX_RINGS, tree_mode.TREE_MAX_DEPTH,
 tree_draw.MAX_STRIPES, playback.TEMPO_MS_MIN/MAX).
 """
 

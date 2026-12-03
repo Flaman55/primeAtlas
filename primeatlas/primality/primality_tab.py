@@ -1,10 +1,7 @@
 """
 primality_tab.py -- probabilistic primality testing + factorization sub-tab (Prime
-numbers -> Primality tests), extracted from primeatlas/app/ during the refactor
-branch's tab-by-tab split, the same pass that extracted the primesieve calculator
-sub-tab alongside it (primeatlas/primality/primesieve_calc_tab.py) -- these two were the last
-remaining un-extracted sub-tabs left inline in the app shell after every OTHER tab was
-already split out.
+numbers -> Primality tests), a sibling of the primesieve calculator sub-tab
+(primeatlas/primality/primesieve_calc_tab.py).
 
 Backend logic (primeatlas.primality.primality: run_all_tests/factorize_pure_python) lives in
 its own module; this file only holds the UI + worker-thread glue. Every job runs in a child

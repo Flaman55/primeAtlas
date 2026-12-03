@@ -169,14 +169,13 @@ def load_archive(portal_folder, upto, progress_callback=None, batch_files=64, fr
             batch_chunks = []
             for name, path in batch:
                 window_primes = prime_sieve_v1.read_prime_window(path)
-                # A hardcoded `dtype=np.int64` here overflows on a real
+                # `dtype=np.int64` would overflow on a real
                 # floor 25/27 window (~10**25-10**27 magnitude, see
                 # to_prime_array's own doc-comment) -- window files below
-                # the uint64 ceiling (the overwhelming majority of a
-                # archive) still get the exact same fast native array as
-                # before; only a window whose values actually exceed it
-                # pays the `object`-dtype cost, and only for that one
-                # window's own `chunks` entry --
+                # the uint64 ceiling (the overwhelming majority of an
+                # archive) get a fast native array; only a window whose
+                # values actually exceed it pays the `object`-dtype cost,
+                # and only for that one window's own `chunks` entry --
                 # np.concatenate below promotes the WHOLE result to `object`
                 # automatically if and only if at least one chunk needed it
                 # (see numpy's own dtype-promotion rules), so a from_n/upto
@@ -308,7 +307,7 @@ def load_archive_before(portal_folder, before_n, count, not_below=None):
         # `not_below`'s own hard-boundary check: once THIS floor's own
         # lower edge is already at or below it, there is nothing left
         # worth looking at past this floor -- see this function's own
-        # doc-comment for why walking further was the actual bug.
+        # doc-comment for why the walk stops here.
         floor_lo = 10 ** base_exponent if base_exponent > 0 else 0
         floor_is_last = not_below is not None and floor_lo <= not_below
 

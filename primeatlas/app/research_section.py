@@ -11,8 +11,8 @@ from primeatlas.generation.quick_number import _eval_quick_number
 
 
 class ResearchSectionMixin:
-    # --- Research tab: nested notebook, all five sub-tabs now have real logic ------
-    # (Goldbach, Squares, Polynomials, Gaps, pi(x) approximations) -------------------
+    # --- Research tab: nested notebook, six sub-tabs --------------------------------
+    # (Squares, Polynomials, Goldbach, Gaps, pi(x) approximations, Irreducibility) --
 
     def _build_research_section(self):
         """Same nested-notebook pattern as _build_primes_section() /
@@ -120,7 +120,7 @@ class ResearchSectionMixin:
         """Prime-generating polynomial explorer (Landau n^2+1, Euler n^2+n+41,
         custom formula), via primeatlas/research/research_polynomials_tab.py's
         ResearchPolynomialsTab -- same shape as _build_research_squares_tab()
-        above (data-source toggle + CSV export from day one, see that
+        above (data-source toggle + CSV export, see that
         module's own docstring), just with one f(n) formula per row instead
         of an a(n)/b(n) covering interval."""
         from primeatlas.research.research_polynomials_tab import ResearchPolynomialsTab
@@ -135,7 +135,7 @@ class ResearchSectionMixin:
     def _goldbach_offer_generate_missing_range(self, op, payload):
         """One-line delegate to GenerationOfferCoordinator -- see
         _offer_generate_missing_prime_window()'s own docstring and
-        primeatlas/generation/generation_offer_coordinator.py's module docstring. Still the
+        primeatlas/generation/generation_offer_coordinator.py's module docstring. The
         ONE piece of the Goldbach sub-tab's own logic injected from outside
         primeatlas/research/research_goldbach_tab.py's ResearchGoldbachTab --
         ResearchGoldbachTab receives this exact bound method as its own
@@ -148,7 +148,7 @@ class ResearchSectionMixin:
         """Prime gap explorer (raw gaps + a selectable Andrica/Firoozbakht/Cramer
         overlay), via primeatlas/research/research_gaps_tab.py's ResearchGapsTab -- same
         shape as _build_research_squares_tab()/_build_research_polynomials_tab()
-        above (data-source toggle + CSV export from day one), just with n
+        above (data-source toggle + CSV export), just with n
         indexing prime POSITION (p_n, p_(n+1) pairs) instead of a plain integer
         range, and no user-typed formula (the overlay is one of a fixed set, see
         gaps_window.py's own module docstring)."""
@@ -165,8 +165,8 @@ class ResearchSectionMixin:
         """pi(x) approximation accuracy explorer (li(x), R(x) against the real
         count), via primeatlas/research/research_pi_approx_tab.py's ResearchPiApproxTab --
         same shape as _build_research_squares_tab()/_build_research_polynomials_
-        tab()/_build_research_gaps_tab() above (data-source toggle + CSV export
-        from day one), just checkpointed over [x_from, x_to] by `step` instead of
+        tab()/_build_research_gaps_tab() above (data-source toggle + CSV export),
+        just checkpointed over [x_from, x_to] by `step` instead of
         a plain n_from/n_to loop, and with no conjecture verdict at all -- this is
         a pure measurement/accuracy comparison, see pi_approx_window.py's own
         module docstring."""

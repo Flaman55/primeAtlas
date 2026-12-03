@@ -3,10 +3,10 @@ build_installer.py -- builds installer/Output/PrimeAtlasSetup.exe, the OFFLINE W
 installer: the pinned CPython and MinGit runtimes are bundled inside the exe instead of being
 downloaded by it.
 
-Why offline: the first (downloader) build was quarantined by Windows Defender as
-Trojan:Win32/Bearfoos.B!ml -- an ML heuristic that keys on a new unsigned exe downloading
-files and running a hidden cmd.exe. Bundling removes both behaviors; at install time only
-the (signed) git.exe and python.exe touch the network, for `git clone` and `pip install`.
+Why offline: Windows Defender quarantines a new unsigned exe that downloads files and runs
+a hidden cmd.exe (ML heuristic Trojan:Win32/Bearfoos.B!ml). Bundling removes both
+behaviors; at install time only the (signed) git.exe and python.exe touch the network,
+for `git clone` and `pip install`.
 
 Steps:
   1. read the pinned versions/URLs/SHA-256 hashes from PrimeAtlasSetup.iss (#define lines --

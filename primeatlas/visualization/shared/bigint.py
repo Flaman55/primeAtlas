@@ -74,9 +74,8 @@ def parse_big_int(text):
     NEVER via `float(text)`, which would silently round a value like this at
     the 15-17th significant digit, exactly where a floor-25+ value's own
     precision matters. Raises ValueError (naming the rejected text, same
-    contract as `int()` itself) for anything else, so existing "invalid
-    field" handling around a bare `int()`/`.isdigit()` call needs no change
-    beyond swapping in this function."""
+    contract as `int()` itself) for anything else, so it fits any "invalid
+    field" handling written for a bare `int()` call."""
     s = text.strip().replace('_', '')
     if not s:
         raise ValueError(f"parse_big_int: empty value {text!r}")
@@ -145,7 +144,7 @@ def format_big(value, digit_threshold=15):
     ever passed to str() for the truncated mantissa. Below digit_threshold,
     `value` itself is already known to be small (<=15 digits by default,
     i.e. nowhere near the 4300-digit limit), so str() on the full value
-    there is exactly as safe as it always was."""
+    there is safe."""
     value = int(value)
     negative = value < 0
     magnitude = -value if negative else value

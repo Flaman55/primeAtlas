@@ -4,15 +4,11 @@ locating/reading HITS_*.bin files, grouping them for the tree UI, building the
 pzktupel.de-style records table + its full-detail export rows, rendering that table
 to PDF, and checking whether a searched number participates in any recorded hit.
 
-Split out of primeatlas/app/ alongside the Constellations tab's own UI split into
-primeatlas/constellations/constellations_hits_tab.py / constellations_calc_tab.py /
-constellations_records_tab.py -- these functions have no tkinter dependency and are
-exercisable without a display, same reasoning as primeatlas/core/storage.py's own split for
-the Prime numbers tab. Only find_constellation_participation is still called from
-primeatlas/app/ itself (the shared search worker's _search_job, off the GUI thread),
-so it and everything it depends on (list_constellation_hits/hit_file_path) are imported
-back at that file's top; the records-table builders/PDF renderer are used exclusively
-by primeatlas/constellations/constellations_records_tab.py.
+These functions have no tkinter dependency and are exercisable without a display, same
+reasoning as primeatlas/core/storage.py for the Prime numbers tab.
+find_constellation_participation is called from primeatlas/core/totals_search_coordinator.py
+(the shared search worker's _search_job, off the GUI thread); the records-table
+builders/PDF renderer are used by primeatlas/constellations/constellations_records_tab.py.
 """
 import bisect
 import csv
@@ -31,7 +27,7 @@ from ..core.i18n import Translator, DEFAULT_LANGUAGE
 
 def hit_file_path(portal_folder, base_exponent, k, variant_id):
     """Same layout as constellation_hits_v2_3.hit_file_path() -- not imported from there
-    directly (a browsing tool depending on the heavy analysis script felt backwards); this
+    directly (the browsing tool does not depend on the heavy analysis script); this
     is deliberately kept in sync with that function instead."""
     return os.path.join(
         portal_folder, f"10p{base_exponent}", "constellations", f"k{k}", f"variant{variant_id}",
@@ -141,16 +137,15 @@ def hit_pattern_is_paged(portal_folder, base_exponent, k, variant_id):
 def read_hit_pattern_page(portal_folder, base_exponent, k, variant_id, page_index):
     """Returns the decoded values for browsing page `page_index` (see
     hit_pattern_page_count() above for the page count to iterate up to) -- for an
-    unpaged pattern this is the WHOLE file (page_index must be 0, same one-shot
-    read_prime_window() cost this whole browsing path always had for a small/medium
-    pattern), for a paged one it's exactly that hit_paging page, bounded to
-    hit_paging.PAGE_SIZE entries regardless of the pattern's total_count. This is the
-    ONE place the records tab drill-down, its PDF/CSV export, and the Storage tab's own
-    preview loader should all read hit values through, instead of calling
-    prime_sieve_v1.read_prime_window() on hit_file_path() directly (which silently
-    breaks -- FileNotFoundError -- the instant a pattern is migrated to pages, and
-    which is exactly the unbounded full-file decode that made a dense k=2 floor freeze
-    the GUI thread or OOM-crash a background worker in the first place)."""
+    unpaged pattern this is the WHOLE file (page_index must be 0, the same one-shot
+    read_prime_window() cost as for any small/medium pattern), for a paged one it's
+    exactly that hit_paging page, bounded to hit_paging.PAGE_SIZE entries regardless
+    of the pattern's total_count. This is the ONE place the records tab drill-down, its
+    PDF/CSV export, and the Storage tab's own preview loader should all read hit values
+    through, instead of calling prime_sieve_v1.read_prime_window() on hit_file_path()
+    directly (which breaks -- FileNotFoundError -- once a pattern is migrated to pages,
+    and on a dense k=2 floor is an unbounded full-file decode that freezes the GUI
+    thread or OOM-crashes a background worker)."""
     path = hit_file_path(portal_folder, base_exponent, k, variant_id)
     if os.path.exists(path):
         if page_index != 0:
