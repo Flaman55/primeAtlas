@@ -51,3 +51,13 @@ ASSEMBLY_DEPTH_MAX = 30
 ASSEMBLY_LANE_DOTS_MAX = 10 ** 6
 ASSEMBLY_DETAIL_CELLS_MAX = 10 ** 6
 ASSEMBLY_MAX_LANES_MAX = 10 ** 8
+
+# Video export: clip length in seconds and frames per second. 600 s keeps a 1080p clip
+# within what social platforms take; 60 fps is the most a 60 Hz screen shows.
+VIDEO_SECONDS_MIN = 1
+VIDEO_SECONDS_MAX = 600
+VIDEO_SECONDS_DEFAULT = 30
+VIDEO_FPS_MIN = 1
+VIDEO_FPS_MAX = 60
+VIDEO_FPS_DEFAULT = 30
+VIDEO_SIZES = {"1920x1080": (1920, 1080), "1080x1080": (1080, 1080)}

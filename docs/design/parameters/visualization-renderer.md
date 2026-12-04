@@ -27,6 +27,13 @@ The command line of `primeatlas/visualization/shared/renderer.py` (Rings, Tree, 
 | `--tempo-ms` | `120` | integer | `renderer_cli.py` | playback speed in ms/tick, 30..2000 (Space starts/stops playback, ]/[ adjust it live within that range) |
 | `--viz-mode` | `rings` | one of rings, line, tree, assembly, sphere, sphere_fibers | `renderer_cli.py` | rings (default): one ring per active small prime, phase = n%%p. line: a fixed row of real primes from --load-range, with an optional --pattern-offsets or --pattern-seed-k/--pattern-seed-start k-tuple pattern slid along it by N. tree: the prime tree on the real n axis (use with --source none). assembly: the wheel assembled level by level, q copies of the period minus the multiples of q (use with --source none). sphere: the first K primes as rings on a sphere through one node, N's divisors meet at it (use with --source none; --portal-folder gives primality and the prime jumps) |
 | `--pipe-stdin-commands` | off | flag | `renderer_cli.py` | read RESUME commands from stdin and, instead of exiting on window-close, hide the window and idle until one arrives (used by rings_tab.py for live pause/resume; harmless but pointless when running this file directly from a terminal) |
+| `--export-video` | none | text | `renderer_cli.py` | export to a video file instead of opening the window |
+| `--video-format` | none | one of mp4, webm | `renderer_cli.py` | mp4 (H.264 + AAC, default) or webm (VP9 + Opus) |
+| `--video-size` | none | one of 1920x1080, 1080x1080 | `renderer_cli.py` | frame size, default 1920x1080 |
+| `--video-fps` | none | integer | `renderer_cli.py` | frames per second, 1..60, default 30 |
+| `--video-seconds` | none | number | `renderer_cli.py` | clip length, 1..600, default 30 (not with --video-end-n) |
+| `--video-end-n` | none | big integer (digits, a*10**b, a*10^b, aEb) | `renderer_cli.py` | end the clip where N reaches this value (not for assembly) |
+| `--video-quality` | none | integer | `renderer_cli.py` | the codec's CRF, 0..51, lower is better; default 18 for mp4, 31 for webm |
 | `--windows` | `` | text | `renderer_cli.py` | comma-separated window families to highlight: bertrand,legendre,generalLaw |
 | `--general-law-theta` | `0.5` | number | `renderer_cli.py` | (no help text) |
 | `--general-law-mode` | `sliding` | one of stepped, sliding, bertrand, legendre | `renderer_cli.py` | (no help text) |

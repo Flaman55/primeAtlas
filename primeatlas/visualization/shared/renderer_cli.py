@@ -12,6 +12,7 @@ from primeatlas.visualization.shared.mode import require_range
 from primeatlas.visualization.shared.playback import TEMPO_MS_MAX, TEMPO_MS_MIN, _TEMPO_MS_DEFAULT
 from primeatlas.visualization.shared.hud_text import _HUD_FONT_SIZE_DEFAULT
 from primeatlas.visualization.mode_registry import MODES
+from primeatlas.visualization.shared import video_export
 
 
 def build_parser(description=None):
@@ -130,6 +131,7 @@ def build_parser(description=None):
                               "until one arrives (used by rings_tab.py for live "
                               "pause/resume; harmless but pointless when running "
                               "this file directly from a terminal)")
+    video_export.add_arguments(parser)
     for mode_cls in MODES.values():
         mode_cls.add_arguments(parser)
     return parser
@@ -191,4 +193,5 @@ def parse_args(description, argv=None):
         require_range(parser, flag, value, low, high)
     for mode_cls in MODES.values():
         mode_cls.validate_arguments(parser, args)
+    video_export.validate_arguments(parser, args)
     return args
