@@ -15,6 +15,8 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from tkinter.scrolledtext import ScrolledText
 
+import startup_dependency_check
+
 from ..generation.generation_console import GenerationConsole
 from . import app_update
 from .env_versions_view import format_report
@@ -183,20 +185,22 @@ class UpdatesSection:
         self._install_library("sympy")
 
     def _on_install_ffmpeg(self):
-        self._install_library(video_encoder.IMAGEIO_FFMPEG_REQUIREMENT)
+        self._install_library("imageio-ffmpeg")
 
-    def _install_library(self, requirement):
-        """pip-installs `requirement` into the app's Python; one install at a time, so
-        every Install button is disabled until it ends."""
+    def _install_library(self, name):
+        """pip-installs requirements.txt's spec for `name` (its pinned version, if any) into
+        the app's Python; one install at a time, so every Install button is disabled until
+        it ends."""
         if self._libs_install_running:
             return
+        requirement = startup_dependency_check.requirement_spec(name)
         argv = self.wsl["build_pip_install_argv"](requirement)
         q = queue.Queue()
         runner = self.wsl["LocalLoggedRunner"](argv, q)
         self._libs_runner = runner
         self._libs_queue = q
         self._libs_install_running = True
-        self._libs_package = requirement
+        self._libs_package = name
         self.install_sympy_btn.configure(state="disabled")
         self.install_ffmpeg_btn.configure(state="disabled")
         self._libs_log(self.T("settings.libs_install_starting", package=requirement) + "\n")

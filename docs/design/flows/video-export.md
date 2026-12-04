@@ -48,4 +48,4 @@ Entry points: the Video export section of the Rings, Tree and Sphere sub-tabs
 
 ## Known gaps
 
-- The Windows installer does not bundle imageio-ffmpeg; it is installed from Settings > Updates.
+- None known.

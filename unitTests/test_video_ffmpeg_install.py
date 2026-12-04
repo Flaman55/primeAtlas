@@ -6,8 +6,8 @@ Criteria (video export, D1):
   B. The Optional libraries frame shows ffmpeg's state: found on PATH (with the path),
      installed through imageio-ffmpeg, or missing; Install is enabled only when missing.
      Check status re-reads it.
-  C. Install runs `pip install imageio-ffmpeg==<pinned>` in the app's own Python, logs
-     to the libraries console and is disabled while it runs; a second click does
+  C. Install runs `pip install` with requirements.txt's (pinned) imageio-ffmpeg line in
+     the app's own Python, logs to the libraries console and is disabled while it runs; a second click does
      nothing; sympy's Install is disabled meanwhile too (one install at a time). A
      finished install re-reads the state; a failed one logs its exit code.
   D. The missing-ffmpeg export error names Settings > Updates; every key exists in both
@@ -27,6 +27,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "prime_sieve"), str(ROOT / "unitTests")]
 
 from primeatlas.visualization.shared import video_encoder as ve  # noqa: E402
+import startup_dependency_check as sdc  # noqa: E402
+
+FFMPEG_SPEC = sdc.requirement_spec("imageio-ffmpeg")
 
 KEYS = ("settings.libs_ffmpeg_path", "settings.libs_ffmpeg_package",
         "settings.libs_ffmpeg_missing", "settings.libs_install_ffmpeg_button")
@@ -49,7 +52,7 @@ class Source(unittest.TestCase):
             self.assertIsNone(ve.find_ffmpeg())
 
     def test_pinned(self):
-        self.assertRegex(ve.IMAGEIO_FFMPEG_REQUIREMENT, r"^imageio-ffmpeg==\d+\.\d+\.\d+$")
+        self.assertRegex(FFMPEG_SPEC, r"^imageio-ffmpeg==\d+\.\d+\.\d+$")
 
 
 class FakeRunner:
@@ -130,7 +133,7 @@ class Settings(unittest.TestCase):
         self.assertEqual(len(FakeRunner.instances), 1, "a second click does nothing")
         cmd = FakeRunner.instances[0].cmd
         self.assertEqual(cmd[:3], [sys.executable, "-m", "pip"])
-        self.assertEqual(cmd[-1], ve.IMAGEIO_FFMPEG_REQUIREMENT)
+        self.assertEqual(cmd[-1], FFMPEG_SPEC, "the pin read from requirements.txt")
         self.assertEqual(str(self.tab.install_ffmpeg_btn.cget("state")), "disabled")
         self.assertEqual(str(self.tab.install_sympy_btn.cget("state")), "disabled",
                          "one install at a time")
@@ -150,6 +153,14 @@ class Settings(unittest.TestCase):
         self.assertIn(self.T("settings.libs_install_failed", code=1),
                       self.tab.libs_console.get_text())
         self.assertEqual(self._state()[1], "normal", "still missing: Install again")
+
+    def test_sympy_install(self):
+        self.tab._on_check_libs_status()
+        self.tab.install_sympy_btn.invoke()
+        self.assertEqual(FakeRunner.instances[0].cmd[-1], sdc.requirement_spec("sympy"))
+        FakeRunner.instances[0].finish(0)
+        self._drain()
+        self.assertEqual(len(self.infos), 1, "the restart note follows a sympy install")
 
     def test_sympy_install_blocks_ffmpeg(self):
         self.tab._on_check_libs_status()

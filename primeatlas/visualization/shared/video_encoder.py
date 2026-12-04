@@ -2,9 +2,8 @@
 video_encoder.py -- writes a video export's frames and sound into an MP4 or WebM file
 through ffmpeg.
 
-ffmpeg is the one on PATH, else the binary of the imageio-ffmpeg package (installed on
-demand from Settings > Updates, pinned to IMAGEIO_FFMPEG_REQUIREMENT so every install
-encodes with the same ffmpeg build). VideoWriter pipes raw RGB frames (bottom row first, as
+ffmpeg is the one on PATH, else the binary of the imageio-ffmpeg package (listed in
+requirements.txt, installed with the app or from Settings > Updates). VideoWriter pipes raw RGB frames (bottom row first, as
 OpenGL reads them) into an ffmpeg process that encodes the picture into a temporary
 file next to the target; finish() then adds the sound track (a WAV, see video_audio.py)
 in a second ffmpeg pass that copies the picture, and only a finished file replaces the
@@ -24,7 +23,6 @@ FORMATS = ("mp4", "webm")
 DEFAULT_QUALITY = {"mp4": 18, "webm": 31}
 QUALITY_RANGE = (0, 51)    # libx264's CRF range; VP9's is 0..63, so it fits both
 _STDERR_TAIL_LINES = 12
-IMAGEIO_FFMPEG_REQUIREMENT = "imageio-ffmpeg==0.8.2"
 
 
 class VideoExportError(Exception):

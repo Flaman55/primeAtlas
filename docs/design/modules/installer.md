@@ -3,6 +3,8 @@
 `installer/` builds `PrimeAtlasSetup.exe`: an offline Inno Setup installer bundling pinned CPython and
 MinGit, which clones this repository into `{app}\app` and installs `requirements.txt`.
 `startup_dependency_check.py` checks those packages before the app's first `primeatlas` import.
+`requirements.txt` lists every package Atlas uses (numpy, moderngl, glfw, Pillow, sounddevice,
+sympy, imageio-ffmpeg); a version written there (imageio-ffmpeg's pin) is what every install gets.
 
 ## Files
 
@@ -19,7 +21,9 @@ MinGit, which clones this repository into `{app}\app` and installs `requirements
 |---|---|
 | pinned versions in the `.iss`; the release heading of `CHANGELOG.md` | installer exe; shortcuts running `pythonw.exe prime_atlas_v2.py` |
 
-The startup check imports nothing from `primeatlas`; only numpy blocks startup.
+The startup check imports nothing from `primeatlas`; only numpy blocks startup. A package counts
+as present in any version; a missing one is installed as `requirements.txt` writes it, all in one
+`pip install`.
 
 ## Parameters and texts
 

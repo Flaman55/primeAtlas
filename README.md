@@ -298,10 +298,13 @@ comparisons with primesieve and PARI/GP are in `BENCHMARK.md`.
     benchmark_log.csv alone (floors stay), for a fresh benchmark history. Two further sections cover moving real data (not just a
     manifest) between locations -- see "Full-data backup" and "Integrating an
     external storage" below.
-  - **Updates** -- an optional-library installer (currently `sympy`, used by the
-    Primality tests sub-tab's factorization when present) that runs natively on
-    Windows via `pip`, not through WSL -- checks whether it is already importable and
-    installs it on request, with the install's own live output shown in place. Two
+  - **Updates** -- a library installer for `sympy` (used by the Primality tests
+    sub-tab's factorization when present) and `imageio-ffmpeg` (the video export's
+    ffmpeg) that runs natively on Windows via `pip`, not through WSL -- checks whether
+    each is already importable and installs it on request, as `requirements.txt` writes
+    it, with the install's own live output shown in place. Both are in
+    `requirements.txt`, so the installer and the startup check already install them;
+    these buttons are the way back after a declined or failed install. Two
     further optional-component sections follow the same on-demand-install idea over
     WSL instead of `pip`: **primecount** (status check + install button + live log,
     see "The primecount data source" above) and **CUDASieve** (see "The cudasieve
@@ -1287,8 +1290,8 @@ While it runs the status reads e.g. "Exporting video: 37% (frame 333/900)" and E
 reads Cancel. The file is written under a temporary name and replaces the target only
 when finished; Cancel, an error or closing Atlas (the close guard asks first) leaves an
 existing file as it was. The end shows the Saved dialog (OK, Open), or the error with
-ffmpeg's last lines. ffmpeg is the one on PATH, else imageio-ffmpeg's, installed on demand
-from Settings > Updates. The section's fields are remembered per tab.
+ffmpeg's last lines. ffmpeg is the one on PATH, else imageio-ffmpeg's (in `requirements.txt`,
+so the installer and the startup check install it; also Settings > Updates). The section's fields are remembered per tab.
 
 ## Architecture
 
@@ -2240,7 +2243,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               stdout, CANCEL (or a closed stdin) stops it
                               (unitTests/test_video_export.py)
     video_encoder.py               VideoWriter: raw RGB frames piped into ffmpeg (PATH,
-                              else imageio-ffmpeg, pinned IMAGEIO_FFMPEG_REQUIREMENT),
+                              else imageio-ffmpeg, pinned in requirements.txt),
                               MP4 (H.264, AAC) or WebM (VP9, Opus), CRF quality; a
                               temporary file replaces the target only when finished
                               (unitTests/test_video_encoder.py)
@@ -3192,13 +3195,15 @@ constellation/
 startup_dependency_check.py  pre-import check of requirements.txt's native-Windows
                               packages, run by prime_atlas_v2.py BEFORE its first `from
                               primeatlas` import (primeatlas/__init__.py itself needs numpy); offers
-                              a live-logged `pip install` of whatever is missing.
-                              Only numpy blocks startup; moderngl/glfw (visualizations)
-                              and Pillow (their HUD/label text) don't.
+                              a live-logged `pip install` of whatever is missing, as
+                              requirements.txt writes it (pins kept).
+                              Only numpy blocks startup; the rest (visualizations, their
+                              text, sound, sympy, imageio-ffmpeg) doesn't.
                               Imports nothing from primeatlas -- reads locale strings
                               and the saved language straight from the JSON files
-requirements.txt             numpy, moderngl, glfw, Pillow -- read by the startup check and the
-                              Windows installer
+requirements.txt             numpy, moderngl, glfw, Pillow, sounddevice, sympy,
+                              imageio-ffmpeg (pinned) -- read by the startup check, the
+                              Windows installer and Settings > Updates
 Run_PrimeAtlas.bat           launches the GUI, visible console (errors surfaced directly)
 Run_PrimeAtlas_Hidden.vbs    launches the GUI with no console window
 installer/                   Windows installer (PrimeAtlasSetup.exe, see "Installing on
@@ -3297,13 +3302,11 @@ tab does not have to re-read every file's header on every visit.
 GUI:
 - Windows
 - Python 3 with the standard library (`tkinter` included)
-- Optional: `sympy`, for faster factorization in the Primality tests sub-tab. Not
-  required -- without it, factorization falls back to a pure-Python trial-division +
-  Pollard's rho implementation. Installable from inside the app itself (Settings tab's
-  optional-library installer, runs `pip install sympy` natively on Windows, no
-  WSL involved).
 - `numpy` (required to start at all), plus `moderngl` and `glfw` for Ring visualization,
-  `Pillow` for its text and `sounddevice` for the Rings sound -- all listed in `requirements.txt`. On launch the app checks for them and offers to
+  `Pillow` for its text, `sounddevice` for the Rings sound, `sympy` for faster
+  factorization in the Primality tests sub-tab (without it a pure-Python trial-division +
+  Pollard's rho runs instead) and `imageio-ffmpeg` (pinned) for the video export's ffmpeg
+  -- all listed in `requirements.txt`. On launch the app checks for them and offers to
   `pip install` whatever is missing (see `startup_dependency_check.py`), so a fresh Python
   needs no manual setup beyond an internet connection.
 - For Ring visualization: `numpy`, `moderngl`, and `glfw`, installed into the same native

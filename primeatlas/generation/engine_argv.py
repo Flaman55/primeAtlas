@@ -410,7 +410,7 @@ def build_pip_install_argv(package, upgrade=False):
     its packages in its own site-packages -- same reasoning as
     startup_dependency_check.build_pip_argv(). Used by the Settings tab's
     optional-library installer: sympy (see primeatlas/primality/primality.py's
-    try_import_sympy()) and imageio-ffmpeg (video_encoder.IMAGEIO_FFMPEG_REQUIREMENT)."""
+    try_import_sympy()) and imageio-ffmpeg, as requirements.txt writes them."""
     # --no-warn-script-location: pip's "is the Scripts folder on PATH?" warning calls
     # Path.resolve() on every PATH entry, and a PATH entry that is a redirection
     # (reparse) point can make Windows raise WinError 448 and pip abort the install.

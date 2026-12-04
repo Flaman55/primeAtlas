@@ -20,6 +20,7 @@ Usage:
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -86,9 +87,49 @@ def section_a():
     for name in sdc.REQUIRED_FOR_STARTUP:
         check(name in reqs, f"every startup-blocking package ({name}) is in requirements.txt")
 
+    # Every package Atlas uses is listed, so the installer and the startup check install it;
+    # imageio-ffmpeg's pin is written in requirements.txt and nowhere else.
+    specs = sdc.parse_requirement_specs(
+        "# comment\n"
+        "numpy\n"
+        "imageio-ffmpeg==0.8.2  # pinned\n"
+        "glfw ; sys_platform == 'win32'\n"
+        "-r other.txt\n"
+        "  moderngl[extra]>=5.8\n"
+    )
+    check(specs == ["numpy", "imageio-ffmpeg==0.8.2", "glfw", "moderngl[extra]>=5.8"],
+          f"parse_requirement_specs keeps the version, drops comments/markers/options (got {specs!r})")
+    for name in ("sympy", "imageio-ffmpeg"):
+        check(name in reqs, f"requirements.txt lists {name}")
+        check(name in sdc.DEFAULT_REQUIREMENTS, f"the fallback list carries {name}, unpinned")
+        check(sdc.is_blocking([name]) is False, f"a missing {name} does not block startup")
+    ffmpeg_spec = sdc.requirement_spec("imageio-ffmpeg", req_path)
+    check(re.fullmatch(r"imageio-ffmpeg==\d+\.\d+\.\d+", ffmpeg_spec) is not None,
+          f"requirements.txt pins imageio-ffmpeg (got {ffmpeg_spec!r})")
+    check(sdc.requirement_spec("sympy", req_path) == "sympy", "sympy is listed without a pin")
+    check(sdc.requirement_spec("numpy", req_path) == "numpy", "numpy is listed without a pin")
+    pinned_elsewhere = []
+    for folder, _dirs, files in os.walk(_REPO_ROOT):
+        if os.sep + "." in folder or "Claude outputs" in folder or folder == _SCRIPT_DIR:
+            continue
+        for fname in files:
+            if fname.endswith((".py", ".iss", ".json")):
+                with open(os.path.join(folder, fname), encoding="utf-8", errors="ignore") as f:
+                    if "imageio-ffmpeg==" in f.read():
+                        pinned_elsewhere.append(fname)
+    check(pinned_elsewhere == [], f"the imageio-ffmpeg pin is written only in requirements.txt "
+                                  f"(also in {pinned_elsewhere})")
+    check(sdc.import_name_for("imageio-ffmpeg") == "imageio_ffmpeg",
+          "imageio-ffmpeg imports as imageio_ffmpeg")
+    any_version = lambda name: object() if name == "imageio_ffmpeg" else None
+    check(sdc.find_missing(["imageio-ffmpeg==0.8.2"], find_spec=any_version) == [],
+          "an installed imageio-ffmpeg of any version is not reported missing")
+
     missing_path = os.path.join(tempfile.gettempdir(), "definitely_missing_requirements.txt")
     check(sdc.load_requirements(missing_path) == list(sdc.DEFAULT_REQUIREMENTS),
           "load_requirements falls back to DEFAULT_REQUIREMENTS when the file is missing")
+    check(sdc.requirement_spec("imageio-ffmpeg", missing_path) == "imageio-ffmpeg",
+          "without requirements.txt the spec is the bare, unpinned name")
 
     present = {"numpy", "some_pkg"}
     fake_find_spec = lambda name: object() if name in present else None
@@ -150,6 +191,12 @@ def section_a():
             data = json.load(f)
         for key in sdc.FALLBACK_STRINGS:
             check(key in data, f"strings_{lang}.json defines {key}")
+    en = sdc.load_strings("en", locales_dir=locales_dir)
+    pl_text = sdc.load_strings("pl", locales_dir=locales_dir)["depcheck.ask_optional"]
+    for text, word in ((sdc.FALLBACK_STRINGS["depcheck.ask_optional"], "video export"),
+                       (en["depcheck.ask_optional"], "video export"),
+                       (pl_text, "eksport wideo")):
+        check(word in text, f"the non-blocking question names the video export ({word!r})")
     pl = sdc.load_strings("pl", locales_dir=locales_dir)
     check(pl["depcheck.title"] != sdc.FALLBACK_STRINGS["depcheck.title"],
           "load_strings('pl') actually returns the Polish text")
@@ -249,6 +296,40 @@ def section_b():
     check(r.run() is False,
           "pip reports success but numpy is still not importable => app does not start")
     check(r.kinds()[-1] == "error", "... with an error instead of a later ImportError crash")
+
+    # Pinned requirements stay pinned when the startup check installs them.
+    full = ("numpy", "moderngl", "glfw", "sympy", "imageio-ffmpeg==0.8.2")
+    r = Recorder(ask_answer=True, install_rc=0, installed_effect={"sympy", "imageio_ffmpeg"})
+    r.present = {"numpy", "moderngl", "glfw"}
+    check(r.run(full) is True, "sympy + imageio-ffmpeg missing, installed => app starts")
+    check(r.calls[0][1:] == (("sympy", "imageio-ffmpeg"), False),
+          f"one non-blocking question naming both packages (got {r.calls[0][1:]!r})")
+    check(r.calls[1][1][-2:] == ("sympy", "imageio-ffmpeg==0.8.2"),
+          f"one pip call, the pin kept as written (got {r.calls[1][1]!r})")
+
+    r = Recorder(ask_answer=False)
+    r.present = {"numpy", "moderngl", "glfw"}
+    check(r.run(full) is True and r.kinds() == ["ask"],
+          "declining imageio-ffmpeg/sympy still starts the app, nothing installed")
+
+    r = Recorder(ask_answer=True, install_rc=1)
+    r.present = {"numpy", "moderngl", "glfw", "sympy"}
+    check(r.run(full) is True and r.kinds()[-1] == "error",
+          "a failed imageio-ffmpeg install is reported and the app still starts")
+
+    r = Recorder(ask_answer=True, install_rc=0,
+                 installed_effect={"numpy", "imageio_ffmpeg"})
+    r.present = {"moderngl", "glfw", "sympy"}
+    check(r.run(full) is True, "numpy + imageio-ffmpeg missing, installed => app starts")
+    check(r.calls[0][1:] == (("numpy", "imageio-ffmpeg"), True),
+          "numpy among the missing makes the one question blocking")
+    check(r.calls[1][1][-2:] == ("numpy", "imageio-ffmpeg==0.8.2"),
+          "numpy and the pinned imageio-ffmpeg go in one pip call")
+
+    r = Recorder()
+    r.present = {"numpy", "moderngl", "glfw", "sympy", "imageio_ffmpeg"}
+    check(r.run(full) is True and r.calls == [],
+          "everything present (any version) => no question at all")
 
 
 # ============================================================================================
