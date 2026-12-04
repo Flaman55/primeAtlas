@@ -40,7 +40,8 @@ library and not a server: one user, one machine, one storage folder at a time.
 - The GUI never imports an engine: it builds argv (`primeatlas/generation/engine_argv.py`), launches it
   through `wsl.exe` with the storage path and engine knobs as environment variables
   (`wsl_command.py`), and follows the run through its log file ([flows/generation-run.md](flows/generation-run.md)).
-- The visualizations run as a native Windows subprocess per sub-tab ([flows/visualization.md](flows/visualization.md)).
+- The visualizations run as a native Windows subprocess per sub-tab ([flows/visualization.md](flows/visualization.md));
+  a video export runs the same launch in a process of its own with no window ([flows/video-export.md](flows/video-export.md)).
 - Self-update talks to the GitHub API or `git fetch` on the app's own checkout (`primeatlas/settings/app_update.py`).
 
 ## Modules

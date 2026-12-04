@@ -77,7 +77,7 @@ used as it was written.
 
 | Data | Where | Owner module | Format | Validity |
 |---|---|---|---|---|
-| App settings | `primeatlas/core/locales/app_settings.json` (gitignored) | `primeatlas/core/app_settings.py` | JSON: storage path, theme, font scale, viz parameters, update and setup flags | a legacy `.portal_app_settings.json` next to the app is migrated once |
+| App settings | `primeatlas/core/locales/app_settings.json` (gitignored) | `primeatlas/core/app_settings.py` | JSON: storage path, theme, font scale, viz parameters, video export fields per tab, update and setup flags | a legacy `.portal_app_settings.json` next to the app is migrated once |
 | Language | `primeatlas/core/locales/language_settings.json` | `primeatlas/core/i18n.py` | JSON | read before the window exists |
 | Remembered form fields | `primeatlas/core/locales/ui_state.json` (gitignored) | `primeatlas/core/ui_state.py` | flat JSON `{key: value}`, keys `quick.*`, `generation.<section>.<field>`, `research.*`, `constellations.*`, `primality.*`, `primesieve_calc.*`, `benchmark.*`; translated drop-downs stored by id | a missing, corrupt or wrong-typed value leaves the field's default; written 500 ms after a change and on close |
 

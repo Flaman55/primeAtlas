@@ -1261,6 +1261,35 @@ the node -- with the same phases, plus fibers between orbit points (`--sphere-fi
   lineage also its three shares); a click outside the sphere clears the focus, as do N
   dropping below the focused prime and R.
 
+## Video export
+
+The Rings, Tree and Sphere sub-tabs each have a Video export section that renders the
+visualization the form describes into an MP4 (H.264 + AAC) or WebM (VP9 + Opus) file,
+without opening its window. Fields: the length in seconds (1-600) or an end N (the clip
+ends on the frame where N reaches it; not in the assembly), the size (1920x1080 or
+1080x1080), frames per second (1-60), the format, the quality (the codec's CRF, lower is
+better; 18 for MP4 and 31 for WebM are arbitrary defaults) and, in Rings, the sound. A
+field without a usable value is refused with its name.
+
+Export asks where to save, in the storage folder under a suggested name such as
+`rings_n2_30s_1080p_30fps.mp4`, and runs `renderer.py` with the tab's own launch arguments
+plus `--export-video FILE` and the video flags as a process of its own, apart from the
+tab's window. The view is fitted to the video size (as a middle click), playback starts at
+frame 0, and frame k shows the state at k / fps: playback ticks fall on the tempo grid, a
+frame catches up every tick due by then and waits for background loads, so the same
+settings give the same frames and the same sound. The HUD keeps its lines without the
+Running/Stopped status. With sound on, each tick's tones (the same instruments, 8 voices)
+are recorded at their frame and mixed into the track; nothing is played. A playback that
+stops earlier (the loaded ceiling, the end of the assembly) ends the clip there ("ended
+early at N=...").
+
+While it runs the status reads e.g. "Exporting video: 37% (frame 333/900)" and Export
+reads Cancel. The file is written under a temporary name and replaces the target only
+when finished; Cancel, an error or closing Atlas (the close guard asks first) leaves an
+existing file as it was. The end shows the Saved dialog (OK, Open), or the error with
+ffmpeg's last lines. ffmpeg is the one on PATH, else imageio-ffmpeg's, installed on demand
+from Settings > Updates. The section's fields are remembered per tab.
+
 ## Architecture
 
 How the parts work together, what they keep and the parameters by area: `docs/design/overview.md`;
@@ -1576,7 +1605,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               OUTSIDE the portal folder itself (see that module's
                               docstring for why), plus the per-install UI preferences
                               (language, theme, per-theme brightness, font size,
-                              scroll-area width, update checks)
+                              scroll-area width, update checks), and the visualization
+                              tabs' last fields and Video export fields
   ui_state.py                   UiStateStore + remember(): every remembered form field
                               (Quick-gen, Generation forms, Research, Constellations,
                               Primality, primesieve calculator, Benchmark) in one
@@ -1882,8 +1912,9 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   run_output.py                 regexes for the engines' progress lines and the short
                               ETA duration format
   close_guard.py                closing the main window while a Generation-tab job
-                              runs: Yes/No dialog (default No) with each job's stage,
-                              on Yes the save-point stop of every job, a Stopping
+                              or a video export runs: Yes/No dialog (default No) with
+                              each job's stage and each export, on Yes every export
+                              cancelled and the save-point stop of every job, a Stopping
                               window with live stages and Close now, each stopped
                               job's console saved to .generation_logs/closed_*.log,
                               then the app closes (docs/design/flows/close-guard.md;
@@ -2072,8 +2103,11 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               mode's draw data, HUD texture) and frame step with no
                               window -- step(now) extends the buffer, ticks playback,
                               rebuilds on a change of N; draw(size) draws into the bound
-                              framebuffer; replaced GPU objects are released; no GLFW
-                              (unitTests/test_scene.py)
+                              framebuffer; replaced GPU objects are released; no GLFW.
+                              With frame_interval (a video) ticks fall on the tempo
+                              grid, a frame catches up every tick due by then, waits for
+                              background loads, and the HUD drops the Running/Stopped
+                              status (unitTests/test_scene.py)
     renderer_input.py            the window's keys by name (no GLFW): handle_key() turns
                               a key and press/repeat/release into session actions
                               (unitTests/test_renderer_input.py)
@@ -2142,8 +2176,10 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               pause/resume over stdin, Reset, the Start/Resume "reopen
                               where playback left off" N, the ScrollablePage, and
                               the empty-storage "generate a range first?" dialog
-                              (_ask_generate_range/_offer_storage_fill, parse_generate_range);
-                              a sub-tab supplies its own form, argv and LOCALE_PREFIX
+                              (_ask_generate_range/_offer_storage_fill, parse_generate_range)
+                              and the Video export section (_build_video_section);
+                              a sub-tab supplies its own form, argv (_video_launch for
+                              the export) and LOCALE_PREFIX
     gl_setup.py                   create_window() (the GLFW window and its context) and
                               setup_gl_resources(ctx, args) -> GLResources: every
                               shader program and fixed VAO/VBO on any moderngl context,
@@ -2194,7 +2230,31 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               backing live pause/resume
     audio.py                       standalone tone-synthesis engine (sine/triangle/square/
                               sawtooth/bell/choir/mute) for the three independently
-                              assignable audio channels (low/prime/lcm)
+                              assignable audio channels (low/prime/lcm); tick_tones()
+                              is one tick's tones, shared by the live and recorded sound
+    video_export.py                renderer.py --export-video FILE: the video flags and
+                              their checks, and the export loop -- the launch's session
+                              fitted to the video size, a video Scene drawn frame by
+                              frame into an offscreen framebuffer of a standalone GL
+                              context, VIDEO_PROGRESS/DONE/ERROR/CANCELLED lines on
+                              stdout, CANCEL (or a closed stdin) stops it
+                              (unitTests/test_video_export.py)
+    video_encoder.py               VideoWriter: raw RGB frames piped into ffmpeg (PATH,
+                              else imageio-ffmpeg, pinned IMAGEIO_FFMPEG_REQUIREMENT),
+                              MP4 (H.264, AAC) or WebM (VP9, Opus), CRF quality; a
+                              temporary file replaces the target only when finished
+                              (unitTests/test_video_encoder.py)
+    video_audio.py                 RecordedAudio: the live sound's calls recorded per video
+                              frame and mixed into a WAV of exactly the clip's length
+                              (unitTests/test_video_audio.py)
+    video_export_form.py           the Video export fields read into an Export (no Tk):
+                              refusals, suggested file name, renderer flags, protocol
+                              lines (unitTests/test_video_export_form.py)
+    video_export_section.py        VideoExportSection: the Video export section of the
+                              Rings, Tree and Sphere tabs -- fields, save dialog, the
+                              export process, progress, Cancel, Saved dialog
+                              (unitTests/test_video_export_section.py,
+                              unitTests/test_video_export_tabs.py)
     window_mode.py                 FullscreenToggle -- GLFW fullscreen toggle that preserves
                               windowed geometry/GL context across F11 and releases
                               exclusive monitor ownership before a paused window is hidden;
@@ -2629,13 +2689,15 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               Pseudosquares Prime Sieve -- status, Install / Rebuild
                               (build tools as root, then the pinned build, live log),
                               GitHub link (unitTests/test_pseudosquares_settings.py)
-  updates_section.py            UpdatesSection mixin: the optional-library (sympy),
+  updates_section.py            UpdatesSection mixin: the optional-library (sympy,
+                              imageio-ffmpeg for the video export),
                               primecount and CUDASieve installers, GitHub attribution
                               buttons for every third-party library this app calls
                               into (sympy, primecount, primesieve, CUDASieve), the
                               WSL environment re-check with its "Component versions"
                               button (prime_sieve/env_versions.py over WSL), and the
                               self-update section
+                              (unitTests/test_video_ffmpeg_install.py)
   env_versions_view.py          renders env_versions.py's report into the component
                               versions text and its duplicate-copy / engines-load-
                               another-copy warning -- pure, no tkinter

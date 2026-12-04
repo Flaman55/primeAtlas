@@ -10,6 +10,7 @@ exchange state with it over stdout (HUD JSON) and stdin (RESUME).
 |---|---|
 | Registry | `primeatlas/visualization/mode_registry.py` (`MODES`: rings, line, tree, assembly, sphere, sphere_fibers) |
 | Shared renderer | `shared/renderer.py` (window, mouse, pause protocol, main loop), `scene.py` (`Scene`: GPU state and frame step with no window, `step(now)`, `draw(size)`), `renderer_input.py` (keys by name, no GLFW), `renderer_cli.py`, `renderer_launch.py`, `renderer_frame.py`, `session.py`, `sources.py`, `range_data.py`, `playback.py`, `hud_text.py`, `draw_primitives.py`, `audio.py`, `stdin_commands.py`, `gl_setup.py`, `viz_tab_base.py`, `viz_const.py` (the fields' ceilings) |
+| Video export | `shared/video_export.py` (`--export-video`, the export loop), `video_encoder.py` (ffmpeg), `video_audio.py` (recorded sound), `video_export_form.py` (fields, name, flags, no Tk), `video_export_section.py` (the tabs' section); [flow](../flows/video-export.md) |
 | Rings | `rings/rings_tab.py`, `rings/rings_argv.py` (renderer argv), `rings/pattern_source.py` (line mode's pattern switch), `rings/ring/` (geometry, windows, anchors, colors, resonance, tracked, draw, HUD), `rings/line/` (line mode, k-tuple pattern seek) |
 | Tree and assembly | `tree/`, `assembly/` |
 | Sphere | `sphere/` (rings and fibers modes) |
@@ -19,6 +20,7 @@ exchange state with it over stdout (HUD JSON) and stdin (RESUME).
 | In | Out |
 |---|---|
 | sub-tab form values, storage path | renderer subprocess; HUD state back into the tab; resume point |
+| sub-tab form values plus the Video export fields | an export subprocess (`--export-video`); progress and result lines back into the section; an MP4 or WebM file |
 
 `shared/` never names a concrete mode; adding a mode is one `MODES` entry. No GL import outside
 `run()`, so every pure-logic part is testable without a GPU.
@@ -47,6 +49,7 @@ default):
 | Rings | N, tempo, point sizes, HUD font size; theta unless the law mode is bertrand/legendre; From, To and max load in range mode; Manual's k and p0 in line mode |
 | Sphere | N and every field; the fiber fields in the fibers mode only |
 | Tree / Assembly | N, the common fields and the mode's own (the cell spacing too: a number or auto) |
+| Video export | the export's own fields, each blank or non-number value refused with its name; then the same fields as Start; then an end N not past the start N, or an end N in the assembly |
 
 The empty-storage generate dialog's Generate and Enter refuse a red From or To and stay open
 with what was typed.
@@ -73,17 +76,20 @@ picture gains from; the renderer's own limits stay in their modules (`SPHERE_MAX
 | Tree depth, branches, N step, max nodes, multiples | 1..30, 1.., 1.., 1..10^7, 2..10^6 |
 | Tree max points, height, stripes, labels | 1..10^7, 1..100, 1..6, 0..10^6 |
 | Assembly depth, frames, lane dots, detail cells, max lanes | 1..30, 1..1000, 0..10^6, 0..10^6, 1..10^8 |
+| video seconds, end N, fps, quality | 1..600 (fractions too), 0.. and past the start N, 1..60, 0..51 (`viz_const.VIDEO_*`, `video_encoder.QUALITY_RANGE`) |
 | generate dialog From, To | 0..To, max(2, From)..10^36 - 1 (`window_planning.QUICK_NUMBER_MAX`, the top of floor `QUICK_FLOOR_MAX`) |
 
 A saved value outside its range loads as typed and red.
 
 ## Parameters and texts
 
-[visualization-renderer](../parameters/visualization-renderer.md); texts `rings.*`, `tree.*`, `sphere.*`.
+[visualization-renderer](../parameters/visualization-renderer.md); texts `rings.*`, `tree.*`, `sphere.*`, `video.*`.
 
 ## Kept data
 
-Each sub-tab's last values in `app_settings.json`; nothing in the storage folder. Rings saves
+Each sub-tab's last values in `app_settings.json`, and its Video export fields
+(`video_export_params`, one entry per tab, saved when an export starts); nothing in the
+storage folder. Rings saves
 the pattern mode (`pattern_source`), the list's `pattern_list_k`/`pattern_list_id` and Manual's
 `pattern_k`/`pattern_p0` separately; a save without a mode opens Manual when it holds a k or p0,
 else From the list.
@@ -95,7 +101,9 @@ else From the list.
 `test_ring_viz_session`, `test_ring_viz_pattern_mode`, `test_ring_viz_pattern_offsets`, `test_ring_viz_pattern_seek`,
 `test_ring_viz_pattern_seek_async`, `test_ring_audio`, `test_ring_fullscreen`, `test_tree_*`,
 `test_assembly_*`, `test_sphere_*`, `test_fiber_geometry`, `test_fibers_mode`, `test_world_labels`,
-`test_field_refusal_viz_app` (refused fields and minima), `test_viz_limits` (the renderer's
+`test_scene`, `test_video_audio`, `test_video_encoder`, `test_video_export`,
+`test_video_export_form`, `test_video_export_section`, `test_video_export_tabs`,
+`test_video_ffmpeg_install`, `test_field_refusal_viz_app` (refused fields and minima), `test_viz_limits` (the renderer's
 ranges), `test_viz_limits_app` (the forms' ranges).
 
 ## Known gaps
