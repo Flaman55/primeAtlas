@@ -295,6 +295,7 @@ class TreeTab(VizTabBase):
 
         self.hint_label = WrapLabel(container, style="Hint.TLabel")
         self.hint_label.pack(anchor="w", pady=(0, 8))
+        self._build_video_section(container, "tree")
 
         hud_frame = ttk.LabelFrame(container, text=self._tk("hud_panel_title"))
         hud_frame.pack(fill="x", pady=(0, 10))
@@ -385,16 +386,36 @@ class TreeTab(VizTabBase):
             return
         if self._resume_if_paused():
             return
+        launch = self._prepare_launch(skip_storage_check, bare, offer_storage=True)
+        if launch is not None:
+            argv, n, _viz_mode = launch
+            self._launched_mode = mode
+            self._launch_renderer(argv, n, LocalLoggedRunner)
+
+    def _video_launch(self, _sound):
+        """VizTabBase hook: Start's argv for the selected mode."""
+        self._active_prefix = self.current_mode()
+        if self._refuses(self._read_fields()):
+            return None
+        return self._prepare_launch(False, False, offer_storage=False)
+
+    def _prepare_launch(self, skip_storage_check, bare, offer_storage):
+        """(argv, n, viz mode) for the fields, persisted; None after showing why not.
+        Empty storage: Start (`offer_storage`) offers to generate a range first, an
+        export runs without numbers (as Cancel in that offer)."""
+        mode = self.current_mode()
         raw_n = self.n_entry.get().strip()
         n = _eval_quick_number(raw_n) if raw_n else None
         if n is None or n < 0:
             messagebox.showerror(self._tk("error_dialog_title"), self._tk("error_n_invalid"))
-            return
-        if (not skip_storage_check and self._offer_generate_storage is not None
+            return None
+        if not skip_storage_check and not offer_storage:
+            bare = bare or find_highest_populated_floor(self._get_portal_folder()) is None
+        elif (not skip_storage_check and self._offer_generate_storage is not None
                 and find_highest_populated_floor(self._get_portal_folder()) is None):
             self._offer_storage_fill("", raw_n, self._on_open,
                                      on_cancel=lambda: self._on_open(skip_storage_check=True, bare=True))
-            return
+            return None
 
         raw = dict((self._app_settings.tree_viz_params if self._app_settings else None) or {})
         raw.update({"n": raw_n, "viz_mode": mode})
@@ -433,5 +454,4 @@ class TreeTab(VizTabBase):
                                        pipe_stdin_commands=True)
         if self._app_settings is not None:
             self._app_settings.set_tree_viz_params(raw)
-        self._launched_mode = mode
-        self._launch_renderer(argv, n, LocalLoggedRunner)
+        return argv, n, mode

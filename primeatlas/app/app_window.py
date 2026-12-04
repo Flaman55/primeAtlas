@@ -269,10 +269,11 @@ class PortalBrowserApp(ThemeMixin, PrimesSectionMixin, ConstellationsSectionMixi
                                     # floor -- see reload_primes_tree()'s docstring
         self.reload_constellations_tree()
 
-        # Closing while a Generation-tab job runs asks first, and a generation run the
-        # previous session never saw finish is settled now (docs/design/flows/close-guard.md).
+        # Closing while a Generation-tab job or a video export runs asks first, and a
+        # generation run the previous session never saw finish is settled now
+        # (docs/design/flows/close-guard.md).
         self.protocol("WM_DELETE_WINDOW", lambda: close_guard.request_close(
-            self, self.generation_tab_widget, _dyn.T))
+            self, self.generation_tab_widget, _dyn.T, video_exports=self._video_exports()))
         self.generation_tab_widget.recover_previous_run(on_done=self.reload_primes_tree)
 
         # WSL's CPU count, once, for every thread-count field (core.cpu_dynamic); a launch
