@@ -525,6 +525,13 @@ class RenderSession:
         self._seek_thread = threading.Thread(target=_worker, daemon=True)
         self._seek_thread.start()
 
+    def wait_for_background_seek(self):
+        """Blocks until a background seek (start_background_seek) in flight has
+        committed its result; returns at once when none runs."""
+        thread = self._seek_thread
+        if thread is not None:
+            thread.join()
+
     # ------------------------------------------------------------------
     # Camera -- the caller reads `viewport`/`cursor` from glfw itself (see
     # zoom_to_point's docstring for the effective-pan/state-pan conversion).
@@ -770,12 +777,13 @@ class RenderSession:
     # since every caller needs both.
     # ------------------------------------------------------------------
 
-    def refresh_hud(self, hud_font_size):
+    def refresh_hud(self, hud_font_size, status=True):
         """Returns (json_line, rgba_or_None, width, height): `json_line` is
         the "HUD_STATE:..." line (the caller prints it); `rgba`/`width`/`height` are
         the HUD texture's pure computation (None/0/0 if Pillow isn't installed or
         there's nothing to draw) -- the caller uploads it to a GL texture and
-        rewrites its quad buffer."""
+        rewrites its quad buffer. `status` False leaves the playback status out of the
+        drawn header (compose_hud_canvas_lines)."""
         payload = {
             "n": self.hud_n,
             "count": self.hud_count,
@@ -790,7 +798,7 @@ class RenderSession:
 
         canvas_lines = compose_hud_canvas_lines(
             self.hud_n, self.hud_count, self.hud_lines, self.playback_running, self.tempo_ms,
-            count_label=self.mode.count_label, n_label=self.mode.n_label,
+            count_label=self.mode.count_label, n_label=self.mode.n_label, status=status,
         )
         line_colors = self.mode.hud_line_colors(canvas_lines)
         rgba = rasterize_hud_text(canvas_lines, font_size=hud_font_size, line_colors=line_colors)
