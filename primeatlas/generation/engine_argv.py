@@ -409,9 +409,8 @@ def build_pip_install_argv(package, upgrade=False):
     (so still no admin rights needed), while the Windows installer's private Python keeps
     its packages in its own site-packages -- same reasoning as
     startup_dependency_check.build_pip_argv(). Used by the Settings tab's
-    optional-library installer -- currently only sympy (see
-    primeatlas/primality/primality.py's try_import_sympy()), kept general in case a future
-    optional dependency needs the same treatment."""
+    optional-library installer: sympy (see primeatlas/primality/primality.py's
+    try_import_sympy()) and imageio-ffmpeg (video_encoder.IMAGEIO_FFMPEG_REQUIREMENT)."""
     # --no-warn-script-location: pip's "is the Scripts folder on PATH?" warning calls
     # Path.resolve() on every PATH entry, and a PATH entry that is a redirection
     # (reparse) point can make Windows raise WinError 448 and pip abort the install.

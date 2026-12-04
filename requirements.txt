@@ -4,8 +4,8 @@
 # windows (Rings, Tree), Pillow for their text (HUD, labels), sounddevice for the Rings
 # sound. Every package is checked in the interpreter that runs the app, so switching to
 # another Python version offers to install them there too.
-# sympy is deliberately NOT listed here -- the app works without it and installs it on
-# demand from Settings > Aktualizacje.
+# sympy and imageio-ffmpeg (the video export's ffmpeg) are deliberately NOT listed here --
+# the app works without them and installs them on demand from Settings > Updates.
 numpy
 moderngl
 glfw
