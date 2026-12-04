@@ -84,6 +84,7 @@ class RingsTab(VizTabBase):
         self._build_windows_section(container, saved_params)
         self._build_appearance_section(container, saved_params)
         self._build_audio_section(container, saved_params)
+        self._build_video_section(container, "rings", has_sound=True)
 
         # Applies the mode switch's enabled/disabled
         # wiring once, right after every section above has been built --
@@ -595,15 +596,30 @@ class RingsTab(VizTabBase):
             return
         if self._resume_if_paused():
             return
+        launch = self._prepare_launch(self.audio_enabled.get(), offer_storage=True)
+        if launch is not None:
+            argv, n, _viz_mode = launch
+            self._launch_renderer(argv, n, LocalLoggedRunner)
+
+    def _video_launch(self, sound):
+        """VizTabBase hook: Start's argv with the export's sound switch as --audio."""
+        if self._refuses(self._read_fields()):
+            return None
+        return self._prepare_launch(sound, offer_storage=False)
+
+    def _prepare_launch(self, audio, offer_storage):
+        """(argv, n, viz mode) for the fields, persisted; None after showing why not.
+        Empty storage: Start (`offer_storage`) offers to generate a range first, an
+        export is refused."""
         raw = self.n_entry.get().strip()
         n = _eval_quick_number(raw) if raw else None
         if n is None or n < 2:
             messagebox.showerror(self.T("rings.error_dialog_title"), self.T("rings.error_n_invalid"))
-            return
+            return None
         portal_folder = self._get_portal_folder()
         if not portal_folder or not os.path.isdir(portal_folder):
             messagebox.showerror(self.T("rings.error_dialog_title"), self.T("rings.error_no_portal"))
-            return
+            return None
 
         windows = []
         if self.bertrand_var.get():
@@ -678,18 +694,23 @@ class RingsTab(VizTabBase):
             range_to = _eval_quick_number(range_to_raw) if range_to_raw else None
             if range_from is None or range_to is None or range_from < 0 or range_to < 0:
                 messagebox.showerror(self.T("rings.error_dialog_title"), self.T("rings.error_range_invalid"))
-                return
+                return None
             load_range = (range_from, range_to)
 
         # Empty storage (no prime window anywhere): offer to generate a range first,
         # prefilled from the form (sequential: up to N; range: the range's From/To),
         # and start this same launch again once it is on disk.
-        if self._offer_generate_storage is not None and find_highest_populated_floor(portal_folder) is None:
+        if not offer_storage and find_highest_populated_floor(portal_folder) is None:
+            messagebox.showerror(self.T("rings.error_dialog_title"),
+                                 self.T("video.error_empty_storage"))
+            return None
+        if (offer_storage and self._offer_generate_storage is not None
+                and find_highest_populated_floor(portal_folder) is None):
             if range_mode_selected:
                 self._offer_storage_fill(range_from_raw, range_to_raw, self._on_open)
             else:
                 self._offer_storage_fill("", raw, self._on_open)
-            return
+            return None
 
         # Same empty-or-invalid-omits-the-flag
         # convention as point_size/hit_point_size/hud_font_size above --
@@ -735,11 +756,11 @@ class RingsTab(VizTabBase):
             if load_range is None:
                 messagebox.showerror(self.T("rings.error_dialog_title"),
                                       self.T("rings.error_line_mode_needs_range"))
-                return
+                return None
             pattern = self.pattern_source.launch_pattern()
             if pattern is None:
                 messagebox.showerror(self.T("rings.error_dialog_title"), self.T("rings.error_pattern_invalid"))
-                return
+                return None
 
         argv = rings_argv.build_renderer_argv(portal_folder, n, windows=windows,
                                                general_law_theta=theta, general_law_mode=mode,
@@ -748,7 +769,7 @@ class RingsTab(VizTabBase):
                                                load_range=load_range,
                                                hit_point_size=hit_point_size,
                                                hud_font_size=hud_font_size,
-                                               audio=self.audio_enabled.get(),
+                                               audio=audio,
                                                sound_low=INSTRUMENTS[self.audio_choices['low'].current()],
                                                sound_prime=INSTRUMENTS[self.audio_choices['prime'].current()],
                                                sound_lcm=INSTRUMENTS[self.audio_choices['lcm'].current()],
@@ -797,4 +818,4 @@ class RingsTab(VizTabBase):
                 "pattern_stop_on_match": self.pattern_stop_on_match_var.get(),
                 "line_axis_curved": self.line_axis_curved_var.get(),
             })
-        self._launch_renderer(argv, n, LocalLoggedRunner)
+        return argv, n, "line" if line_mode else "rings"

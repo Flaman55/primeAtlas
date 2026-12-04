@@ -75,3 +75,9 @@ class VisualizationSectionMixin:
             offer_generate_storage=lambda start, end, on_finished:
                 self._generation_offer_coord.offer_fill_storage_range(start, end, on_finished))
         self.sphere_tab_widget.pack(fill="both", expand=True)
+
+    def _video_exports(self):
+        """(sub-tab name, Video export section) of each visualization sub-tab, for the
+        close guard."""
+        return [(_dyn.T(f"tabs.visualization_{key}"), getattr(self, f"{key}_tab_widget").video_section)
+                for key in ("rings", "tree", "sphere")]

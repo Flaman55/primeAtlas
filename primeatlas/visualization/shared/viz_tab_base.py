@@ -12,7 +12,10 @@ keys error_dialog_title/console_launching/status_launching/hud_panel_placeholder
 status_closed/console_closed_error/status_error/status_paused/console_paused/
 status_running/console_resumed/hud_status_running/hud_status_stopped/hud_header must
 exist under it), the widgets `open_button`, `stop_button`, `console`, `hud_var`, and
-the methods `_set_launch_params_readonly(readonly)` and `_restore_last_n(n)`.
+the methods `_set_launch_params_readonly(readonly)` and `_restore_last_n(n)`. A tab
+with the Video export section (video_export_section.py) builds it with
+_build_video_section() and provides `_video_launch(sound)`: the argv Start would launch
+with the same fields, the opening N and the --viz-mode, or None after showing why not.
 """
 import json
 import queue
@@ -25,6 +28,7 @@ from ...core.base_tab import BaseTab
 from ...core.widgets import ScrollablePage
 from ...generation.quick_number import _eval_quick_number
 from ...generation.window_planning import QUICK_NUMBER_MAX
+from .video_export_section import VideoExportSection
 from .window_mode import center_tk_window
 from ...core.wrap_label import WrapLabel
 
@@ -99,6 +103,18 @@ class VizTabBase(BaseTab):
         # range), injected by tabs that read storage; None = no offer, Start launches
         # as is even with empty storage.
         self._offer_generate_storage = None
+
+    def _build_video_section(self, container, key, has_sound=False):
+        """Packs the Video export section into `container`; its fields are remembered
+        under `key` in AppSettings.video_export_params."""
+        settings = self._app_settings
+        self.video_section = VideoExportSection(
+            container, self.T, get_launch=self._video_launch, get_folder=self._get_portal_folder,
+            status_var=self.status, has_sound=has_sound,
+            saved_values=settings.video_export_params(key) if settings is not None else None,
+            save_values=(lambda values: settings.set_video_export_params(key, values))
+            if settings is not None else None)
+        self.video_section.pack(fill="x", pady=(0, 8))
 
     def _ask_generate_range(self, default_from, default_to):
         """Modal dialog shown when Start finds the storage empty: explains it and asks

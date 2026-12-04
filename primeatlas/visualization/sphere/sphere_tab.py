@@ -232,6 +232,7 @@ class SphereTab(VizTabBase):
 
         WrapLabel(container, text=self._tk("controls_hint"), style="Hint.TLabel").pack(
             anchor="w", pady=(0, 8))
+        self._build_video_section(container, "sphere")
 
         hud_frame = ttk.LabelFrame(container, text=self._tk("hud_panel_title"))
         hud_frame.pack(fill="x", pady=(0, 10))
@@ -281,17 +282,34 @@ class SphereTab(VizTabBase):
             return
         if self._resume_if_paused():
             return
+        launch = self._prepare_launch(skip_storage_check, with_storage, offer_storage=True)
+        if launch is not None:
+            argv, n, _viz_mode = launch
+            self._launch_renderer(argv, n, LocalLoggedRunner)
+
+    def _video_launch(self, _sound):
+        """VizTabBase hook: Start's argv for the selected mode."""
+        if self._refuses(self._read_fields()):
+            return None
+        return self._prepare_launch(False, True, offer_storage=False)
+
+    def _prepare_launch(self, skip_storage_check, with_storage, offer_storage):
+        """(argv, n, viz mode) for the fields, persisted; None after showing why not.
+        Empty storage: Start (`offer_storage`) offers to generate a range first, an
+        export runs without the storage (as Cancel in that offer)."""
         raw_n = self.n_entry.get().strip()
         n = _eval_quick_number(raw_n) if raw_n else None
         if n is None or n < 1:
             messagebox.showerror(self._tk("error_dialog_title"), self._tk("error_n_invalid"))
-            return
+            return None
         portal = self._get_portal_folder()
-        if (not skip_storage_check and self._offer_generate_storage is not None
+        if not skip_storage_check and not offer_storage:
+            with_storage = with_storage and find_highest_populated_floor(portal) is not None
+        elif (not skip_storage_check and self._offer_generate_storage is not None
                 and find_highest_populated_floor(portal) is None):
             self._offer_storage_fill("", raw_n, self._on_open,
                                      on_cancel=lambda: self._on_open(skip_storage_check=True, with_storage=False))
-            return
+            return None
 
         raw = dict((self._app_settings.sphere_viz_params if self._app_settings else None) or {})
         mode = self.current_mode()
@@ -312,4 +330,4 @@ class SphereTab(VizTabBase):
                                  hide_rings=not self.show_rings_var.get(), **values)
         if self._app_settings is not None:
             self._app_settings.set_sphere_viz_params(raw)
-        self._launch_renderer(argv, n, LocalLoggedRunner)
+        return argv, n, VIZ_MODES[mode]

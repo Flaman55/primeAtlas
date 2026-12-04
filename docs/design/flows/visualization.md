@@ -25,6 +25,9 @@ Entry points: Visualization tab, Rings / Tree / Sphere sub-tabs, "Start/Resume"
 - What the user gets: a GPU window, the HUD in the tab, optional sound (`shared/audio.py`, sounddevice).
 - What is stored: the sub-tab's last values in `app_settings.json`; nothing in the storage folder.
 
+The Video export section runs the same argv with `--export-video` and no window:
+[video-export](video-export.md).
+
 ## Known gaps
 
 - None known.

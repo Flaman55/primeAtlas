@@ -145,6 +145,19 @@ class AppSettings:
         self._data["sphere_viz_params"] = params
         self.save()
 
+    def video_export_params(self, tab):
+        """Last-used Video export fields of one visualization tab ("rings", "tree",
+        "sphere"; video_export_section.py), as the raw values the section held; None
+        before that tab's first export."""
+        return (self._data.get("video_export_params") or {}).get(tab) or None
+
+    def set_video_export_params(self, tab, values):
+        """Called by the tab's Video export section each time an export starts."""
+        params = dict(self._data.get("video_export_params") or {})
+        params[tab] = dict(values)
+        self._data["video_export_params"] = params
+        self.save()
+
     @property
     def language(self):
         """Read once at startup (see primeatlas/app/app_dynamic.py's TRANSLATOR) to

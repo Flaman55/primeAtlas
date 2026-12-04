@@ -7,8 +7,10 @@ the active mode's markers, segments and world labels, and the HUD texture. step(
 advances one frame -- extends the loaded buffer, ticks playback, rebuilds on a change of
 N or re-uploads the mode's draw data on a view change -- and draw(size) draws it into
 the bound framebuffer (renderer_frame.draw_frame). The clock is given: renderer.py
-passes the wall clock, an offscreen caller its own frame time. Every GPU object a Scene
-makes is released when replaced and by release().
+passes the wall clock, an offscreen caller its own frame time. A video scene
+(`frame_interval` set) steps by the video's frame clock instead: ticks fall on the exact
+tempo grid, a background seek is waited for, and the HUD leaves out the playback status.
+Every GPU object a Scene makes is released when replaced and by release().
 
 Imports no GLFW: the window, its input and the main loop are renderer.py's.
 """
@@ -29,14 +31,16 @@ def _release(*objects):
 class Scene:
     """`gl` is a gl_setup.GLResources, `session` a RenderSession, `args` the renderer's
     arguments (point_size, hud_font_size); `now` starts the playback clock (seconds);
-    `out` prints a line (the HUD JSON, playback messages)."""
+    `out` prints a line (the HUD JSON, playback messages). `frame_interval` (seconds per
+    video frame) makes this a video scene, see step(); None is the live window's."""
 
-    def __init__(self, gl, session, args, *, now, audio=None, out=print):
+    def __init__(self, gl, session, args, *, now, audio=None, out=print, frame_interval=None):
         self.gl = gl
         self.session = session
         self.args = args
         self.audio = audio
         self.out = out
+        self.frame_interval = frame_interval
         self.last_tick = now
         self.last_n = session.n
         self.ring_count = self.ring_count_hit = 0
@@ -53,7 +57,8 @@ class Scene:
         """Prints the HUD JSON line and uploads the on-canvas HUD texture
         (session.refresh_hud computes both)."""
         gl = self.gl
-        json_line, rgba, w, h = self.session.refresh_hud(self.args.hud_font_size)
+        json_line, rgba, w, h = self.session.refresh_hud(
+            self.args.hud_font_size, status=self.frame_interval is None)
         self.out(json_line)
         if gl.hud_quad_vao is None:
             return
@@ -123,23 +128,46 @@ class Scene:
 
     def step(self, now):
         """One frame's state change at time `now` (seconds, the same clock as the
-        constructor's): extend the loaded buffer while N nears its ceiling, then at most
-        one playback tick once tempo_ms has passed since the last, then a rebuild if N
-        changed (or a rebuild was forced), else the mode's draw data if its view
-        changed."""
+        constructor's): extend the loaded buffer while N nears its ceiling, then the
+        playback ticks that are due, then a rebuild if N changed (or a rebuild was
+        forced), else the mode's draw data if its view changed.
+
+        Live (frame_interval None): at most one tick per step, once tempo_ms has passed
+        since the last one. Video: tick j falls in the frame nearest to j * tempo_ms
+        after the start, so a tempo shorter than a frame gives several ticks in one
+        step, each rebuilt on its own (its sound and resonance state as live); a
+        background seek a tick starts is waited for before the rebuild."""
         session = self.session
         msg = session.extend_buffer_if_needed()
         if msg is not None:
             self.out(msg)
 
-        if session.playback_running and (now - self.last_tick) * 1000.0 >= session.tempo_ms:
-            self.last_tick = now
-            if session.tick():
-                self.out("Playback stopped: N reached the loaded ceiling")
-                # N does not change on a stop, so no rebuild refreshes the HUD's
-                # "running" field this frame.
-                self.refresh_hud()
+        if self.frame_interval is None:
+            if session.playback_running and (now - self.last_tick) * 1000.0 >= session.tempo_ms:
+                self.last_tick = now
+                self._tick()
+        else:
+            # Half a frame early = the nearest frame; the epsilon absorbs float error.
+            frame_end = now + self.frame_interval / 2 + 1e-9
+            while session.playback_running and                     self.last_tick + session.tempo_ms / 1000.0 <= frame_end:
+                self.last_tick += session.tempo_ms / 1000.0
+                self._tick()
+                session.wait_for_background_seek()
+                self._apply_changes()
+        self._apply_changes()
 
+    def _tick(self):
+        """One playback tick; a stop at the ceiling is reported."""
+        if self.session.tick():
+            self.out("Playback stopped: N reached the loaded ceiling")
+            # N does not change on a stop, so no rebuild refreshes the HUD's
+            # "running" field this frame.
+            self.refresh_hud()
+
+    def _apply_changes(self):
+        """A rebuild if N changed (or one was forced), else the mode's draw data if its
+        view changed."""
+        session = self.session
         if session.n != self.last_n or session.n_force_rebuild:
             self.last_n = session.n
             self._rebuild(self.last_n, prev_ring_count=self.ring_count,

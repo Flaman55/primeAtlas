@@ -1,6 +1,6 @@
 """
 updates_section.py -- UpdatesSection, the Updates sub-tab of Settings: the optional-library
-(sympy) installer, the primecount and CUDASieve installers (CUDASieve with its license
+installers (sympy; imageio-ffmpeg, the ffmpeg of the video export), the primecount and CUDASieve installers (CUDASieve with its license
 consent dialog before the build), the WSL environment re-check, and PrimeAtlas's own
 self-update via git (app_update.py).
 
@@ -20,6 +20,7 @@ from . import app_update
 from .env_versions_view import format_report
 from ..core.widgets import status_flow_row
 from ..core.wrap_label import WrapLabel
+from ..visualization.shared import video_encoder
 
 # Same URL prime_sieve_cudasieve.py's own CUDASIEVE_REPO_URL clones from -- duplicated
 # here (not imported -- that module is WSL-side, this is the Windows GUI process) purely
@@ -155,7 +156,7 @@ class UpdatesSection:
             from .app_restart import restart_app
             self.after(150, restart_app)
 
-    # ---- optional libraries (sympy installer) ---------------------------------------------
+    # ---- optional libraries (sympy and imageio-ffmpeg installers) -------------------------
 
     def _refresh_libs_status(self):
         """Re-checks whether sympy is importable RIGHT NOW in this same Python
@@ -168,21 +169,37 @@ class UpdatesSection:
             "settings.libs_sympy_installed" if installed else "settings.libs_sympy_missing"))
         self.install_sympy_btn.configure(
             state="disabled" if (installed or self._libs_install_running) else "normal")
+        kind, path = video_encoder.ffmpeg_source()
+        key = {"path": "settings.libs_ffmpeg_path",
+               "package": "settings.libs_ffmpeg_package"}.get(kind, "settings.libs_ffmpeg_missing")
+        self.ffmpeg_status_var.set(self.T(key, path=path or ""))
+        self.install_ffmpeg_btn.configure(
+            state="disabled" if (kind or self._libs_install_running) else "normal")
 
     def _on_check_libs_status(self):
         self._refresh_libs_status()
 
     def _on_install_sympy(self):
+        self._install_library("sympy")
+
+    def _on_install_ffmpeg(self):
+        self._install_library(video_encoder.IMAGEIO_FFMPEG_REQUIREMENT)
+
+    def _install_library(self, requirement):
+        """pip-installs `requirement` into the app's Python; one install at a time, so
+        every Install button is disabled until it ends."""
         if self._libs_install_running:
             return
-        argv = self.wsl["build_pip_install_argv"]("sympy")
+        argv = self.wsl["build_pip_install_argv"](requirement)
         q = queue.Queue()
         runner = self.wsl["LocalLoggedRunner"](argv, q)
         self._libs_runner = runner
         self._libs_queue = q
         self._libs_install_running = True
+        self._libs_package = requirement
         self.install_sympy_btn.configure(state="disabled")
-        self._libs_log(self.T("settings.libs_install_starting", package="sympy") + "\n")
+        self.install_ffmpeg_btn.configure(state="disabled")
+        self._libs_log(self.T("settings.libs_install_starting", package=requirement) + "\n")
         runner.start()
         self._poll_libs_queue()
 
@@ -201,9 +218,11 @@ class UpdatesSection:
                         # isn't cached the way a successful one is) -- but a .pth-file
                         # edge case can still require one, so this note is a safety net,
                         # not a promise, same spirit as the language-switch dialog.
-                        messagebox.showinfo(
-                            self.T("settings.dialog_title"),
-                            self.T("settings.libs_install_restart_note"))
+                        # The video export finds ffmpeg in its own process.
+                        if self._libs_package == "sympy":
+                            messagebox.showinfo(
+                                self.T("settings.dialog_title"),
+                                self.T("settings.libs_install_restart_note"))
                     else:
                         self._libs_log(self.T("settings.libs_install_failed", code=code) + "\n")
                     self._refresh_libs_status()
@@ -609,6 +628,13 @@ class UpdatesSection:
             libs_btn_row.frame, text=self.T("settings.libs_install_sympy_button"),
             command=self._on_install_sympy)
         libs_btn_row.add(self.install_sympy_btn, padx_left=6)
+        self.ffmpeg_status_var = tk.StringVar(value="")
+        ffmpeg_row = status_flow_row(libs_frame, self.ffmpeg_status_var)
+        ffmpeg_row.frame.pack(fill="x", padx=6, pady=(0, 4))
+        self.install_ffmpeg_btn = ttk.Button(
+            ffmpeg_row.frame, text=self.T("settings.libs_install_ffmpeg_button"),
+            command=self._on_install_ffmpeg)
+        ffmpeg_row.add(self.install_ffmpeg_btn, padx_left=10)
         self.libs_console = GenerationConsole(
             libs_frame, self.T, start_visible=True, place="settings.libs",
             window_title=self.T("settings.libs_frame"))

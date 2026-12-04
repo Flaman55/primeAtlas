@@ -9,6 +9,8 @@ once. Otherwise a Yes/No dialog (default No) lists each running job with its sta
 settled (its runner finished and its output drained, so totals are bumped), saves each
 stopped job's console to .generation_logs/closed_<job>_<UTC>.log and closes the app.
 "Close now" hard stops what is left; the next start repairs it (run_guard.py).
+A running video export (video_export_section.py, passed as `video_exports`) is listed
+too; Yes cancels it, and its process deletes its temporary files by itself.
 
 The Generation tab is used through this interface only: _loop_runner / _const_runner /
 _ktuple_runner / _verify_runner, loop_console / const_console / ktuple_console /
@@ -36,7 +38,8 @@ _STAGE_KEYS = ("idle", "sieving", "counting", "checking", "verifying", "starting
 
 STRING_KEYS = (
     ("close.dialog_title", "close.question", "close.kept_note", "close.v5_sieve_note",
-     "close.stopping_title", "close.stopping_intro", "close.stopping_job", "close.close_now")
+     "close.stopping_title", "close.stopping_intro", "close.stopping_job", "close.close_now",
+     "close.job_video")
     + tuple(f"close.job_{key}" for key, _r, _c in _JOBS)
     + tuple(f"close.job_name_{key}" for key, _r, _c in _JOBS)
     + tuple(f"close.stage_{key}" for key in _STAGE_KEYS)
@@ -72,8 +75,8 @@ def _stage_text(stage, T):
     return T(f"close.stage_{key}", detail=detail or "")
 
 
-def close_message(gen_tab, jobs, T):
-    lines = []
+def close_message(gen_tab, jobs, T, export_tabs=()):
+    lines = [T("close.job_video", tab=name) for name in export_tabs]
     for key, runner in jobs:
         stage = _stage(runner)
         lines.append(T(f"close.job_{key}", stage=_stage_text(stage, T)))
@@ -83,24 +86,33 @@ def close_message(gen_tab, jobs, T):
     return "\n".join(lines) + "\n\n" + T("close.kept_note") + "\n\n" + T("close.question")
 
 
-def request_close(root, gen_tab, T, close_app=None, ask=None, poll_ms=POLL_MS):
+def request_close(root, gen_tab, T, close_app=None, ask=None, poll_ms=POLL_MS,
+                  video_exports=()):
     """Returns "closed", "kept" (answer No) or "stopping" (a StoppingWindow is open,
-    including a repeated request while it is)."""
+    including a repeated request while it is). `video_exports`: (tab name, section)
+    pairs."""
     global _active
     close_app = close_app or root.destroy
     if _active is not None:
         return "stopping"
     jobs = running_jobs(gen_tab)
-    if not jobs:
+    exports = [(name, section) for name, section in video_exports if section.is_running()]
+    if not jobs and not exports:
         close_app()
         return "closed"
-    title, message = T("close.dialog_title"), close_message(gen_tab, jobs, T)
+    title = T("close.dialog_title")
+    message = close_message(gen_tab, jobs, T, [name for name, _section in exports])
     if ask is None:
         answer = messagebox.askyesno(title, message, icon="warning", default="no", parent=root)
     else:
         answer = ask(title, message)
     if not answer:
         return "kept"
+    for _name, section in exports:
+        section.cancel()
+    if not jobs:
+        close_app()
+        return "closed"
     for key, _runner in jobs:
         gen_tab.stop_job_for_close(key)
     _active = StoppingWindow(root, gen_tab, [key for key, _r in jobs], T, close_app, poll_ms)

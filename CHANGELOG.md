@@ -631,6 +631,39 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   wskazują istniejące funkcje i pliki. Test komentarzy obejmuje teraz także unitTests/.
   Działanie bez zmian.
 
+### +37 — Visualizations: Video export to MP4 or WebM
+
+- English: The Rings, Tree and Sphere sub-tabs have a Video export section that renders the
+  visualization the form describes into a video file without opening its window: the length
+  in seconds (1-600) or an end N, 1920x1080 or 1080x1080, 1-60 frames per second, MP4 (H.264
+  + AAC) or WebM (VP9 + Opus), a quality (the codec's CRF) and, in Rings, the sound. Export
+  asks where to save, in the storage folder under a suggested name such as
+  rings_n2_30s_1080p_30fps.mp4. The clip starts at the fitted start view and frame k shows the
+  state at k / fps, so the same settings give the same video; the HUD keeps its lines without
+  the Running/Stopped status. With sound on, the same tones the window plays are recorded at
+  their frames. A playback that stops earlier ends the clip there ("ended early at N=...").
+  The status shows the progress and Export becomes Cancel; the file replaces an existing one
+  only when finished, and the Saved dialog opens it. The export runs apart from the window,
+  and closing Atlas during an export asks first. The fields are remembered per tab. The
+  command line does the same: renderer.py with the launch arguments and
+  --export-video FILE. ffmpeg comes from PATH or from imageio-ffmpeg, installed from
+  Settings > Updates.
+- Polski: Zakładki Rings, Tree i Sphere mają sekcję Eksport wideo, która zapisuje
+  wizualizację opisaną w formularzu do pliku wideo bez otwierania jej okna: długość w
+  sekundach (1-600) albo końcowe N, 1920x1080 albo 1080x1080, 1-60 klatek na sekundę, MP4
+  (H.264 + AAC) albo WebM (VP9 + Opus), jakość (CRF kodeka) i, w Rings, dźwięk. Eksport pyta,
+  gdzie zapisać, w folderze magazynu z proponowaną nazwą, np. rings_n2_30s_1080p_30fps.mp4.
+  Klip zaczyna się od dopasowanego widoku startowego, a klatka k pokazuje stan w chwili
+  k / fps, więc te same ustawienia dają ten sam film; HUD zachowuje swoje linie bez statusu
+  Running/Stopped. Z włączonym dźwiękiem te same dźwięki, które gra okno, są nagrywane w
+  swoich klatkach. Odtwarzanie, które zatrzyma się wcześniej, kończy tam klip („ended early
+  at N=...”). Status pokazuje postęp, a Eksport zmienia się w Anuluj; plik zastępuje
+  istniejący dopiero po zakończeniu, a okno Zapisano go otwiera. Eksport działa niezależnie
+  od okna, a zamknięcie Atlasa w trakcie eksportu najpierw pyta. Pola są zapamiętywane
+  osobno dla każdej zakładki. Linia poleceń robi to samo: renderer.py z argumentami
+  uruchomienia i --export-video PLIK. ffmpeg pochodzi z PATH albo z imageio-ffmpeg,
+  instalowanego w Ustawienia > Aktualizacje.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

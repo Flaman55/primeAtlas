@@ -98,6 +98,7 @@ class SettingsTab(GeneralSection, RestoreSection, DeleteSection, FullBackupSecti
         self._libs_install_running = False
         self._libs_runner = None
         self._libs_queue = None
+        self._libs_package = None
 
         # CUDASieve (GPU engine) installer. A quick WSL call clones/updates the repo and reads
         # back its OWN current License file (GPLv3, third-party, NOT this project's

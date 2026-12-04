@@ -1,11 +1,12 @@
 # Flow: close guard (closing Atlas while a job runs, and the next start)
 
-Entry points: the main window's close button (`WM_DELETE_WINDOW` → `close_guard.request_close(app)`,
+Entry points: the main window's close button (`WM_DELETE_WINDOW` → `close_guard.request_close(app, video_exports=...)`,
 `primeatlas/generation/close_guard.py`); the Generation tab's Stop button for orchestrator runs
 (the same save-point stop); the start-up check of an unfinished run (`run_guard.recover_unfinished_run`).
 
 ```
- close ─> no job: the app closes
+ close ─> no job and no video export: the app closes
+       └> an export only: Yes/No dialog ─> Yes: CANCEL to each export ─> the app closes
        └> a job: Yes/No dialog with each job's stage (run_guard.job_stage, default No)
             └> Yes: GENERATION_STOP_REQUEST.txt + kill the scanner ─> orchestrator keeps the written
                windows, deletes truncated ones, logs a "stopped" row ─> Stopping window ─> consoles
@@ -31,6 +32,7 @@ Entry points: the main window's close button (`WM_DELETE_WINDOW` → `close_guar
 | Step (module) | Runs when | Reads | Writes / does |
 |---|---|---|---|
 | Close dialog (`close_guard.py`) | close with a job running | each runner's last 50 output lines (`WslLoggedRunner.TAIL_LINES`) | Yes/No dialog, default No (Enter and Escape answer No), one line per job with its stage; for v5 in the sieve stage a note that nothing of the batch is written yet; No changes nothing |
+| Video exports (`close_guard.py`, `video_export_section.py`) | close with an export running (the three visualization tabs' sections, `_video_exports`) | each section's `is_running()` | one dialog line per export naming its tab; Yes sends CANCEL to each, which deletes its temporary files and keeps an existing target file; the app does not wait for it |
 | Stage (`run_guard.job_stage`) | dialog and Stopping window | output tail | the last stage-bearing line: sieving X%, counting written windows, checking, verifying P against D, starting batch, searching (constellation / k-tuple progress line); else the last non-empty line, cut to `STAGE_LINE_MAX` (80) characters |
 | Stop request (`run_guard.write_stop_request`, `generation_stop.py`) | Yes, or Stop | | `GENERATION_STOP_REQUEST.txt` in the storage folder; `pkill -f` of the chosen engine's scanner script only, the orchestrator survives. Storage unreachable → hard stop |
 | Save point (`orchestrator_v3.run_orchestrator`) | a batch fails with the stop request present, or the request is found before a batch | windows of the batch written at most 60 s before the request | truncated windows deleted (`window_integrity.is_complete`: the payload holds exactly `count - 1` varint terminators and ends on one); the batch's benchmark row with `run_status = stopped` (no window written → no row); `[!] STOPPED ON REQUEST`, exit code 0. Without the request a failed batch stays an error (rc 1, no row) |

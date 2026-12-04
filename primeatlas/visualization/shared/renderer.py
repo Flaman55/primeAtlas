@@ -69,6 +69,9 @@ Architecture:
     cost.
   - FPS and ring count are both written to the window title every frame.
 
+--export-video FILE writes the visualization to a video file instead of opening the
+window (video_export.py).
+
 Module layout: renderer_cli.py parses and validates the command line,
 renderer_launch.py loads the primes and builds the RenderSession, scene.py holds its GPU
 state and steps and draws one frame with no window (renderer_frame.py issues the draw
@@ -373,7 +376,12 @@ def _pause(glfw, window, fullscreen, command_queue):
 
 def main():
     number_format.apply_saved(AppSettings(_REPO_ROOT))
-    run(parse_args(__doc__))
+    args = parse_args(__doc__)
+    if args.export_video is not None:
+        from primeatlas.visualization.shared.video_export import export_video
+        commands = start_stdin_command_reader() if args.pipe_stdin_commands else None
+        sys.exit(export_video(args, commands=commands))
+    run(args)
 
 
 if __name__ == "__main__":

@@ -17,6 +17,12 @@ Criteria:
   7. A frame draws at any size (1x1, wide, tall) and when the size changes between frames.
   8. scene.py imports no GLFW.
   9. build_session returning None opens no window.
+ 10. A video scene (frame_interval set) ticks on the exact tempo grid: tick j lands in the
+     frame nearest to j * tempo_ms, several ticks in one frame when tempo_ms is shorter
+     than a frame, each with its own rebuild; a live scene keeps one tick per step.
+ 11. A video scene waits for a background seek started by a tick and shows its result in
+     the same frame, never the "Searching..." state.
+ 12. A video scene's HUD has no Running/Stopped status; a live scene's has.
 Without OpenGL 3.3 every check here is skipped (SKIPPED (no OpenGL 3.3)).
 Windows, real display:
     python unitTests/test_scene.py
@@ -208,6 +214,94 @@ class Steps(unittest.TestCase):
         reproject.assert_called_once()
         self.assertFalse(s.view_dirty)
         self.assertEqual(self.out, [], "no HUD")
+
+
+@unittest.skipIf(_CTX is None, "no OpenGL 3.3")
+class VideoSteps(unittest.TestCase):
+
+    def _video_scene(self, tempo_ms, fps, upto="5000"):
+        from primeatlas.visualization.shared.scene import Scene
+        args = build_parser().parse_args(["--source", "sieve", "--upto", upto,
+                                          "--tempo-ms", str(tempo_ms)])
+        session = build_session(args)
+        out = []
+        scene = Scene(gl_setup.setup_gl_resources(_CTX, args), session, args, now=0.0,
+                      out=out.append, frame_interval=1.0 / fps)
+        self.addCleanup(scene.release)
+        session.toggle_space()
+        return scene, session, out
+
+    def test_ticks_on_the_tempo_grid(self):
+        scene, session, _ = self._video_scene(120, 30)
+        n0 = session.n
+        seen = []
+        for k in range(31):
+            scene.step(k / 30)
+            seen.append(session.n - n0)
+        # tick j at j * 120 ms = frame j * 3.6, rounded to the nearest frame
+        expected = [sum(1 for j in range(1, 20) if round(j * 3.6) <= k) for k in range(31)]
+        self.assertEqual(seen, expected)
+
+    def test_several_ticks_per_frame_each_rebuilt(self):
+        scene, session, out = self._video_scene(30, 10)
+        n0 = session.n
+        with mock.patch.object(session, "rebuild", wraps=session.rebuild) as rebuild:
+            for k in range(11):
+                scene.step(k / 10)
+        # ticks at 30 ms steps up to 1000 ms (nearest frame: up to 1050 ms) -> 35 ticks
+        self.assertEqual(session.n - n0, 35)
+        self.assertEqual(rebuild.call_count, 35, "every tick gets its own rebuild")
+        self.assertTrue(all(call.kwargs.get("advancing") for call in rebuild.call_args_list))
+
+    def test_live_scene_keeps_one_tick_per_step(self):
+        scene, session, _ = self._video_scene(30, 10)
+        scene.frame_interval = None
+        n0 = session.n
+        scene.step(5.0)
+        self.assertEqual(session.n, n0 + 1)
+
+    def test_waits_for_background_seek(self):
+        import threading
+        import time
+        scene, session, _ = self._video_scene(120, 30)
+        session.chunk_size = 500   # the seek's search stride reads it
+        n0 = session.n
+        started = threading.Event()
+
+        def slow_search():
+            started.set()
+            time.sleep(0.3)
+            return n0 + 7, True
+
+        def tick():
+            session.start_background_seek(slow_search, True, "none")
+            return False
+
+        searching = []
+        rebuild = session.rebuild
+
+        def watch(n_value, **kwargs):
+            searching.append(session._seek_thread is not None)
+            return rebuild(n_value, **kwargs)
+
+        with mock.patch.object(session.mode, "tick", side_effect=tick),                 mock.patch.object(session, "rebuild", side_effect=watch):
+            scene.step(4 / 30)
+        self.assertTrue(started.is_set())
+        self.assertEqual(scene.last_n, n0 + 7, "the seek's result is shown in this frame")
+        self.assertEqual(searching, [False], "no rebuild while the seek is in flight")
+
+    def test_video_hud_has_no_status(self):
+        from primeatlas.visualization.shared.hud_text import compose_hud_canvas_lines
+        live = compose_hud_canvas_lines(5, 3, ["x"], True, 120)
+        video = compose_hud_canvas_lines(5, 3, ["x"], True, 120, status=False)
+        self.assertIn("Running (120ms/tick)", live[0])
+        self.assertNotIn("Running", video[0])
+        self.assertNotIn("[", video[0])
+        self.assertEqual(video[1:], ["x"])
+        scene, session, _ = self._video_scene(120, 30)
+        with mock.patch.object(session, "refresh_hud", wraps=session.refresh_hud) as refresh:
+            scene.refresh_hud()
+        self.assertEqual(refresh.call_args.kwargs.get("status"), False)
 
 
 class Imports(unittest.TestCase):

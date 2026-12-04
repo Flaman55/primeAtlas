@@ -46,7 +46,8 @@ except ImportError:
 # Pillow) decides how it becomes pixels.
 # ---------------------------------------------------------------------------
 
-def compose_hud_canvas_lines(n, count, lines, running, tempo_ms, count_label="rings", n_label="N"):
+def compose_hud_canvas_lines(n, count, lines, running, tempo_ms, count_label="rings", n_label="N",
+                             status=True):
     """The exact list of text lines the GL window's HUD overlay should show,
     in order: a header line (current N and how many rings are active, ports
     DrumRenderer's own N/count header), a playback-status line (mirrors the
@@ -58,9 +59,12 @@ def compose_hud_canvas_lines(n, count, lines, running, tempo_ms, count_label="ri
     `count` is the number of ACTIVE rings at this N (same value
     rebuild_buffer already computes), not len(lines); `count_label` names what the
     active mode counts (VizMode.count_label); `n_label` names what `n` is
-    (VizMode.n_label)."""
-    status = f"Running ({tempo_ms}ms/tick)" if running else "Stopped"
-    header = f"{n_label} = {number_format.whole(n)}    {count_label} = {number_format.whole(count)}    [{status}]"
+    (VizMode.n_label). `status` False leaves the playback-status part out of the header
+    (a video frame shows the picture, not the window's controls)."""
+    header = f"{n_label} = {number_format.whole(n)}    {count_label} = {number_format.whole(count)}"
+    if status:
+        state = f"Running ({tempo_ms}ms/tick)" if running else "Stopped"
+        header += f"    [{state}]"
     return [header] + list(lines)
 
 
