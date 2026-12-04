@@ -111,6 +111,16 @@ def render_tone(tone, offset, frames, sample_rate=48000):
     return output
 
 
+def tick_tones(hits, tracked_resonance, instruments, max_events):
+    """The tones of one advancing tick, in submit order: the chime first (as the JS),
+    then at most `max_events` ring hits."""
+    from itertools import islice
+    tones = [resonance_chime_params(instruments)] if tracked_resonance else []
+    tones += [ring_hit_params(int(index), int(prime), instruments)
+              for index, prime in islice(hits, max_events)]
+    return tones
+
+
 class ToneMixer:
     """Single callback consumer; producer submits at most max_events per tick."""
     def __init__(self, sample_rate=48000, max_voices=8, max_events=8):
@@ -201,12 +211,8 @@ class LiveAudio:
         """hits must be ordered (active-list index, prime), never all rings."""
         if not advancing or self.stream is None:
             return
-        # Same ordering as JS: chime first, followed by ring hits.
-        if tracked_resonance:
-            self.mixer.submit(resonance_chime_params(self.instruments))
-        from itertools import islice
-        for index, prime in islice(hits, self.mixer.max_events):
-            self.mixer.submit(ring_hit_params(int(index),int(prime),self.instruments))
+        for tone in tick_tones(hits, tracked_resonance, self.instruments, self.mixer.max_events):
+            self.mixer.submit(tone)
 
     def close(self):
         stream, self.stream = self.stream, None
