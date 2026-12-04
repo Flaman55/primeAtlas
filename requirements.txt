@@ -1,13 +1,16 @@
-# Native-Windows Python packages the PrimeAtlas GUI needs (tkinter ships with Python
-# itself). Read by startup_dependency_check.py at every launch and by the Windows
-# installer. numpy is required to start at all; moderngl/glfw only for the visualization
-# windows (Rings, Tree), Pillow for their text (HUD, labels), sounddevice for the Rings
-# sound. Every package is checked in the interpreter that runs the app, so switching to
-# another Python version offers to install them there too.
-# sympy and imageio-ffmpeg (the video export's ffmpeg) are deliberately NOT listed here --
-# the app works without them and installs them on demand from Settings > Updates.
+# Native-Windows Python packages PrimeAtlas uses (tkinter ships with Python itself).
+# Read by startup_dependency_check.py at every launch, by the Windows installer and by
+# Settings > Updates. numpy is required to start at all; moderngl/glfw only for the
+# visualization windows (Rings, Tree), Pillow for their text (HUD, labels), sounddevice for
+# the Rings sound, sympy for faster factorization (Primality tests), imageio-ffmpeg for the
+# video export's ffmpeg. Every package is checked in the interpreter that runs the app, so
+# switching to another Python version offers to install them there too. A version written
+# here is the one every install gets: imageio-ffmpeg is pinned so every install encodes
+# with the same ffmpeg build.
 numpy
 moderngl
 glfw
 Pillow
 sounddevice
+sympy
+imageio-ffmpeg==0.8.2

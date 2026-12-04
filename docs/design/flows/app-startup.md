@@ -17,7 +17,7 @@ shortcuts (`pythonw.exe prime_atlas_v2.py`), `prime_atlas_v1.py` (compatibility 
 
 | Step (module) | Runs when | Reads | Writes / does |
 |---|---|---|---|
-| Dependency check (`startup_dependency_check.py`) | run as the app, never on import | `requirements.txt` | offers `pip install`; numpy missing blocks startup |
+| Dependency check (`startup_dependency_check.py`) | run as the app, never on import | `requirements.txt` | offers one `pip install` of the missing packages (pins kept); numpy missing blocks startup |
 | Shared startup values (`primeatlas/app/app_dynamic.py`) | import | `app_settings.json`, `language_settings.json` | `APP_SETTINGS`, `PORTAL_FOLDER`, `TRANSLATOR` |
 | First-run wizard (`primeatlas/settings/env_setup_wizard.py`) | `setup_completed` not set | WSL, Ubuntu, apt packages (`env_setup.py`) | installs after confirmation; may need a reboot |
 | Window (`primeatlas/app/app_window.py`) | always | theme, font scale | eight main tabs, each built by its section mixin under a loading caption |

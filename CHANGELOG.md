@@ -664,6 +664,22 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   uruchomienia i --export-video PLIK. ffmpeg pochodzi z PATH albo z imageio-ffmpeg,
   instalowanego w Ustawienia > Aktualizacje.
 
+### +38 — Atlas installs every library it uses
+
+- English: requirements.txt now lists sympy and imageio-ffmpeg (pinned) with the other
+  packages, so the Windows installer installs them and, on an existing install, the startup
+  check offers them like any missing package (PrimeAtlas starts either way). The video
+  export works right after installing, with no trip to Settings. The startup check and the
+  Settings > Updates buttons install each package as requirements.txt writes it, so a pinned
+  version stays pinned; the buttons stay for a declined or failed install.
+- Polski: requirements.txt zawiera teraz sympy i imageio-ffmpeg (w przypiętej wersji) obok
+  pozostałych pakietów, więc instalator Windows je instaluje, a w istniejącej instalacji
+  sprawdzenie przy starcie proponuje je jak każdy brakujący pakiet (PrimeAtlas i tak się
+  uruchomi). Eksport wideo działa zaraz po instalacji, bez wizyty w Ustawieniach.
+  Sprawdzenie przy starcie i przyciski w Ustawienia > Aktualizacje instalują każdy pakiet tak,
+  jak zapisuje go requirements.txt, więc przypięta wersja zostaje przypięta; przyciski
+  zostają na wypadek odmowy albo nieudanej instalacji.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

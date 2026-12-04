@@ -1,7 +1,8 @@
 """
-startup_dependency_check.py -- checks the native-Windows Python packages PrimeAtlas needs
-(requirements.txt: numpy, moderngl, glfw, Pillow, sounddevice) BEFORE prime_atlas_v2.py imports the primeatlas
-package, and offers to pip-install whatever is missing.
+startup_dependency_check.py -- checks the native-Windows Python packages PrimeAtlas uses
+(requirements.txt: numpy, moderngl, glfw, Pillow, sounddevice, sympy, imageio-ffmpeg) BEFORE
+prime_atlas_v2.py imports the primeatlas package, and offers to pip-install whatever is
+missing, each as requirements.txt writes it (a pinned version stays pinned).
 
 Why this lives at the repo root and not inside primeatlas/: primeatlas/__init__.py itself
 imports numpy (via research/goldbach_window.py), so on a fresh machine without numpy ANY
@@ -12,8 +13,10 @@ re-implements the one-line pip argv instead of reusing engine_argv.py's
 build_pip_install_argv().
 
 Only numpy is startup-blocking (REQUIRED_FOR_STARTUP); moderngl/glfw are needed only by the
-visualization renderer, Pillow only for its text (HUD, labels) and sounddevice only for the
-Rings sound, so declining them (or a failed install) still lets the app start. Nothing missing => no Tk window is created at all,
+visualization renderer, Pillow only for its text (HUD, labels), sounddevice only for the
+Rings sound, sympy only for faster factorization and imageio-ffmpeg only for the video
+export's ffmpeg, so declining them (or a failed install) still lets the app start. A
+package counts as present in any version. Nothing missing => no Tk window is created at all,
 so a normal launch pays only a few importlib.util.find_spec() calls.
 
 The decision flow (ensure_dependencies) takes every UI/subprocess boundary as an injectable
@@ -39,7 +42,8 @@ LANGUAGE_SETTINGS_PATH = os.path.join(LOCALES_DIR, "language_settings.json")
 ICON_PATH = os.path.join(_REPO_ROOT, "primeatlas", "core", "assets", "primeatlas.ico")
 
 # Used only if requirements.txt is missing (e.g. a partial copy of the repo).
-DEFAULT_REQUIREMENTS = ("numpy", "moderngl", "glfw", "Pillow", "sounddevice")
+DEFAULT_REQUIREMENTS = ("numpy", "moderngl", "glfw", "Pillow", "sounddevice", "sympy",
+                        "imageio-ffmpeg")
 # Without these the primeatlas package cannot even be imported.
 REQUIRED_FOR_STARTUP = ("numpy",)
 
@@ -49,8 +53,9 @@ FALLBACK_STRINGS = {
     "depcheck.title": "PrimeAtlas -- missing Python packages",
     "depcheck.ask_blocking": "PrimeAtlas cannot start without these Python packages:\n\n"
                              "{packages}\n\nInstall them now? (requires internet access)",
-    "depcheck.ask_optional": "These Python packages are needed for the "
-                             "visualizations:\n\n{packages}\n\nInstall them now? "
+    "depcheck.ask_optional": "These Python packages are needed for parts of PrimeAtlas "
+                             "(visualizations, sound, video export, factorization):"
+                             "\n\n{packages}\n\nInstall them now? "
                              "(requires internet access; PrimeAtlas starts either way)",
     "depcheck.installing": "Installing: {packages}",
     "depcheck.install_failed": "Installation failed (pip exit code {code}).\n\n"
@@ -70,27 +75,47 @@ FALLBACK_STRINGS = {
 _NAME_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 
 
-def parse_requirements(text):
-    """Requirement NAMES (pip spelling) from requirements.txt text, in file order.
-    Drops comments, blank lines, pip options (-r, -e, --index-url...), and any
-    version specifier / extras / environment marker after the name."""
-    names = []
+def parse_requirement_specs(text):
+    """Requirements as pip installs them (name, extras, version), in file order. Drops
+    comments, blank lines, pip options (-r, -e, --index-url...) and environment markers."""
+    specs = []
     for line in text.splitlines():
-        line = line.split("#", 1)[0].strip()
-        if not line or line.startswith("-"):
-            continue
-        m = _NAME_RE.match(line)
-        if m:
-            names.append(m.group(1))
-    return names
+        line = line.split("#", 1)[0].split(";", 1)[0].strip()
+        if line and not line.startswith("-") and _NAME_RE.match(line):
+            specs.append(line)
+    return specs
+
+
+def requirement_name(spec):
+    """The pip name at the start of a requirement spec."""
+    return _NAME_RE.match(spec).group(1)
+
+
+def parse_requirements(text):
+    """Requirement NAMES (pip spelling) from requirements.txt text, in file order."""
+    return [requirement_name(spec) for spec in parse_requirement_specs(text)]
+
+
+def load_requirement_specs(path=REQUIREMENTS_PATH):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return parse_requirement_specs(f.read())
+    except OSError:
+        return list(DEFAULT_REQUIREMENTS)
 
 
 def load_requirements(path=REQUIREMENTS_PATH):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return parse_requirements(f.read())
-    except OSError:
-        return list(DEFAULT_REQUIREMENTS)
+    return [requirement_name(spec) for spec in load_requirement_specs(path)]
+
+
+def requirement_spec(name, path=REQUIREMENTS_PATH):
+    """requirements.txt's spec for the package `name` (e.g. its pinned version), else the
+    bare name."""
+    key = name.lower().replace("_", "-")
+    for spec in load_requirement_specs(path):
+        if requirement_name(spec).lower().replace("_", "-") == key:
+            return spec
+    return name
 
 
 # pip names whose import name is not the lowercased pip name.
@@ -98,13 +123,14 @@ _IMPORT_NAMES = {"pillow": "PIL"}
 
 
 def import_name_for(pip_name):
-    key = pip_name.lower().replace("-", "_")
+    key = requirement_name(pip_name).lower().replace("-", "_")
     return _IMPORT_NAMES.get(key, key)
 
 
 def find_missing(pip_names, find_spec=importlib.util.find_spec):
-    """pip names whose import name cannot be found. find_spec only locates the module,
-    it doesn't import it -- a launch with everything present stays cheap."""
+    """Requirements (names or specs) whose import name cannot be found, whatever version
+    is installed. find_spec only locates the module, it doesn't import it -- a launch
+    with everything present stays cheap."""
     missing = []
     for name in pip_names:
         try:
@@ -191,7 +217,7 @@ def ensure_dependencies(requirements=None, strings=None, find_spec=importlib.uti
                         ask_user=None, run_install=None, refresh_paths=refresh_import_paths,
                         show_error=None, executable=None):
     """True if the app may continue starting, False if it must exit."""
-    requirements = load_requirements() if requirements is None else requirements
+    requirements = load_requirement_specs() if requirements is None else requirements
     missing = find_missing(requirements, find_spec=find_spec)
     if not missing:
         return True
@@ -205,9 +231,10 @@ def ensure_dependencies(requirements=None, strings=None, find_spec=importlib.uti
     blocking = is_blocking(missing)
     argv = build_pip_argv(executable, missing)
     command = " ".join(f'"{a}"' if " " in a else a for a in argv)
-    packages = ", ".join(missing)
+    names = [requirement_name(spec) for spec in missing]
+    packages = ", ".join(names)
 
-    if not ask_user(strings, missing, blocking):
+    if not ask_user(strings, names, blocking):
         if blocking:
             show_error(strings, strings["depcheck.declined_blocking"].format(
                 packages=packages, command=command))
@@ -223,7 +250,8 @@ def ensure_dependencies(requirements=None, strings=None, find_spec=importlib.uti
     still_missing = find_missing(missing, find_spec=find_spec)
     if still_missing:
         show_error(strings, strings["depcheck.still_missing"].format(
-            packages=", ".join(still_missing), command=command))
+            packages=", ".join(requirement_name(spec) for spec in still_missing),
+            command=command))
         return not is_blocking(still_missing)
     return True
 
