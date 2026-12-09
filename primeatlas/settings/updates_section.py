@@ -8,7 +8,6 @@ A SettingsTab mixin: it uses the widgets, Variables and state that SettingsTab a
 other mixins set up, so it is never instantiated on its own.
 """
 import queue
-import threading
 import webbrowser
 
 import tkinter as tk
@@ -19,6 +18,7 @@ import startup_dependency_check
 
 from ..generation.generation_console import GenerationConsole
 from . import app_update
+from ..core.background import error_text, run_in_background
 from .env_versions_view import format_report
 from ..core.widgets import status_flow_row
 from ..core.wrap_label import WrapLabel
@@ -55,10 +55,10 @@ class UpdatesSection:
         self._check_for_app_update()
 
     def _check_for_app_update(self):
-        """Runs app_update.check_for_update() (a `git fetch` against GitHub) on a
-        background thread -- same "daemon thread + self.after(0, ...) callback" shape
-        every other network/WSL-touching probe in this file uses, since a real network
-        round-trip must never block the GUI thread. Reused for BOTH the manual 'Check
+        """Runs app_update.check_for_update() (a `git fetch` against GitHub) through
+        run_in_background, like every other network/WSL-touching probe in this file: the
+        round-trip never blocks the GUI thread and its result (or error) reaches the UI on
+        the main thread. Reused for BOTH the manual 'Check
         now' button (_on_check_app_update_clicked above) and PortalBrowserApp's own
         startup hook (which only calls this at all when AppSettings.auto_update_check is
         on) -- single code path, so the status label always reflects the most recent
@@ -76,20 +76,15 @@ class UpdatesSection:
         self.app_update_status_var.set(self.T("settings.app_update_status_checking"))
         repo_dir = self.wsl.get("repo_dir")
 
-        def worker():
-            # try/except is load-bearing here, not defensive boilerplate -- see every
-            # other worker() in this file for why an uncaught exception here would leave
-            # _app_update_check_running stuck True forever (self.after(...) below would
-            # never fire).
-            try:
-                result = app_update.check_for_update(repo_dir)
-            except Exception as e:  # noqa: BLE001 -- must always resolve the guard flag
+        def done(result, error):
+            if error is not None:
                 result = {"ok": False, "update_available": False, "commits_behind": 0,
                           "local_commit": None, "remote_commit": None,
-                          "error": f"{type(e).__name__}: {e}"}
-            self.after(0, lambda: self._on_app_update_check_result(result))
+                          "error": error_text(error)}
+            self._on_app_update_check_result(result)
 
-        threading.Thread(target=worker, daemon=True).start()
+        run_in_background(self, lambda _progress: app_update.check_for_update(repo_dir),
+                          on_done=done)
 
     def _on_app_update_check_result(self, result):
         self._app_update_check_running = False
@@ -119,14 +114,13 @@ class UpdatesSection:
         self.app_update_status_var.set(self.T("settings.app_update_status_downloading"))
         repo_dir = self.wsl.get("repo_dir")
 
-        def worker():
-            try:
-                result = app_update.download_update(repo_dir)
-            except Exception as e:  # noqa: BLE001 -- must always resolve the guard flag
-                result = {"ok": False, "error": f"{type(e).__name__}: {e}"}
-            self.after(0, lambda: self._on_app_update_download_result(result))
+        def done(result, error):
+            if error is not None:
+                result = {"ok": False, "error": error_text(error)}
+            self._on_app_update_download_result(result)
 
-        threading.Thread(target=worker, daemon=True).start()
+        run_in_background(self, lambda _progress: app_update.download_update(repo_dir),
+                          on_done=done)
 
     def _on_app_update_download_result(self, result):
         self._app_update_download_running = False
@@ -272,19 +266,16 @@ class UpdatesSection:
         self._primecount_status_running = True
         self.primecount_status_var.set(self.T("settings.primecount_status_checking"))
 
-        def worker():
-            # try/except is load-bearing, not defensive boilerplate -- see
-            # _on_check_cudasieve_status's own worker() for why (an uncaught exception
-            # here would silently kill this daemon thread, leaving the guard flag stuck
-            # True and the label on "checking..." forever).
-            try:
-                argv = self.wsl["build_primecount_query_argv"]("version")
-                ok, result = self.wsl["run_primecount_wsl_blocking"](argv, 30)
-            except Exception as e:  # noqa: BLE001 -- must always resolve the guard flag
-                ok, result = False, {"message": f"{type(e).__name__}: {e}", "kind": None}
-            self.after(0, lambda: self._on_primecount_status_result(ok, result))
+        def probe(_progress):
+            argv = self.wsl["build_primecount_query_argv"]("version")
+            return self.wsl["run_primecount_wsl_blocking"](argv, 30)
 
-        threading.Thread(target=worker, daemon=True).start()
+        def done(result, error):
+            if error is not None:
+                result = False, {"message": error_text(error), "kind": None}
+            self._on_primecount_status_result(*result)
+
+        run_in_background(self, probe, on_done=done)
 
     def _on_primecount_status_result(self, ok, result):
         self._primecount_status_running = False
@@ -310,14 +301,14 @@ class UpdatesSection:
         self.install_primecount_btn.configure(state="disabled")
         self._primecount_log(self.T("settings.primecount_installing") + "\n")
 
-        def worker():
-            try:
-                ok, error = self.wsl["run_primecount_install_wsl_blocking"](300)
-            except Exception as e:  # noqa: BLE001 -- must always resolve the guard flag
-                ok, error = False, f"{type(e).__name__}: {e}"
-            self.after(0, lambda: self._on_primecount_install_result(ok, error))
+        def done(result, error):
+            if error is not None:
+                result = False, error_text(error)
+            self._on_primecount_install_result(*result)
 
-        threading.Thread(target=worker, daemon=True).start()
+        run_in_background(
+            self, lambda _progress: self.wsl["run_primecount_install_wsl_blocking"](300),
+            on_done=done)
 
     def _on_primecount_install_result(self, ok, error):
         self._primecount_install_running = False
@@ -330,15 +321,15 @@ class UpdatesSection:
         # second manual click" pattern as CUDASieve's own _on_check_cudasieve_status()
         # call at the end of a build; also correctly re-enables install_primecount_btn
         # on a failed install (via _on_primecount_status_result's own "still missing"
-        # branch), which this method's own try/except never does directly.
+        # branch), which this method never does directly.
         self._on_check_primecount_status()
 
     # ---- CUDASieve (GPU engine) installer ----------------------------------------------
     #
-    # Flow: [Check status] -> quick WSL probe (background thread, since unlike
+    # Flow: [Check status] -> quick WSL probe (run_in_background, since unlike
     # try_import_sympy() this is a real wsl.exe round-trip, not an in-process import --
     # see run_cudasieve_wsl_blocking()'s own docstring) -> status label + enable/disable
-    # the install button. [Install] -> fetch-license (background thread) -> modal
+    # the install button. [Install] -> fetch-license (run_in_background) -> modal
     # consent dialog showing the license text JUST fetched (never a copy embedded in this
     # project) -> only on Accept, a WslLoggedRunner-driven `make` build (same live-log
     # shape as every Generation-tab job) -> re-run the status probe on completion so the
@@ -366,20 +357,16 @@ class UpdatesSection:
         self._cudasieve_status_running = True
         self.cudasieve_status_var.set(self.T("settings.cudasieve_status_checking"))
 
-        def worker():
-            # try/except is load-bearing here, not defensive boilerplate: ANY exception
-            # raised inside it (before or during the WSL call) would silently kill this
-            # daemon thread -- self.after(...) below would never run, so
-            # _cudasieve_status_running would never go back to False and the label would
-            # stay on "checking..." forever, indistinguishable from a real wsl.exe hang.
-            try:
-                argv = self.wsl["build_cudasieve_status_argv"]()
-                ok, payload = self.wsl["run_cudasieve_wsl_blocking"](argv, 30)
-            except Exception as e:  # noqa: BLE001 -- must always resolve the guard flag
-                ok, payload = False, f"{type(e).__name__}: {e}"
-            self.after(0, lambda: self._on_cudasieve_status_result(ok, payload))
+        def probe(_progress):
+            argv = self.wsl["build_cudasieve_status_argv"]()
+            return self.wsl["run_cudasieve_wsl_blocking"](argv, 30)
 
-        threading.Thread(target=worker, daemon=True).start()
+        def done(result, error):
+            if error is not None:
+                result = False, error_text(error)
+            self._on_cudasieve_status_result(*result)
+
+        run_in_background(self, probe, on_done=done)
 
     def _on_cudasieve_status_result(self, ok, payload):
         self._cudasieve_status_running = False
@@ -442,17 +429,16 @@ class UpdatesSection:
         self.install_cudasieve_btn.configure(state="disabled")
         self._cudasieve_log(self.T("settings.cudasieve_fetching_license") + "\n")
 
-        def worker():
-            # See the matching comment in _on_check_cudasieve_status's worker() -- same
-            # silent-thread-death hazard applies here.
-            try:
-                argv = self.wsl["build_cudasieve_fetch_license_argv"]()
-                ok, payload = self.wsl["run_cudasieve_wsl_blocking"](argv, 120)
-            except Exception as e:  # noqa: BLE001 -- must always resolve the guard flag
-                ok, payload = False, f"{type(e).__name__}: {e}"
-            self.after(0, lambda: self._on_cudasieve_license_fetched(ok, payload))
+        def fetch(_progress):
+            argv = self.wsl["build_cudasieve_fetch_license_argv"]()
+            return self.wsl["run_cudasieve_wsl_blocking"](argv, 120)
 
-        threading.Thread(target=worker, daemon=True).start()
+        def done(result, error):
+            if error is not None:
+                result = False, error_text(error)
+            self._on_cudasieve_license_fetched(*result)
+
+        run_in_background(self, fetch, on_done=done)
 
     def _on_cudasieve_license_fetched(self, ok, payload):
         if not ok:
@@ -582,24 +568,24 @@ class UpdatesSection:
             "settings.env_status_missing", missing=", ".join(missing_labels)))
 
     def _on_check_env_versions(self):
-        """Runs env_versions.py in WSL on a background thread; the result lands in
-        _on_env_versions_result()."""
+        """Runs env_versions.py in WSL through run_in_background; the result lands in
+        _on_env_versions_result() on the main thread."""
         if self._env_versions_running:
             return
         self._env_versions_running = True
         self.env_versions_var.set(self.T("settings.env_versions_checking"))
         self.env_versions_warning_var.set("")
 
-        def worker():
-            # Always resolves the guard flag, same as _on_check_primecount_status().
-            try:
-                ok, payload = self.wsl["run_env_versions_wsl_blocking"](
-                    self.wsl["build_env_versions_argv"](), 60)
-            except Exception as e:  # noqa: BLE001
-                ok, payload = False, f"{type(e).__name__}: {e}"
-            self.after(0, lambda: self._on_env_versions_result(ok, payload))
+        def probe(_progress):
+            return self.wsl["run_env_versions_wsl_blocking"](
+                self.wsl["build_env_versions_argv"](), 60)
 
-        threading.Thread(target=worker, daemon=True).start()
+        def done(result, error):
+            if error is not None:
+                result = False, error_text(error)
+            self._on_env_versions_result(*result)
+
+        run_in_background(self, probe, on_done=done)
 
     def _on_env_versions_result(self, ok, payload):
         self._env_versions_running = False

@@ -157,13 +157,11 @@ class SettingsTab(GeneralSection, RestoreSection, DeleteSection, FullBackupSecti
         self._refresh_full_backup_floor_picker()
         self._refresh_full_backup_entries()
         # Does NOT probe WSL here: probing from __init__ would pay a WSL round-trip on
-        # every app launch for a GPU-only, opt-in engine most sessions never touch, and
-        # a background thread's self.after(...) callback can land before mainloop() has
-        # started (RuntimeError: main thread is not in main loop). Only probe when the
-        # user explicitly asks (Check status/Download/Install); until then, show
-        # whatever the LAST real probe found, persisted in app_settings so it survives a
-        # restart -- see AppSettings.cudasieve_status. No thread, no WSL call, no
-        # mainloop race: this just reads a dict.
+        # every app launch for a GPU-only, opt-in engine most sessions never touch. Only
+        # probe when the user explicitly asks (Check status/Download/Install); until
+        # then, show whatever the LAST real probe found, persisted in app_settings so it
+        # survives a restart -- see AppSettings.cudasieve_status. No WSL call: this just
+        # reads a dict.
         self._show_cached_cudasieve_status()
 
     # ---- widget construction ---------------------------------------------------------------

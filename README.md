@@ -1561,7 +1561,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   background.py                run_in_background()/PersistentWorker -- shared
                               background-job helpers used by any tab that launches a
                               one-shot call or a queue of same-kind jobs off the Tk
-                              main thread
+                              main thread; error_text() for an exception as one line
   pdf_table.py                  the paginated data table of both PDF reports: column
                               widths from the longest value, headers wrapped at "_",
                               column bands repeating the key columns when the table is
@@ -2700,7 +2700,9 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               WSL environment re-check with its "Component versions"
                               button (prime_sieve/env_versions.py over WSL), and the
                               self-update section
-                              (unitTests/test_video_ffmpeg_install.py)
+                              (unitTests/test_video_ffmpeg_install.py; its background
+                              jobs, with Pseudosquares' and the setup wizard's:
+                              unitTests/test_settings_background_threads.py)
   env_versions_view.py          renders env_versions.py's report into the component
                               versions text and its duplicate-copy / engines-load-
                               another-copy warning -- pure, no tkinter

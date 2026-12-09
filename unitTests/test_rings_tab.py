@@ -59,10 +59,8 @@ def _patch_app_settings(app_settings):
 
 def _stub_app_update_check():
     """Settings > Updates starts a background `check_for_update()` (GitHub API / git
-    fetch) when the app is built. In this test that would mean network access, and its worker
-    thread's self.after() would raise "main thread is not in main loop" -- this test drives Tk
-    with update() instead of mainloop(), and Tkinter only accepts calls from other threads
-    while mainloop() runs. The check is unrelated to the Rings tab, so it is not started."""
+    fetch) when the app is built. In this test that would mean network access, and the check
+    is unrelated to the Rings tab, so it is not started."""
     from primeatlas.settings.settings_tab import SettingsTab
     SettingsTab._check_for_app_update = lambda self, *a, **k: None
 

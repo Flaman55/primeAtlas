@@ -680,6 +680,21 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   jak zapisuje go requirements.txt, więc przypięta wersja zostaje przypięta; przyciski
   zostają na wypadek odmowy albo nieudanej instalacji.
 
+### +39 — Settings: background checks report back safely
+
+- English: every background job of Settings > Updates (self-update check and download,
+  primecount, CUDASieve, component versions), of the Pseudosquares section and of the setup
+  wizard now hands its result to the window through the app's shared background helper
+  instead of touching the window from its own thread. An unexpected error ends the
+  "checking..." state and shows in the section, and closing the window or PrimeAtlas while a
+  check runs no longer prints an error.
+- Polski: każde zadanie w tle w Ustawienia > Aktualizacje (sprawdzanie i pobieranie
+  aktualizacji, primecount, CUDASieve, wersje komponentów), w sekcji Pseudosquares i w
+  kreatorze konfiguracji przekazuje teraz wynik do okna przez wspólny mechanizm zadań w tle
+  aplikacji, zamiast dotykać okna z własnego wątku. Nieoczekiwany błąd kończy stan
+  „sprawdzanie...” i jest widoczny w sekcji, a zamknięcie okna albo PrimeAtlasa w trakcie
+  sprawdzania nie wypisuje już błędu.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

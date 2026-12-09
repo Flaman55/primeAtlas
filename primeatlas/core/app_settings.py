@@ -265,8 +265,7 @@ class AppSettings:
 
         Not re-probed automatically at app startup: a WSL status check from the
         Settings tab's __init__ would pay a WSL round-trip on every launch for a
-        GPU-only, opt-in engine most sessions never touch, and can race mainloop()
-        startup (RuntimeError: main thread is not in main loop). This cached value is
+        GPU-only, opt-in engine most sessions never touch. This cached value is
         shown on startup; a fresh WSL probe only happens when the user explicitly clicks
         Check status / Download from GitHub / Install."""
         return self._data.get("cudasieve_status") or None

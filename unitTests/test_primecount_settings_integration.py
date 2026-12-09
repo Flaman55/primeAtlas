@@ -6,21 +6,10 @@ blocking). The "primecount" data-source mode's install mechanism lives in Settin
 alongside every other optional-component installer (sympy, CUDASieve), rather than on
 the Research -> pi(x) approximations tab where the mode itself is used.
 
-Same "test the SYNCHRONOUS result-handler methods directly, never the real
-threading.Thread()+self.after() round trip" convention as test_cudasieve_integration.py's
-own Section F (see that file's own module docstring) -- self.after() called from a
-background thread needs a REAL Tk mainloop() to work; this test suite (like every other
-one in this project) drives the Tk event loop via manual app.update() polling instead,
-which does NOT count as "in mainloop" and makes a background thread's self.after() call
-raise "main thread is not in main loop" -- a Tkinter testing limitation, not a bug in
-the code under test (the same WSL round-trip works through the tab's
-PersistentWorker machinery in test_research_pi_approx_tab.py and under a real
-mainloop(); only updates_section.py's bare threading.Thread(daemon=True).start() +
-self.after() pattern, shared with CUDASieve's status/build checks, hits this
-test-harness artifact). So: test _on_primecount_status_
-result/_on_primecount_install_result directly (the synchronous halves), and separately
-prove the wsl_helpers dict wiring is correct, without ever spawning the real background
-thread.
+Tests the synchronous result handlers (_on_primecount_status_result/
+_on_primecount_install_result) directly, and separately proves the wsl_helpers dict
+wiring. The background round trip through run_in_background is covered by
+test_settings_background_threads.py.
 
 Usage (Windows, real display):
     python unitTests\\test_primecount_settings_integration.py

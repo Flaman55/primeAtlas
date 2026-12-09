@@ -894,21 +894,14 @@ def section_g():
         orig_install = wiz.env_setup.run_install
         wiz.env_setup.run_install = lambda **kw: asked.append(kw.get("pseudosquares")) or {
             "ok": True, "restart_required": False, "transcript": "", "error": None}
-        orig_thread = wiz.threading.Thread
-
-        class _Inline:
-            def __init__(self, target, daemon=None):
-                self.target = target
-
-            def start(self):
-                self.target()
-        wiz.threading.Thread = _Inline
-        w.after = lambda ms, fn=None, *a: None
         try:
             w._on_install_clicked()
+            deadline = time.monotonic() + 5
+            while w._installing and time.monotonic() < deadline:
+                root.update()
+                time.sleep(0.01)
         finally:
             wiz.env_setup.run_install = orig_install
-            wiz.threading.Thread = orig_thread
         check(asked == [True], "wizard: install passes pseudosquares=True")
         w.destroy()
     finally:
