@@ -7,10 +7,10 @@ constructed (that class doesn't exist yet at this point in startup, and env_setu
 docstring explains why this has to happen before anything else: enabling the WSL Windows
 features can require a reboot, so nothing downstream should even try to run first).
 
-Flow: on open, silently runs check_environment() in a background thread (see
-_start_check() -- threading.Thread + self.after(0, ...), same pattern
-updates_section.py's _on_check_cudasieve_status() uses, for the same reason: this is a real
-multi-second WSL round-trip, not something to block Tk's mainloop on). If everything is
+Flow: on open, silently runs check_environment() through core/background.py's
+run_in_background (see _start_check()), like updates_section.py's WSL probes: this is a real
+multi-second WSL round-trip, not something to block Tk's mainloop on, and its result reaches
+the window on the main thread (a window closed meanwhile gets nothing). If everything is
 already OK, marks AppSettings.setup_completed True and closes itself almost immediately --
 a user on an already-set-up machine should barely see this window flash by. If something
 is missing, shows a small checklist and enables one "Install everything" button, which
@@ -27,12 +27,12 @@ interaction), so the on-demand path reuses the existing root's real Tcl interpre
 than spinning up a second one. Both share every bit of actual logic via
 _EnvSetupWizardMixin -- one implementation, not two that could drift apart.
 """
-import threading
 import tkinter as tk
 from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 
 from . import env_setup
+from ..core.background import run_in_background
 from ..core.app_icon import apply_tk_icon
 
 _CHECK_LABEL_KEYS = {
@@ -173,19 +173,15 @@ class _EnvSetupWizardMixin:
         self.status_var.set(self.T("wizard.checking"))
         self._progress_busy()
 
-        def worker():
-            # try/except is load-bearing here (same reasoning as every WSL-touching
-            # worker() in updates_section.py): an uncaught exception would silently kill
-            # this daemon thread, and self.after(...) below would never fire, leaving
-            # the wizard stuck on "Checking environment..." forever.
-            try:
-                report = env_setup.check_environment(distro=self.distro)
-            except Exception as e:  # noqa: BLE001 -- must always resolve back to the UI
+        def done(report, error):
+            if error is not None:
                 report = {"all_ok": False, "distro": self.distro,
-                          "checks": [{"id": "error", "ok": False, "detail": str(e)}]}
-            self.after(0, lambda: self._on_check_done(report))
+                          "checks": [{"id": "error", "ok": False, "detail": str(error)}]}
+            self._on_check_done(report)
 
-        threading.Thread(target=worker, daemon=True).start()
+        run_in_background(
+            self, lambda _progress: env_setup.check_environment(distro=self.distro),
+            on_done=done)
 
     def _on_check_done(self, report):
         self._progress_idle()
@@ -229,17 +225,20 @@ class _EnvSetupWizardMixin:
         self._progress_busy()
         self._log(self.T("wizard.log_install_starting"))
 
-        def worker():
-            try:
-                result = env_setup.run_install(
-                    distro=self.distro, report=getattr(self, "_last_report", None),
-                    pseudosquares=self.pseudosquares_var.get())
-            except Exception as e:  # noqa: BLE001 -- same reasoning as _start_check's worker
-                result = {"ok": False, "restart_required": False, "transcript": "",
-                          "error": str(e)}
-            self.after(0, lambda: self._on_install_done(result))
+        # Tk variables are read here, on the main thread, never in the background work.
+        report = getattr(self, "_last_report", None)
+        pseudosquares = self.pseudosquares_var.get()
 
-        threading.Thread(target=worker, daemon=True).start()
+        def done(result, error):
+            if error is not None:
+                result = {"ok": False, "restart_required": False, "transcript": "",
+                          "error": str(error)}
+            self._on_install_done(result)
+
+        run_in_background(
+            self, lambda _progress: env_setup.run_install(
+                distro=self.distro, report=report, pseudosquares=pseudosquares),
+            on_done=done)
 
     def _on_install_done(self, result):
         self._installing = False

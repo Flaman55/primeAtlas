@@ -20,6 +20,11 @@ import queue
 import threading
 
 
+def error_text(exc):
+    """An exception as one status/log line: its type and message."""
+    return f"{type(exc).__name__}: {exc}"
+
+
 def run_in_background(widget, fn, *, on_done=None, on_progress=None, poll_ms=100):
     """Runs fn(report_progress) on a new daemon thread; polls for its outcome via
     widget.after(poll_ms, ...) and delivers everything back on the MAIN thread.

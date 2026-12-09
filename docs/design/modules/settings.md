@@ -105,6 +105,13 @@ default) that adds the same tools and build to its elevated script (`run_install
 build as the distro's default user); checked, it enables Install even when everything required is
 present.
 
+Background probes (Updates, Pseudosquares, the setup wizard): every status check, license fetch,
+install step and the self-update check/download runs through `core/background.run_in_background`.
+The work runs off the Tk main thread and never calls Tk; its result, or its exception as one
+`Type: message` line (`background.error_text`), reaches the section's handler on the main thread,
+so a failure ends the busy state and shows in the status line or log. A guard flag per job makes a
+second click while it runs do nothing. A window closed meanwhile gets nothing.
+
 ## Limits
 
 Settings > Limits holds one field per Research ceiling (`research_limits.NAMES`, each from 1 to

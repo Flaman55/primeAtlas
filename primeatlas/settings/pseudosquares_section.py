@@ -14,13 +14,13 @@ A SettingsTab mixin: it uses self.T, self.wsl (the WSL helper bundle) and Tk's a
 is never instantiated on its own.
 """
 import queue
-import threading
 import tkinter as tk
 import webbrowser
 from tkinter import ttk
 
 import pseudosquares_const
 
+from ..core.background import error_text, run_in_background
 from ..generation.generation_console import GenerationConsole
 from ..core.widgets import status_flow_row
 from ..core.wrap_label import WrapLabel
@@ -84,7 +84,7 @@ class PseudosquaresSection:
         self.pseudosquares_console.append(text if text.endswith("\n") else text + "\n")
 
     def _pseudosquares_probe(self):
-        """(ok, payload) of the status probe; never raises (runs on a worker thread)."""
+        """(ok, payload) of the status probe; never raises (runs in the background)."""
         try:
             argv = self.wsl["build_pseudosquares_install_argv"]("--status")
             return self.wsl["run_pseudosquares_status_wsl_blocking"](argv, 60)
@@ -97,11 +97,12 @@ class PseudosquaresSection:
         self._pseudosquares_set_busy(True)
         self.pseudosquares_status_var.set(self.T("settings.pseudosquares_status_checking"))
 
-        def worker():
-            ok, payload = self._pseudosquares_probe()
-            self.after(0, lambda: self._on_pseudosquares_status(ok, payload))
+        def done(result, error):
+            if error is not None:
+                result = False, error_text(error)
+            self._on_pseudosquares_status(*result)
 
-        threading.Thread(target=worker, daemon=True).start()
+        run_in_background(self, lambda _progress: self._pseudosquares_probe(), on_done=done)
 
     def _on_pseudosquares_status(self, ok, payload):
         self._pseudosquares_set_busy(False)
@@ -113,15 +114,17 @@ class PseudosquaresSection:
         self._pseudosquares_set_busy(True)
         self._pseudosquares_log(self.T("settings.pseudosquares_preparing"))
 
-        def worker():
-            tools, error = self._prepare_pseudosquares_install()
-            self.after(0, lambda: self._after_pseudosquares_prepare(tools, error))
+        def done(result, error):
+            if error is not None:
+                result = [], error_text(error)
+            self._after_pseudosquares_prepare(*result)
 
-        threading.Thread(target=worker, daemon=True).start()
+        run_in_background(self, lambda _progress: self._prepare_pseudosquares_install(),
+                          on_done=done)
 
     def _prepare_pseudosquares_install(self):
         """(build tools installed, error text or None): the status probe, then the missing
-        build tools as root. Blocking, no Tk calls (runs on a worker thread)."""
+        build tools as root. Blocking, no Tk calls (runs in the background)."""
         ok, payload = self._pseudosquares_probe()
         if not ok:
             return [], self.T("settings.pseudosquares_status_error", error=str(payload)[:800])
