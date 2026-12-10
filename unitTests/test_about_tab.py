@@ -405,8 +405,9 @@ def _test_system_frame(app, about, reads):
         check(row._running_jobs() == [], "it sees no running Generation job")
         count = len(reads)
         row._on_saved()
-        _wait(app, lambda: len(reads) > count)
-        check(len(reads) == count + 1, "a saved limit reads the hardware again")
+        _wait(app, lambda: f"CPU read {count + 1}" in str(shown.cget("text")))
+        check(len(reads) == count + 1 and f"CPU read {count + 1}" in str(shown.cget("text")),
+              "a saved limit reads the hardware again and shows the new result")
     copy = getattr(about, "system_copy", None)
     check(copy is not None and str(copy.cget("text")) == "⧉",
           "a copy glyph sits next to the hardware info")

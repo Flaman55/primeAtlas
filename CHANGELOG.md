@@ -695,6 +695,15 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   „sprawdzanie...” i jest widoczny w sekcji, a zamknięcie okna albo PrimeAtlasa w trakcie
   sprawdzania nie wypisuje już błędu.
 
+### +40 — Tests: About copy check waits for the hardware read
+
+- English: the About tab test now waits until a repeated hardware read is shown before it
+  checks that Copy puts the shown lines on the clipboard; before that it could copy the
+  "reading" placeholder. The app itself is unchanged.
+- Polski: test zakładki O programie czeka teraz, aż ponowny odczyt sprzętu pojawi się na
+  ekranie, zanim sprawdzi, że Kopiuj wkłada pokazane wiersze do schowka; wcześniej mógł
+  skopiować napis „Odczytuję...”. Sama aplikacja się nie zmienia.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs
