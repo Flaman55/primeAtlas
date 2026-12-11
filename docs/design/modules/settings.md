@@ -112,6 +112,13 @@ The work runs off the Tk main thread and never calls Tk; its result, or its exce
 so a failure ends the busy state and shows in the status line or log. A guard flag per job makes a
 second click while it runs do nothing. A window closed meanwhile gets nothing.
 
+The full backup, full restore and storage integration jobs (Backup sub-tab) run the same way, one
+floor after another: the worker reports each floor's start, its file progress and its result, and
+the main thread updates the progress bar, the status lines and the log. One floor's error goes to
+the log and the job goes on; Stop ends it after the current floor ("cancelled"). An unexpected
+error of the whole job shows as one log line ("Job stopped by an error") and ends the job, which
+unlocks the buttons.
+
 ## Limits
 
 Settings > Limits holds one field per Research ceiling (`research_limits.NAMES`, each from 1 to
