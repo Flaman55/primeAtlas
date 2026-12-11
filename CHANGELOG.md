@@ -704,6 +704,20 @@ releases. A release renames `## Since X.Y.Z` to `## A.B.C — date` and tags `vA
   ekranie, zanim sprawdzi, że Kopiuj wkłada pokazane wiersze do schowka; wcześniej mógł
   skopiować napis „Odczytuję...”. Sama aplikacja się nie zmienia.
 
+### +41 — Background jobs: one shared mechanism
+
+- English: the Hybrid range preview and check, the recovery of an unfinished run at start-up,
+  the free-RAM reading, the full backup and restore, and the external storage integration now
+  run through the app's shared background helper. An unexpected error during a full backup,
+  restore or integration now shows as one log line and ends the job, instead of leaving its
+  buttons locked; a failed free-RAM reading counts as no reading.
+- Polski: podgląd i sprawdzenie zakresu Hybrid, domknięcie przerwanego przebiegu przy starcie,
+  odczyt wolnego RAM, pełna kopia zapasowa i przywracanie oraz scalanie zewnętrznego magazynu
+  działają teraz przez wspólny mechanizm zadań w tle aplikacji. Nieoczekiwany błąd podczas
+  pełnej kopii, przywracania albo scalania pokazuje się teraz jako jedna linia w dzienniku i
+  kończy zadanie, zamiast zostawiać zablokowane przyciski; nieudany odczyt wolnego RAM liczy
+  się jak brak odczytu.
+
 ## 1.6.0 — 2026-11-24
 
 ### +1 — One thread-count control, capped at WSL's CPUs

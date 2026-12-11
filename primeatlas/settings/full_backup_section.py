@@ -3,15 +3,14 @@ full_backup_section.py -- FullBackupSection, the full-data (compressed) backup p
 Backup sub-tab (full_backup.py holds the design).
 
 copy_floor_increment()/restore_floor_from_full_backup() are in-process Python functions
-(local file I/O, no subprocess), so each job runs on a one-shot threading.Thread that
-puts results on a queue.Queue polled with self.after(150, ...); only one full-data job
-is in flight at a time.
+(local file I/O, no subprocess), so each job runs through core/background.run_in_background:
+the worker reports floor and file progress, the main thread shows it; only one full-data
+job is in flight at a time.
 
 A SettingsTab mixin: it uses the widgets, Variables and state that SettingsTab and its
 other mixins set up, so it is never instantiated on its own.
 """
 import os
-import queue
 import threading
 
 import tkinter as tk
@@ -193,26 +192,29 @@ class FullBackupSection:
             mode=self.T(f"settings.full_backup_mode_{mode}")))
         self.full_backup_file_status_var.set("")
 
-        q = queue.Queue()
-        self._full_backup_queue = q
-        thread = threading.Thread(
-            target=self._full_backup_worker,
-            args=(mode, storage_path, destination, floors, self._full_backup_stop_event, q),
-            daemon=True)
-        thread.start()
-        self._poll_full_backup_queue(mode)
+        stop_event = self._full_backup_stop_event
 
-    def _full_backup_worker(self, mode, storage_path, destination, floors, stop_event, q):
-        """Runs off the main thread (see this module's docstring for the reasoning) --
-        processes `floors` in order, one at a time, pushing progress/result messages onto
-        `q` for _poll_full_backup_queue to pick up. Never touches any tkinter widget
-        directly (that would be a cross-thread Tk call, unsafe) -- only the queue."""
+        def done(cancelled, error):
+            if error is not None:
+                self._full_backup_log(self.T(
+                    "settings.background_job_failed", error=background.error_text(error)) + "\n")
+                cancelled = False
+            self._on_full_backup_job_finished(mode, cancelled)
+        background.run_in_background(
+            self, lambda report: self._full_backup_worker(
+                mode, storage_path, destination, floors, stop_event, report),
+            on_done=done, on_progress=lambda item: self._on_full_backup_progress(mode, item))
+
+    def _full_backup_worker(self, mode, storage_path, destination, floors, stop_event, report):
+        """Runs off the main thread and never calls Tk: processes `floors` in order, one at
+        a time, reporting each step to _on_full_backup_progress. Returns True when Stop
+        ended the job early."""
         should_stop = stop_event.is_set
         for idx, base_exponent in enumerate(floors):
-            q.put(("floor_start", base_exponent, idx, len(floors)))
+            report(("floor_start", base_exponent, idx, len(floors)))
 
             def progress_cb(phase, name, i, total, base_exponent=base_exponent):
-                q.put(("file_progress", base_exponent, phase, name, i, total))
+                report(("file_progress", base_exponent, phase, name, i, total))
 
             try:
                 if mode == "backup":
@@ -223,40 +225,31 @@ class FullBackupSection:
                     result = fb.restore_floor_from_full_backup(
                         storage_path, destination, base_exponent,
                         progress_cb=progress_cb, should_stop=should_stop)
-                q.put(("floor_done", base_exponent, result, None))
-            except Exception as e:  # noqa: BLE001 -- must never kill this thread silently
-                q.put(("floor_done", base_exponent, None, str(e)))
+                report(("floor_done", base_exponent, result, None))
+            except Exception as e:  # noqa: BLE001 -- one floor's error is logged, the job goes on
+                report(("floor_done", base_exponent, None, str(e)))
             if stop_event.is_set():
                 break
-        q.put(("__job_done__", stop_event.is_set()))
+        return stop_event.is_set()
 
-    def _poll_full_backup_queue(self, mode):
-        try:
-            while True:
-                item = self._full_backup_queue.get_nowait()
-                kind = item[0]
-                if kind == "__job_done__":
-                    self._on_full_backup_job_finished(mode, cancelled=item[1])
-                    return
-                elif kind == "floor_start":
-                    _, base_exponent, idx, total_floors = item
-                    self.full_backup_progress.configure(value=idx)
-                    self.full_backup_status_var.set(self.T(
-                        "settings.full_backup_status_floor",
-                        base_exponent=base_exponent, idx=idx + 1, total=total_floors,
-                        mode=self.T(f"settings.full_backup_mode_{mode}")))
-                elif kind == "file_progress":
-                    _, base_exponent, phase, name, i, total = item
-                    self.full_backup_file_status_var.set(self.T(
-                        "settings.full_backup_status_file",
-                        phase=self.T(f"settings.full_backup_phase_{phase}"),
-                        name=name, idx=i + 1, total=max(total, 1)))
-                elif kind == "floor_done":
-                    _, base_exponent, result, error = item
-                    self._full_backup_log_floor_result(mode, base_exponent, result, error)
-        except queue.Empty:
-            pass
-        self.after(150, lambda: self._poll_full_backup_queue(mode))
+    def _on_full_backup_progress(self, mode, item):
+        kind = item[0]
+        if kind == "floor_start":
+            _, base_exponent, idx, total_floors = item
+            self.full_backup_progress.configure(value=idx)
+            self.full_backup_status_var.set(self.T(
+                "settings.full_backup_status_floor",
+                base_exponent=base_exponent, idx=idx + 1, total=total_floors,
+                mode=self.T(f"settings.full_backup_mode_{mode}")))
+        elif kind == "file_progress":
+            _, base_exponent, phase, name, i, total = item
+            self.full_backup_file_status_var.set(self.T(
+                "settings.full_backup_status_file",
+                phase=self.T(f"settings.full_backup_phase_{phase}"),
+                name=name, idx=i + 1, total=max(total, 1)))
+        elif kind == "floor_done":
+            _, base_exponent, result, error = item
+            self._full_backup_log_floor_result(mode, base_exponent, result, error)
 
     def _full_backup_log_floor_result(self, mode, base_exponent, result, error):
         if error is not None:

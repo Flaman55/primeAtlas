@@ -1,36 +1,20 @@
 """Responsive Hybrid preflight and explicit primesieve handoff."""
-import queue
-import threading
 from tkinter import messagebox
 
 from prime_sieve.hybrid_policy import MAX_TARGET, parameters
 
 from ..core import number_format
+from ..core.background import run_in_background
 from ..core.number_text import plain_number
 
 
 class HybridControls:
     def _hybrid_async(self, work, complete):
-        results = queue.Queue()
-
-        def worker():
-            try:
-                results.put((work(), None))
-            except Exception as exc:
-                results.put((None, str(exc)))
-
-        def poll():
-            if not self.winfo_exists():
-                return
-            try:
-                result, error = results.get_nowait()
-            except queue.Empty:
-                self.after(80, poll)
-                return
-            complete(result, error)
-
-        threading.Thread(target=worker, daemon=True).start()
-        self.after(80, poll)
+        """Runs work() off the main thread; complete(result, error) gets the result, or the
+        exception's message as error, on the main thread."""
+        def done(result, error):
+            complete(result, None if error is None else str(error))
+        run_in_background(self, lambda _progress: work(), on_done=done)
 
     def _schedule_hybrid_preview(self, *_args):
         self._hybrid_preview_version = getattr(self, '_hybrid_preview_version', 0) + 1

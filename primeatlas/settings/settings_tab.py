@@ -126,11 +126,9 @@ class SettingsTab(GeneralSection, RestoreSection, DeleteSection, FullBackupSecti
         # full_backup_section.py's docstring for the threading shape. _full_backup_job_running gates the
         # buttons (only one backup/restore job at a time); _full_backup_stop_event is a
         # fresh threading.Event per job (should_stop callback for copy_floor_increment/
-        # restore_floor_from_full_backup), _full_backup_queue is that job's own
-        # queue.Queue, polled by _poll_full_backup_queue.
+        # restore_floor_from_full_backup).
         self._full_backup_job_running = False
         self._full_backup_stop_event = None
-        self._full_backup_queue = None
         self._full_backup_suggested = set()   # base_exponents currently >= threshold
 
         # Integrate-external-storage (primeatlas/settings/storage_integrate.py) -- merges
@@ -138,11 +136,10 @@ class SettingsTab(GeneralSection, RestoreSection, DeleteSection, FullBackupSecti
         # module's own docstring). _storage_integrate_plan caches the last dry-run
         # preview (plan_integration()'s result) so the Integrate button acts on exactly
         # what was previewed, not a value that may have drifted since; same
-        # job-running/stop-event/queue shape as the full-data backup section above.
+        # job-running/stop-event shape as the full-data backup section above.
         self._storage_integrate_plan = []
         self._storage_integrate_job_running = False
         self._storage_integrate_stop_event = None
-        self._storage_integrate_queue = None
         # True only while the PREVIEW/plan scan itself is running in the background --
         # separate from _storage_integrate_job_running above, which tracks the actual
         # copy job. See _on_preview_storage_integrate()'s own docstring: plan_integration()

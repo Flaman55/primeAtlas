@@ -1360,6 +1360,7 @@
   "settings.full_backup_status_file": "{phase}: {name} ({idx}/{total})",
   "settings.full_backup_phase_window": "window",
   "settings.full_backup_phase_hit": "hit",
+  "settings.background_job_failed": "Job stopped by an error: {error}",
   "settings.full_backup_floor_error": "Error on floor 10p{base_exponent}: {error}",
   "settings.full_backup_floor_done": "Floor 10p{base_exponent}: copied {windows} windows, {hits} hits.\n",
   "settings.full_backup_restore_floor_done": "Floor 10p{base_exponent}: restored {windows} windows, {hits} hits.\n",

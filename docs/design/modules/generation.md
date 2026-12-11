@@ -352,7 +352,8 @@ budget (`run_ram.over_budget()`), it asks whether to run anyway, naming the pred
 budget, the free RAM and the budget field; No launches nothing. pt1 and pt1-pss (no run-sized
 buffer) and a run without a RAM reading are not asked. The free RAM is read on a background
 thread when the Generation tab is built, when the Time simulation window opens and when a run
-ends; the engine proposal and this check use the last reading.
+ends (`core/background.run_in_background`; a read that raises counts as no reading); the engine
+proposal and this check use the last reading.
 
 ## Engine proposal
 

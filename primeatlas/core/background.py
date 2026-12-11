@@ -5,12 +5,13 @@ thread+queue+self.after()-poll block per feature.
 
 Used for slow work that would otherwise run SYNCHRONOUSLY on the GUI thread and freeze
 the window (e.g. restore_section.py's _on_check_diff, _on_preview_storage_integrate, and the
-backup/full-backup/floor-delete list refreshes).
+backup/full-backup/floor-delete list refreshes), for the Settings status probes and
+installs, the full backup/restore and storage integration jobs (floor progress through
+report_progress), the Hybrid preview, the start-up run recovery and the free-RAM read.
 
 Design: exactly one moving part, run_in_background(). No class to instantiate, no
 worker thread kept alive across calls -- a fresh daemon thread per call is simpler to
-reason about than a persistent worker+queue, the same shape as the backup/restore/
-storage-integrate execution workers of the Settings tab.
+reason about than a persistent worker+queue.
 Threads are cheap enough at this project's real call frequency (occasional,
 few-hundred-ms-to-few-minute jobs triggered by a click or a periodic scan -- not
 thousands of jobs per second) that spawning one per call costs nothing worth optimizing
@@ -50,7 +51,7 @@ def run_in_background(widget, fn, *, on_done=None, on_progress=None, poll_ms=100
 
     Cancellation is deliberately NOT handled here: some jobs are safely resumable
     mid-way (checked via a threading.Event inside fn's own loop, exactly like the
-    existing backup/restore/storage-integrate workers already do) and some aren't --
+    full backup and storage integration workers do) and some aren't --
     baking one specific policy into this shared helper would fight at least one real
     caller. Build cancellation into fn itself (accept a stop_event as one of the extra
     arguments in your lambda/closure) exactly as those existing workers already do.

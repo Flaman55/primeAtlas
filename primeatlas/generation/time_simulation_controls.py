@@ -13,14 +13,12 @@ thread ends. The window shows the same proposal as Quick-gen: it asks the tab fo
 (engine_advice_display) at the sliders' floor and width.
 """
 import os
-import threading
 from tkinter import ttk
 
+from ..core.background import run_in_background
 from . import engine_options
 from .time_simulation_window import TimeSimulationWindow
 from .wsl_resources import estimate_free_ram_bytes
-
-RAM_READ_CHECK_MS = 100
 
 BENCHMARK_LOG_NAME = "benchmark_log.csv"
 
@@ -75,23 +73,19 @@ class TimeSimulationControls:
         return [fields.knob_vars[key] for key in keys] + list(fields.preset_vars.values())
 
     def _read_free_ram(self):
-        """Reads the free RAM (the lower of WSL's and Windows') on a thread; the engine
-        proposal, and the window open when the read began, get it when the thread ends."""
+        """Reads the free RAM (the lower of WSL's and Windows') off the main thread; the engine
+        proposal, and the window open when the read began, get it when the read ends. A read
+        that raises hands None, the same as no reading."""
         win = self._time_simulation_window
-        result = {}
-        thread = threading.Thread(
-            target=lambda: result.update(value=estimate_free_ram_bytes()), daemon=True)
-        thread.start()
 
-        def deliver():
-            if thread.is_alive():
-                self.after(RAM_READ_CHECK_MS, deliver)
-            else:
-                self._set_engine_advice_ram(result.get("value"))
-                if win is self._time_simulation_window and self._time_simulation_is_open():
-                    win.set_available_ram(result.get("value"))
-
-        self.after(RAM_READ_CHECK_MS, deliver)
+        def deliver(value, error):
+            if error is not None:
+                value = None
+            self._set_engine_advice_ram(value)
+            if win is self._time_simulation_window and self._time_simulation_is_open():
+                win.set_available_ram(value)
+        # Looked up at call time, so the read can be replaced without touching the tab.
+        run_in_background(self, lambda _progress: estimate_free_ram_bytes(), on_done=deliver)
 
     def _reload_time_simulation_log(self):
         """Called when a run ends: an open window rereads the log with the run's new row, and

@@ -1360,6 +1360,7 @@
   "settings.full_backup_status_file": "{phase}: {name} ({idx}/{total})",
   "settings.full_backup_phase_window": "okno",
   "settings.full_backup_phase_hit": "trafienie",
+  "settings.background_job_failed": "Zadanie przerwane błędem: {error}",
   "settings.full_backup_floor_error": "Błąd przy piętrze 10p{base_exponent}: {error}",
   "settings.full_backup_floor_done": "Piętro 10p{base_exponent}: skopiowano {windows} okien, {hits} trafień.\n",
   "settings.full_backup_restore_floor_done": "Piętro 10p{base_exponent}: przywrócono {windows} okien, {hits} trafień.\n",

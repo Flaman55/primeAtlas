@@ -1,14 +1,13 @@
 """
 storage_integrate_section.py -- StorageIntegrateSection, the integrate-external-storage
 part of the Backup sub-tab (storage_integrate.py): a background dry-run preview, then
-the copy job of exactly the previewed plan, with the same thread/queue shape as
-full_backup_section.py.
+the copy job of exactly the previewed plan, run through core/background.run_in_background
+in the same shape as full_backup_section.py.
 
 A SettingsTab mixin: it uses the widgets, Variables and state that SettingsTab and its
 other mixins set up, so it is never instantiated on its own.
 """
 import os
-import queue
 import threading
 
 import tkinter as tk
@@ -129,62 +128,57 @@ class StorageIntegrateSection:
         self.storage_integrate_status_var.set(self.T("settings.storage_integrate_status_starting"))
         self.storage_integrate_file_status_var.set("")
 
-        q = queue.Queue()
-        self._storage_integrate_queue = q
-        thread = threading.Thread(
-            target=self._storage_integrate_worker,
-            args=(destination, external_path, floors, self._storage_integrate_stop_event, q),
-            daemon=True)
-        thread.start()
-        self._poll_storage_integrate_queue()
+        stop_event = self._storage_integrate_stop_event
 
-    def _storage_integrate_worker(self, destination, external_path, floors, stop_event, q):
-        """Off the main thread -- see _full_backup_worker's own docstring for the same
-        reasoning (no tkinter calls here, only queue.put)."""
+        def done(cancelled, error):
+            if error is not None:
+                self._storage_integrate_log(self.T(
+                    "settings.background_job_failed", error=background.error_text(error)) + "\n")
+                cancelled = False
+            self._on_storage_integrate_job_finished(cancelled)
+        background.run_in_background(
+            self, lambda report: self._storage_integrate_worker(
+                destination, external_path, floors, stop_event, report),
+            on_done=done, on_progress=self._on_storage_integrate_progress)
+
+    def _storage_integrate_worker(self, destination, external_path, floors, stop_event, report):
+        """Runs off the main thread and never calls Tk, like _full_backup_worker; returns
+        True when Stop ended the job early."""
         should_stop = stop_event.is_set
         for idx, base_exponent in enumerate(floors):
-            q.put(("floor_start", base_exponent, idx, len(floors)))
+            report(("floor_start", base_exponent, idx, len(floors)))
 
             def progress_cb(phase, name, i, total, base_exponent=base_exponent):
-                q.put(("file_progress", base_exponent, phase, name, i, total))
+                report(("file_progress", base_exponent, phase, name, i, total))
 
             try:
                 result = si.integrate_floor(
                     destination, external_path, base_exponent,
                     progress_cb=progress_cb, should_stop=should_stop)
-                q.put(("floor_done", base_exponent, result, None))
-            except Exception as e:  # noqa: BLE001 -- must never kill this thread silently
-                q.put(("floor_done", base_exponent, None, str(e)))
+                report(("floor_done", base_exponent, result, None))
+            except Exception as e:  # noqa: BLE001 -- one floor's error is logged, the job goes on
+                report(("floor_done", base_exponent, None, str(e)))
             if stop_event.is_set():
                 break
-        q.put(("__job_done__", stop_event.is_set()))
+        return stop_event.is_set()
 
-    def _poll_storage_integrate_queue(self):
-        try:
-            while True:
-                item = self._storage_integrate_queue.get_nowait()
-                kind = item[0]
-                if kind == "__job_done__":
-                    self._on_storage_integrate_job_finished(cancelled=item[1])
-                    return
-                elif kind == "floor_start":
-                    _, base_exponent, idx, total_floors = item
-                    self.storage_integrate_progress.configure(value=idx)
-                    self.storage_integrate_status_var.set(self.T(
-                        "settings.storage_integrate_status_floor",
-                        base_exponent=base_exponent, idx=idx + 1, total=total_floors))
-                elif kind == "file_progress":
-                    _, base_exponent, phase, name, i, total = item
-                    self.storage_integrate_file_status_var.set(self.T(
-                        "settings.full_backup_status_file",
-                        phase=self.T(f"settings.full_backup_phase_{phase}"),
-                        name=name, idx=i + 1, total=max(total, 1)))
-                elif kind == "floor_done":
-                    _, base_exponent, result, error = item
-                    self._storage_integrate_log_floor_result(base_exponent, result, error)
-        except queue.Empty:
-            pass
-        self.after(150, self._poll_storage_integrate_queue)
+    def _on_storage_integrate_progress(self, item):
+        kind = item[0]
+        if kind == "floor_start":
+            _, base_exponent, idx, total_floors = item
+            self.storage_integrate_progress.configure(value=idx)
+            self.storage_integrate_status_var.set(self.T(
+                "settings.storage_integrate_status_floor",
+                base_exponent=base_exponent, idx=idx + 1, total=total_floors))
+        elif kind == "file_progress":
+            _, base_exponent, phase, name, i, total = item
+            self.storage_integrate_file_status_var.set(self.T(
+                "settings.full_backup_status_file",
+                phase=self.T(f"settings.full_backup_phase_{phase}"),
+                name=name, idx=i + 1, total=max(total, 1)))
+        elif kind == "floor_done":
+            _, base_exponent, result, error = item
+            self._storage_integrate_log_floor_result(base_exponent, result, error)
 
     def _storage_integrate_log_floor_result(self, base_exponent, result, error):
         if error is not None:

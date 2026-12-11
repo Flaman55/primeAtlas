@@ -8,14 +8,13 @@ interface close_guard.py drives (stop_job_for_close, job_settled, loop_run_info)
 clean-up when a run ends, and the start-up recovery of a run the previous session never
 saw finish (run_guard.recover_unfinished_run, off the GUI thread).
 """
-import queue
-import threading
 import time
 
 import generation_stop
 import run_verify
 
 from ..benchmark.benchmark import read_benchmark_log
+from ..core.background import run_in_background
 from . import run_guard
 
 
@@ -109,29 +108,18 @@ class RunGuardControls:
         and reports it in the Generation console; on_done() runs on the GUI thread after a
         recovery that changed the totals."""
         portal = self._get_portal_folder()
-        results = queue.Queue()
 
-        def worker():
-            try:
-                results.put(run_guard.recover_unfinished_run(
-                    portal, run_guard.wsl_process_alive, run_guard.rescan_floor_totals))
-            except Exception as exc:  # noqa: BLE001 -- reported in the console, never raised
-                results.put({"status": "error", "error": str(exc)})
+        def recover(_progress):
+            return run_guard.recover_unfinished_run(
+                portal, run_guard.wsl_process_alive, run_guard.rescan_floor_totals)
 
-        def poll():
-            if not self.winfo_exists():
-                return
-            try:
-                result = results.get_nowait()
-            except queue.Empty:
-                self.after(200, poll)
-                return
+        def done(result, error):
+            if error is not None:
+                result = {"status": "error", "error": str(error)}
             self._report_recovery(result)
             if result["status"] == "recovered" and on_done is not None:
                 on_done()
-
-        threading.Thread(target=worker, daemon=True).start()
-        self.after(200, poll)
+        run_in_background(self, recover, on_done=done)
 
     def _report_recovery(self, result):
         status = result["status"]

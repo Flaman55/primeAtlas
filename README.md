@@ -1937,6 +1937,7 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   hybrid_controls.py            Hybrid mode's own debounced reach-preview/auto-fit UI
                               logic, kept in its own file since it runs its preview
                               calculation off the Tk main thread
+                              (unitTests/test_background_polls.py)
   run_guard.py                  tkinter-free close-guard logic: a job's stage from its
                               output tail, the generation stop request, the
                               active-run marker (.generation_logs/ACTIVE_RUN.json)
@@ -2022,7 +2023,8 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
                               mode's own Floor/Width pair; reads the free RAM on a
                               background thread when the tab is built, when the window
                               opens and when a run ends
-                              (unitTests/test_time_simulation.py)
+                              (unitTests/test_time_simulation.py,
+                              unitTests/test_background_polls.py)
   engine_advisor.py             engine proposal for one run: every own engine that fits
                               the floor, width and RAM budget, timed by time_model
                               (seed rows until the log has two); the fastest
@@ -2683,9 +2685,11 @@ primeatlas/                 backend + GUI-tab package, split into one subdirecto
   delete_section.py             DeleteSection mixin: full-database, benchmark-log and
                               per-floor deletes
   full_backup_section.py        FullBackupSection mixin: full-data (compressed) backup
-                              and restore
+                              and restore, floor by floor in the background
+                              (unitTests/test_background_polls.py)
   storage_integrate_section.py  StorageIntegrateSection mixin: integrate an external
-                              storage folder (preview, then copy)
+                              storage folder (preview, then copy in the background;
+                              unitTests/test_background_polls.py)
   limits_section.py             LimitsSection mixin: Settings > Limits, one field per
                               Research ceiling, Apply and Restore defaults
   pseudosquares_section.py      PseudosquaresSection mixin: Settings > Updates block of
